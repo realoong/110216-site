@@ -6,5 +6,9 @@
     "directory": "./dist",
     "html_handling": "auto-trailing-slash",
     "not_found_handling": "404-page"
-  }
+  },
+  "routes": [
+    { "pattern": "www.110216.xyz", "custom_domain": true },
+    { "pattern": "110216.xyz", "custom_domain": true }
+  ]
 }
