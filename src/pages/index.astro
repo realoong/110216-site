@@ -1,0 +1,163 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { SITE } from '../lib/site';
+import { getTimeline, getTopics, type TimelineItem } from '../lib/content';
+import { groupByMonth, shortDate, isoDate } from '../lib/format';
+import { topicHref } from '../lib/topics';
+
+const [timeline, topics] = await Promise.all([getTimeline(), getTopics()]);
+const months = groupByMonth(timeline);
+
+const badgeClass = (key: string) => {
+  if (key === 'guide') return 'badge-guide';
+  if (key === 'note') return 'badge-note';
+  if (key === 'life') return 'badge-life';
+  return 'badge-template';
+};
+
+const jsonLd = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'WebSite',
+    name: SITE.name,
+    alternateName: 'Loong 的个人站',
+    url: SITE.url,
+    description: SITE.description,
+    inLanguage: 'zh-CN',
+    author: { '@type': 'Person', name: 'Loong', url: `${SITE.url}/about` },
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'Person',
+    name: 'Loong',
+    url: `${SITE.url}/about`,
+    image: `${SITE.url}/images/portrait.jpg`,
+    jobTitle: 'AI × Engineering × Life',
+    knowsAbout: topics.map((t) => t.label),
+    sameAs: [SITE.github, SITE.x],
+  },
+];
+---
+
+<BaseLayout navKey="home" jsonLd={jsonLd}>
+  <div class="wrap">
+    <!-- 顶部精简作者名片 -->
+    <section class="pt-6 sm:pt-8" aria-labelledby="intro-title">
+      <div class="card flex items-center justify-between gap-4 px-5 py-5 sm:gap-8 sm:px-7 sm:py-6">
+        <div class="min-w-0">
+          <p class="eyebrow">LOONG · 个人空间</p>
+          <h1 id="intro-title" class="mt-2.5 font-display text-[1.42rem] font-bold leading-tight tracking-tight sm:text-[1.78rem]">
+            Loong <span class="font-normal text-ink3">·</span> AI × Engineering × Life
+          </h1>
+          <p class="mt-2.5 max-w-xl text-[0.93rem] leading-relaxed text-ink2">
+            在 AI、工程与生活之间，把做过的事、正在想的问题写下来。
+            <span class="hidden sm:inline"><br /></span>
+            <span class="block sm:inline">这里有三样东西：能照着复现的实战指南、可以直接复制的 AI 模板，以及一些生活随拍。</span>
+          </p>
+          <div class="mt-4 flex flex-wrap items-center gap-2.5">
+            <a href="/articles" class="btn btn-primary btn-sm">读实战指南</a>
+            <a href="/templates" class="btn btn-sm">逛 AI 模板</a>
+          </div>
+        </div>
+        <a
+          href="/about"
+          class="group relative block shrink-0 overflow-hidden rounded-[20px] border border-line shadow-paper transition-transform hover:-translate-y-0.5"
+          aria-label="关于 Loong"
+        >
+          <img
+            src="/images/avatar.png"
+            alt="Loong 的肖像"
+            width="80"
+            height="80"
+            class="h-20 w-20 object-cover"
+            fetchpriority="high"
+          />
+          <span class="pointer-events-none absolute inset-0 rounded-[20px] ring-1 ring-inset ring-white/30"></span>
+        </a>
+      </div>
+    </section>
+
+    <!-- 兴趣主题胶囊条 -->
+    <section class="mt-5" aria-label="兴趣主题">
+      <div class="flex flex-wrap items-center gap-2">
+        <span class="mr-1 hidden font-mono text-[0.7rem] uppercase tracking-[0.16em] text-ink3 sm:inline">Topics</span>
+        {
+          topics.map((topic) => (
+            <a href={topicHref(topic.label)} class="topic-pill" data-topic={topic.slug}>
+              <span>{topic.label}</span>
+              <span class="count">{String(topic.count).padStart(2, '0')}</span>
+            </a>
+          ))
+        }
+        <a href="/topics" class="inline-flex h-[2.2rem] items-center px-2 text-[0.82rem] font-medium text-amber-ink hover:underline">全部主题 →</a>
+      </div>
+    </section>
+
+    <hr class="rule mt-7" />
+
+    <!-- 按月动态时间线 -->
+    <section class="mt-9" aria-labelledby="timeline-title">
+      <div class="flex items-end justify-between gap-4">
+        <div>
+          <p class="eyebrow">Timeline</p>
+          <h2 id="timeline-title" class="mt-1.5 font-display text-[1.65rem] font-bold tracking-tight">最近更新 · 按月翻卷</h2>
+        </div>
+        <div class="hidden items-center gap-2 sm:flex">
+          <span class="badge badge-guide">实战指南</span>
+          <span class="badge badge-note">思考沉淀</span>
+          <span class="badge badge-template">AI 模板</span>
+          <span class="badge badge-life">生活随拍</span>
+        </div>
+      </div>
+
+      {
+        months.map((month) => (
+          <div class="mt-9" data-month={month.key}>
+            <div class="flex items-center gap-4">
+              <h3 class="shrink-0 font-display text-[1.12rem] font-bold tracking-wide text-ink">{month.label}</h3>
+              <span class="h-px flex-1 bg-line" />
+              <span class="shrink-0 font-mono text-[0.7rem] text-ink3">{month.items.length} 条</span>
+            </div>
+
+            <div class="mt-4">
+              {month.items.map((item: TimelineItem) => (
+                <article class="timeline-item" data-type={item.type} data-kind={item.badgeKey}>
+                  <time class="timeline-date" datetime={isoDate(item.date)}>{shortDate(item.date)}</time>
+                  <div class="timeline-rail">
+                    <div class="flex items-start gap-3 sm:gap-5">
+                      <div class="min-w-0 flex-1">
+                        <div class="flex flex-wrap items-center gap-1.5">
+                          <span class:list={['badge', badgeClass(item.badgeKey)]}>{item.badge}</span>
+                          {item.tier === 'pro' && <span class="badge badge-pro">✦ Pro</span>}
+                          {item.topics[0] !== item.badge && (
+                            <a href={topicHref(item.topics[0])} class="badge-topic hover:border-amber hover:bg-amber-bg">{item.topics[0]}</a>
+                          )}
+                          {item.readingMinutes && (
+                            <span class="font-mono text-[0.68rem] text-ink3">{item.readingMinutes} 分钟</span>
+                          )}
+                        </div>
+                        <h4 class="mt-2 text-[1.06rem] font-semibold leading-snug tracking-tight">
+                          <a href={item.href} class="transition-colors hover:text-amber-ink">{item.title}</a>
+                        </h4>
+                        <p class="mt-1 line-clamp-2 max-w-2xl text-[0.88rem] leading-relaxed text-ink2">{item.summary}</p>
+                      </div>
+                      {item.cover && (
+                        <a href={item.href} class="hidden shrink-0 overflow-hidden rounded-xl border border-line sm:block" tabindex="-1" aria-hidden="true">
+                          <img src={item.cover} alt="" width="112" height="74" loading="lazy" class="h-[72px] w-[108px] object-cover" />
+                        </a>
+                      )}
+                    </div>
+                  </div>
+                </article>
+              ))}
+            </div>
+          </div>
+        ))
+      }
+
+      <div class="mt-6 flex justify-center">
+        <a href="/articles" class="btn">查看全部文章 →</a>
+      </div>
+    </section>
+  </div>
+</BaseLayout>

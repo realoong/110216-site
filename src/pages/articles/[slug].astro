@@ -1,0 +1,428 @@
+---
+import { render } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { SITE, ARTICLE_KINDS } from '../../lib/site';
+import { getPublishedArticles, readingMinutes, previewMarkdown, articleBadge } from '../../lib/content';
+import { formatDate, isoDate } from '../../lib/format';
+import { topicHref } from '../../lib/topics';
+
+export async function getStaticPaths() {
+  const articles = await getPublishedArticles();
+  return articles.map((article, index) => ({
+    params: { slug: article.id },
+    props: { article, index },
+  }));
+}
+
+const { article, index } = Astro.props;
+const { Content, headings } = await render(article);
+const all = await getPublishedArticles();
+
+const tier = article.data.tier;
+const isPro = tier === 'pro';
+const previewSections = article.data.previewSections ?? 0;
+const minutes = readingMinutes(article.body);
+
+// 目录：Pro 文章从第 previewSections + 1 个 h2 起标记为锁定，锚点统一指向 #article-paywall
+let h2Seen = 0;
+const toc = headings
+  .filter((h) => h.depth === 2 || h.depth === 3)
+  .map((h) => {
+    if (h.depth === 2) h2Seen += 1;
+    const locked = isPro && h2Seen > previewSections;
+    return { depth: h.depth, slug: h.slug, text: h.text, locked, href: locked ? '#article-paywall' : `#${h.slug}` };
+  });
+const lockedSections = toc.filter((t) => t.locked && t.depth === 2).length;
+const freeSections = toc.filter((t) => !t.locked && t.depth === 2).length;
+
+// 相邻文章：all 为日期倒序，index-1 更新，index+1 更旧
+const newer = index > 0 ? all[index - 1] : null;
+const older = index < all.length - 1 ? all[index + 1] : null;
+const related = all.filter((a) => a.id !== article.id && a.data.topic === article.data.topic).slice(0, 3);
+
+const mdSource = previewMarkdown(article.body, tier);
+const mdJson = JSON.stringify(mdSource).replace(/</g, '\\u003c');
+
+const canonical = `${SITE.url}/articles/${article.id}`;
+const cover = article.data.cover ?? SITE.ogImage;
+
+const jsonLd = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'BlogPosting',
+    headline: article.data.title,
+    description: article.data.description,
+    datePublished: isoDate(article.data.date),
+    dateModified: isoDate(article.data.updated ?? article.data.date),
+    inLanguage: 'zh-CN',
+    articleSection: article.data.topic,
+    keywords: article.data.tags.join(','),
+    url: canonical,
+    mainEntityOfPage: { '@type': 'WebPage', '@id': canonical },
+    image: [new URL(cover, SITE.url).href],
+    wordCount: (article.body ?? '').replace(/\s+/g, '').length,
+    isAccessibleForFree: !isPro,
+    author: { '@type': 'Person', name: 'Loong', url: `${SITE.url}/about` },
+    publisher: { '@type': 'Person', name: 'Loong', url: `${SITE.url}/about` },
+    isPartOf: { '@type': 'Blog', '@id': `${SITE.url}/articles`, name: 'Loong 的文章' },
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: '首页', item: SITE.url },
+      { '@type': 'ListItem', position: 2, name: '文章', item: `${SITE.url}/articles` },
+      { '@type': 'ListItem', position: 3, name: article.data.title, item: canonical },
+    ],
+  },
+];
+---
+
+<BaseLayout
+  title={article.data.title}
+  description={article.data.description}
+  navKey="articles"
+  ogType="article"
+  ogImage={cover}
+  ogImageAlt={article.data.coverAlt ?? article.data.title}
+  article={{
+    publishedTime: isoDate(article.data.date),
+    modifiedTime: isoDate(article.data.updated ?? article.data.date),
+    section: article.data.topic,
+    tags: article.data.tags,
+  }}
+  jsonLd={jsonLd}
+>
+  <div class="wrap pt-5 sm:pt-7">
+    <!-- 面包屑 -->
+    <nav aria-label="面包屑" class="flex flex-wrap items-center gap-1.5 text-[0.8rem] text-ink3" data-pagefind-ignore>
+      <a href="/" class="hover:text-amber-ink">首页</a>
+      <span aria-hidden="true">/</span>
+      <a href="/articles" class="hover:text-amber-ink">文章</a>
+      <span aria-hidden="true">/</span>
+      <span class="text-ink2">{ARTICLE_KINDS[article.data.kind].label}</span>
+      <span aria-hidden="true">/</span>
+      <span class="line-clamp-1 max-w-[16rem] text-ink3 sm:max-w-md">{article.data.title}</span>
+    </nav>
+
+    <div class="mt-5 grid gap-8 lg:grid-cols-[228px_minmax(0,1fr)] xl:grid-cols-[228px_minmax(0,780px)_minmax(0,1fr)] xl:gap-10">
+      <!-- 左栏：228px 粘性目录 -->
+      <aside class="hidden lg:block" aria-label="文章目录" data-pagefind-ignore>
+        <div class="sticky top-24 max-h-[calc(100vh-7.5rem)] overflow-y-auto pb-6 pr-1">
+          <div class="paper-panel px-3.5 py-4">
+            <div class="flex items-center justify-between px-1">
+              <p class="font-mono text-[0.68rem] font-semibold uppercase tracking-[0.16em] text-ink3">本卷目录</p>
+              <span class="font-mono text-[0.68rem] text-ink3">{toc.length} 节</span>
+            </div>
+            <div class="mx-1 mt-2.5 h-1 overflow-hidden rounded-full bg-line">
+              <div id="read-progress" class="h-full w-0 rounded-full bg-amber transition-[width] duration-150"></div>
+            </div>
+            <p class="mt-1.5 px-1 font-mono text-[0.68rem] text-ink3">
+              已读 <span id="read-percent">0</span>% · 约 {minutes} 分钟
+            </p>
+            <nav class="toc-nav mt-3" aria-label="桌面端目录" data-toc="desktop">
+              {
+                toc.map((item) => (
+                  <a
+                    href={item.href}
+                    class:list={['toc-link', item.locked && 'is-locked']}
+                    data-level={item.depth}
+                    data-slug={item.slug}
+                    data-locked={item.locked ? 'true' : undefined}
+                  >
+                    {item.locked && <span aria-hidden="true">🔒</span>}
+                    <span class="min-w-0">{item.text}</span>
+                  </a>
+                ))
+              }
+            </nav>
+            {isPro && (
+              <div class="mt-3 rounded-xl border border-dashed border-amber/45 bg-amber-bg/60 px-3 py-2.5 text-[0.74rem] leading-relaxed text-amber-ink">
+                前 {freeSections} 节免费试读，后 {lockedSections} 节为 <strong>✦ Pro</strong> 内容。
+              </div>
+            )}
+          </div>
+        </div>
+      </aside>
+
+      <!-- 中栏：max-w-[780px] 正文 -->
+      <article class="min-w-0">
+        <header>
+          <div class="flex flex-wrap items-center gap-1.5">
+            <span class:list={['badge', article.data.kind === 'guide' ? 'badge-guide' : 'badge-note']}>{articleBadge(article.data.kind)}</span>
+            {isPro ? <span class="badge badge-pro">✦ Pro</span> : <span class="badge badge-free">免费全文</span>}
+            <a href={topicHref(article.data.topic)} class="badge-topic hover:border-amber hover:bg-amber-bg">{article.data.topic}</a>
+          </div>
+          <h1 class="mt-4 font-display text-[1.8rem] font-bold leading-[1.25] tracking-tight sm:text-[2.15rem]">{article.data.title}</h1>
+          <p class="mt-3 text-[1rem] leading-relaxed text-ink2 sm:text-[1.04rem]">{article.data.description}</p>
+          <div class="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[0.8rem] text-ink3">
+            <span class="inline-flex items-center gap-1.5">
+              <img src="/images/avatar.png" alt="" width="24" height="24" class="h-6 w-6 rounded-full border border-line object-cover" />
+              <span class="font-medium text-ink2">Loong</span>
+            </span>
+            <time datetime={isoDate(article.data.date)}>发布于 {formatDate(article.data.date)}</time>
+            {article.data.updated && <span>更新于 {formatDate(article.data.updated)}</span>}
+            <span>约 {minutes} 分钟读完</span>
+            <span>{isPro ? `试读 ${freeSections}/${freeSections + lockedSections} 节` : '全文可读'}</span>
+          </div>
+        </header>
+
+        <!-- 移动端折叠目录 -->
+        {
+          toc.length > 0 && (
+            <details class="toc-mobile card mt-6 overflow-hidden lg:hidden" data-pagefind-ignore>
+              <summary class="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 text-[0.9rem] font-semibold">
+                <span class="inline-flex items-center gap-2">
+                  <svg class="h-4 w-4 text-amber-ink" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"></path></svg>
+                  本卷目录
+                  <span class="font-mono text-[0.7rem] font-normal text-ink3">{toc.length} 节</span>
+                </span>
+                <span class="toc-chevron text-ink3 transition-transform" aria-hidden="true">▾</span>
+              </summary>
+              <nav class="border-t border-line px-2 py-2.5" aria-label="移动端目录" data-toc="mobile">
+                {toc.map((item) => (
+                  <a
+                    href={item.href}
+                    class:list={['toc-link', item.locked && 'is-locked']}
+                    data-level={item.depth}
+                    data-slug={item.slug}
+                    data-locked={item.locked ? 'true' : undefined}
+                  >
+                    {item.locked && <span aria-hidden="true">🔒</span>}
+                    <span class="min-w-0">{item.text}</span>
+                  </a>
+                ))}
+              </nav>
+            </details>
+          )
+        }
+
+        <!-- 顶部阅读工具栏（吸顶） -->
+        <div
+          class="reader-toolbar sticky top-[68px] z-30 mt-5 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-2xl border border-line bg-card/92 px-3 py-2 shadow-paper backdrop-blur-md"
+          role="toolbar"
+          aria-label="阅读设置"
+          data-pagefind-ignore
+        >
+          <div class="flex items-center gap-1.5">
+            <span class="hidden text-[0.7rem] font-semibold uppercase tracking-[0.1em] text-ink3 sm:inline">字体</span>
+            <div class="seg" role="group" aria-label="正文字体">
+              <button type="button" class="tool-btn" data-font-set="sans" aria-pressed="true">无衬线</button>
+              <button type="button" class="tool-btn font-serif" data-font-set="serif" aria-pressed="false">衬线</button>
+            </div>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <span class="hidden text-[0.7rem] font-semibold uppercase tracking-[0.1em] text-ink3 sm:inline">字号</span>
+            <div class="seg" role="group" aria-label="正文字号">
+              <button type="button" class="tool-btn" data-size-set="sm" aria-pressed="false">小</button>
+              <button type="button" class="tool-btn" data-size-set="md" aria-pressed="true">标准</button>
+              <button type="button" class="tool-btn" data-size-set="lg" aria-pressed="false">大</button>
+            </div>
+          </div>
+          <div class="ml-auto flex items-center gap-1.5">
+            <button type="button" class="tool-btn" data-copy-md>
+              <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"></rect><path d="M5 15V5a2 2 0 0 1 2-2h10"></path></svg>
+              复制 Markdown
+            </button>
+            <button type="button" class="tool-btn" data-share>
+              <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.1 0l2-2a5 5 0 0 0-7.1-7.1l-1 1"></path><path d="M14 11a5 5 0 0 0-7.1 0l-2 2a5 5 0 0 0 7.1 7.1l1-1"></path></svg>
+              分享链接
+            </button>
+          </div>
+        </div>
+
+        <!-- 正文 -->
+        <div class="reader-body mt-7" id="reader-body" data-font="sans" data-size="md">
+          <div class="prose-oil">
+            <Content />
+          </div>
+        </div>
+
+        <!-- 标签与收尾 -->
+        <footer class="mt-10" data-pagefind-ignore>
+          <div class="flex flex-wrap items-center gap-1.5 border-t border-line pt-6">
+            <span class="mr-1 text-[0.76rem] font-semibold uppercase tracking-[0.12em] text-ink3">标签</span>
+            {article.data.tags.map((tag) => <span class="badge-topic">#{tag}</span>)}
+            <a href={topicHref(article.data.topic)} class="badge-topic ml-auto hover:border-amber hover:bg-amber-bg">全部「{article.data.topic}」→</a>
+          </div>
+
+          <!-- 上一篇 / 下一篇 -->
+          <div class="mt-8 grid gap-3 sm:grid-cols-2">
+            {
+              newer ? (
+                <a href={`/articles/${newer.id}`} class="card card-hover block px-5 py-4">
+                  <p class="font-mono text-[0.68rem] uppercase tracking-[0.14em] text-ink3">← 更新的一篇</p>
+                  <p class="mt-1.5 line-clamp-2 font-display text-[1.02rem] font-bold leading-snug">{newer.data.title}</p>
+                </a>
+              ) : (
+                <div class="paper-panel hidden px-5 py-4 text-[0.82rem] text-ink3 sm:block">已经是最新的一篇了</div>
+              )
+            }
+            {
+              older ? (
+                <a href={`/articles/${older.id}`} class="card card-hover block px-5 py-4 sm:text-right">
+                  <p class="font-mono text-[0.68rem] uppercase tracking-[0.14em] text-ink3">更早的一篇 →</p>
+                  <p class="mt-1.5 line-clamp-2 font-display text-[1.02rem] font-bold leading-snug">{older.data.title}</p>
+                </a>
+              ) : (
+                <div class="paper-panel hidden px-5 py-4 text-right text-[0.82rem] text-ink3 sm:block">已经是最早的一篇了</div>
+              )
+            }
+          </div>
+
+          {
+            related.length > 0 && (
+              <section class="mt-9" aria-labelledby="related-title">
+                <h2 id="related-title" class="font-display text-[1.15rem] font-bold tracking-tight">同主题延伸 · {article.data.topic}</h2>
+                <ul class="mt-3 space-y-2">
+                  {related.map((r) => (
+                    <li>
+                      <a href={`/articles/${r.id}`} class="card card-hover flex items-center gap-3 px-4 py-3">
+                        <span class:list={['badge shrink-0', r.data.kind === 'guide' ? 'badge-guide' : 'badge-note']}>{articleBadge(r.data.kind)}</span>
+                        <span class="min-w-0 flex-1 truncate text-[0.92rem] font-medium">{r.data.title}</span>
+                        <span class="shrink-0 font-mono text-[0.7rem] text-ink3">{formatDate(r.data.date)}</span>
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )
+          }
+        </footer>
+      </article>
+
+      <!-- 右栏：留白 -->
+      <div class="hidden xl:block" aria-hidden="true"></div>
+    </div>
+  </div>
+
+  <script type="application/json" id="md-source" set:html={mdJson} />
+</BaseLayout>
+
+<script>
+  type Oil = { toast: (msg: string) => void; copy: (text: string, okMsg?: string) => Promise<boolean> };
+  const oil = (window as unknown as { oil: Oil }).oil;
+  const body = document.getElementById('reader-body');
+  const FONT_KEY = 'oil-reader-font';
+  const SIZE_KEY = 'oil-reader-size';
+
+  // ---------- 字体 / 字号切换（localStorage 记忆） ----------
+  const fontBtns = [...document.querySelectorAll<HTMLButtonElement>('[data-font-set]')];
+  const sizeBtns = [...document.querySelectorAll<HTMLButtonElement>('[data-size-set]')];
+
+  function applyReader(font: string, size: string, persist = true) {
+    if (!body) return;
+    body.dataset.font = font;
+    body.dataset.size = size;
+    fontBtns.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.fontSet === font)));
+    sizeBtns.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.sizeSet === size)));
+    if (persist) {
+      try {
+        localStorage.setItem(FONT_KEY, font);
+        localStorage.setItem(SIZE_KEY, size);
+      } catch {
+        /* 忽略隐私模式写入失败 */
+      }
+    }
+  }
+
+  let savedFont = 'sans';
+  let savedSize = 'md';
+  try {
+    savedFont = localStorage.getItem(FONT_KEY) === 'serif' ? 'serif' : 'sans';
+    const s = localStorage.getItem(SIZE_KEY);
+    savedSize = s === 'sm' || s === 'lg' ? s : 'md';
+  } catch {
+    /* 忽略 */
+  }
+  applyReader(savedFont, savedSize, false);
+
+  fontBtns.forEach((btn) =>
+    btn.addEventListener('click', () => {
+      applyReader(btn.dataset.fontSet ?? 'sans', body?.dataset.size ?? 'md');
+      oil?.toast(btn.dataset.fontSet === 'serif' ? '已切换为衬线字体' : '已切换为无衬线字体');
+    }),
+  );
+  sizeBtns.forEach((btn) =>
+    btn.addEventListener('click', () => {
+      applyReader(body?.dataset.font ?? 'sans', btn.dataset.sizeSet ?? 'md');
+    }),
+  );
+
+  // ---------- 复制 Markdown / 分享链接 ----------
+  document.querySelector('[data-copy-md]')?.addEventListener('click', async () => {
+    const raw = document.getElementById('md-source')?.textContent ?? '';
+    let text = raw;
+    try {
+      text = JSON.parse(raw) as string;
+    } catch {
+      /* 保留原文 */
+    }
+    await oil.copy(text, '已复制 Markdown 到剪贴板');
+  });
+
+  document.querySelector('[data-share]')?.addEventListener('click', async () => {
+    const url = `${location.origin}${location.pathname}`;
+    await oil.copy(url, '分享链接已复制，去分享吧');
+  });
+
+  // ---------- 阅读进度 + 目录高亮 ----------
+  const progress = document.getElementById('read-progress');
+  const percentEl = document.getElementById('read-percent');
+  const prose = document.querySelector<HTMLElement>('.prose-oil');
+  const headingEls = [...document.querySelectorAll<HTMLElement>('.prose-oil h2[id], .prose-oil h3[id]')];
+  const tocLinks = [...document.querySelectorAll<HTMLAnchorElement>('.toc-link')];
+
+  function onScroll() {
+    if (prose && progress) {
+      const rect = prose.getBoundingClientRect();
+      const total = rect.height - window.innerHeight * 0.5;
+      const scrolled = Math.min(Math.max(-rect.top + window.innerHeight * 0.35, 0), Math.max(total, 1));
+      const pct = Math.min(100, Math.max(0, Math.round((scrolled / Math.max(total, 1)) * 100)));
+      progress.style.width = `${pct}%`;
+      if (percentEl) percentEl.textContent = String(pct);
+    }
+
+    let activeId = '';
+    for (const el of headingEls) {
+      if (el.getBoundingClientRect().top <= 150) activeId = el.id;
+      else break;
+    }
+    tocLinks.forEach((link) => {
+      const isActive = !link.dataset.locked && link.dataset.slug === activeId && activeId !== '';
+      link.classList.toggle('is-active', isActive);
+    });
+  }
+
+  let ticking = false;
+  window.addEventListener(
+    'scroll',
+    () => {
+      if (ticking) return;
+      ticking = true;
+      window.requestAnimationFrame(() => {
+        onScroll();
+        ticking = false;
+      });
+    },
+    { passive: true },
+  );
+  window.addEventListener('resize', onScroll);
+  onScroll();
+
+  // 移动端目录点击：先收起目录让布局稳定，再滚动到目标（否则收起动画会把目标位置带偏）
+  const mobileToc = document.querySelector<HTMLDetailsElement>('.toc-mobile');
+  mobileToc?.querySelectorAll<HTMLAnchorElement>('a[href^="#"]').forEach((a) =>
+    a.addEventListener('click', (event) => {
+      const href = a.getAttribute('href') ?? '';
+      const target = document.getElementById(href.slice(1));
+      if (!target) return;
+      event.preventDefault();
+      mobileToc.open = false;
+      window.requestAnimationFrame(() => {
+        target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        history.replaceState(null, '', href);
+      });
+    }),
+  );
+</script>

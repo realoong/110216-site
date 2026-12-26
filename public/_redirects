@@ -1,0 +1,14 @@
+# 110216.xyz 旧路由 301 兜底（Cloudflare Workers Static Assets / Pages 通用语法）
+# 说明：线上切流前请逐条核对；本文件只描述重定向规则，不涉及任何 DNS 或线上部署操作。
+
+/archive                /articles        301
+/practice               /about#projects  301
+/api/rss                /rss.xml         301
+/rss/feed.xml           /rss.xml         301
+
+# 旧「生活记录」分类：同时提供中文原文与 URL 编码两种写法
+/category/生活记录       /life            301
+/category/%E7%94%9F%E6%B4%BB%E8%AE%B0%E5%BD%95  /life  301
+
+# 说明：Workers Static Assets 的 _redirects 只支持 301/302/303/307/308 等跳转状态码，
+# 不支持 410；旧 Notion 报错页 /oops 不迁移，按默认 404 处理。

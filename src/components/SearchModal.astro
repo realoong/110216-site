@@ -1,0 +1,259 @@
+<div id="search-modal" class="fixed inset-0 z-[90] hidden" role="dialog" aria-modal="true" aria-labelledby="search-title" data-pagefind-ignore>
+  <div class="overlay" data-search-close></div>
+  <div class="relative mx-auto mt-[9vh] w-[min(680px,calc(100vw-24px))]">
+    <div class="modal-pop card overflow-hidden shadow-lift">
+      <div class="flex items-center gap-3 border-b border-line px-4 py-3">
+        <svg class="h-4 w-4 shrink-0 text-ink3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+          <circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path>
+        </svg>
+        <h2 id="search-title" class="sr-only">全站搜索</h2>
+        <input
+          id="search-input"
+          type="search"
+          class="h-9 w-full bg-transparent text-[1rem] text-ink outline-none placeholder:text-ink3"
+          placeholder="搜索文章、模板、生活记录…"
+          autocomplete="off"
+          spellcheck="false"
+          aria-controls="search-results"
+          aria-describedby="search-status"
+        />
+        <button type="button" class="icon-btn h-7 w-7 shrink-0" data-search-close aria-label="关闭搜索">
+          <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg>
+        </button>
+      </div>
+
+      <div class="max-h-[62vh] overflow-y-auto px-2.5 py-3" id="search-panel">
+        <p id="search-status" class="px-2.5 pb-1 text-[0.76rem] text-ink3" aria-live="polite">输入关键词开始搜索 · ↑↓ 选择 · ↵ 打开 · Esc 关闭</p>
+        <div id="search-results" class="mt-1 space-y-0.5"></div>
+        <div id="search-empty" class="hidden px-2.5 py-6 text-center">
+          <p class="text-sm text-ink2">没有找到匹配的内容，换个更短的关键词试试。</p>
+        </div>
+        <div id="search-idle" class="px-1">
+          <p class="px-1.5 pb-2 text-[0.76rem] text-ink3">快捷入口</p>
+          <div class="grid grid-cols-2 gap-1.5 sm:grid-cols-3">
+            <a class="rounded-xl border border-line bg-paper px-3 py-2.5 text-sm text-ink2 transition-colors hover:border-amber hover:bg-amber-bg hover:text-ink" href="/articles">文章 <span class="text-ink3">· 实战与思考</span></a>
+            <a class="rounded-xl border border-line bg-paper px-3 py-2.5 text-sm text-ink2 transition-colors hover:border-amber hover:bg-amber-bg hover:text-ink" href="/templates">AI 模板 <span class="text-ink3">· 可直接复制</span></a>
+            <a class="rounded-xl border border-line bg-paper px-3 py-2.5 text-sm text-ink2 transition-colors hover:border-amber hover:bg-amber-bg hover:text-ink" href="/life">生活 <span class="text-ink3">· 随拍时间线</span></a>
+            <a class="rounded-xl border border-line bg-paper px-3 py-2.5 text-sm text-ink2 transition-colors hover:border-amber hover:bg-amber-bg hover:text-ink" href="/topics">主题宇宙 <span class="text-ink3">· 按兴趣聚合</span></a>
+            <a class="rounded-xl border border-line bg-paper px-3 py-2.5 text-sm text-ink2 transition-colors hover:border-amber hover:bg-amber-bg hover:text-ink" href="/about">关于 <span class="text-ink3">· 工具与项目</span></a>
+            <a class="rounded-xl border border-line bg-paper px-3 py-2.5 text-sm text-ink2 transition-colors hover:border-amber hover:bg-amber-bg hover:text-ink" href="/rss.xml">RSS <span class="text-ink3">· 订阅更新</span></a>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex items-center justify-between border-t border-line bg-paper2 px-4 py-2 font-mono text-[0.68rem] text-ink3">
+        <span>Pagefind 静态全文索引 · 仅收录已发布内容</span>
+        <span class="hidden sm:inline">⌘K 打开 / 关闭</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  type PagefindResultData = { url: string; excerpt: string; meta: { title?: string }; sub_results?: { title: string }[] };
+  type PagefindModule = {
+    options: (opts: Record<string, unknown>) => Promise<void>;
+    init: () => Promise<void>;
+    search: (q: string) => Promise<{ results: { data: () => Promise<PagefindResultData> }[] }>;
+  };
+
+  const modal = document.getElementById('search-modal');
+  const input = document.getElementById('search-input') as HTMLInputElement | null;
+  const resultsEl = document.getElementById('search-results');
+  const statusEl = document.getElementById('search-status');
+  const emptyEl = document.getElementById('search-empty');
+  const idleEl = document.getElementById('search-idle');
+
+  let pagefind: PagefindModule | null = null;
+  let pagefindFailed = false;
+  let seq = 0;
+  let activeIndex = -1;
+  let timer = 0;
+  let lastFocused: HTMLElement | null = null;
+
+  const escapeHtml = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
+
+  async function ensurePagefind(): Promise<PagefindModule | null> {
+    if (pagefind) return pagefind;
+    if (pagefindFailed) return null;
+    try {
+      // 构建期由 pagefind --site dist 生成；运行时才加载，不增加首屏体积
+      // 用变量拼接路径，避免打包器把尚未生成的 /pagefind/pagefind.js 当成本地模块解析
+      const pagefindUrl = ['', 'pagefind', 'pagefind.js'].join('/');
+      const mod = (await import(/* @vite-ignore */ pagefindUrl)) as PagefindModule;
+      await mod.options({ excerptLength: 28, baseUrl: '/' });
+      await mod.init();
+      pagefind = mod;
+      return mod;
+    } catch (err) {
+      pagefindFailed = true;
+      console.warn('[search] Pagefind 索引尚未生成（请先执行 npm run build）', err);
+      return null;
+    }
+  }
+
+  function setStatus(text: string) {
+    if (statusEl) statusEl.textContent = text;
+  }
+
+  function setActive(index: number) {
+    const items = [...(resultsEl?.querySelectorAll<HTMLAnchorElement>('.search-result') ?? [])];
+    if (!items.length) return;
+    activeIndex = (index + items.length) % items.length;
+    items.forEach((el, i) => {
+      el.classList.toggle('bg-paper2', i === activeIndex);
+      el.classList.toggle('border-line', i === activeIndex);
+    });
+    items[activeIndex]?.scrollIntoView({ block: 'nearest' });
+  }
+
+  function showIdle() {
+    resultsEl!.innerHTML = '';
+    idleEl?.classList.remove('hidden');
+    emptyEl?.classList.add('hidden');
+    setStatus('输入关键词开始搜索 · ↑↓ 选择 · ↵ 打开 · Esc 关闭');
+  }
+
+  async function runSearch(raw: string) {
+    const q = raw.trim();
+    const mySeq = ++seq;
+    activeIndex = -1;
+    if (!q) {
+      showIdle();
+      return;
+    }
+    idleEl?.classList.add('hidden');
+    emptyEl?.classList.add('hidden');
+    setStatus('正在检索…');
+
+    const pf = await ensurePagefind();
+    if (mySeq !== seq) return;
+    if (!pf) {
+      resultsEl!.innerHTML = '';
+      setStatus('搜索索引不可用：请先运行 npm run build 生成 Pagefind 索引（开发模式 / 未构建产物下无法搜索）。');
+      return;
+    }
+
+    try {
+      const search = await pf.search(q);
+      if (mySeq !== seq) return;
+      const top = search.results.slice(0, 8);
+      const data = await Promise.all(top.map((r) => r.data()));
+      if (mySeq !== seq) return;
+
+      if (!data.length) {
+        resultsEl!.innerHTML = '';
+        emptyEl?.classList.remove('hidden');
+        setStatus(`没有找到与「${q}」相关的内容`);
+        return;
+      }
+
+      resultsEl!.innerHTML = data
+        .map((d) => {
+          const title = escapeHtml(d.meta.title || d.sub_results?.[0]?.title || d.url);
+          const url = escapeHtml(d.url);
+          return `<a class="search-result" href="${url}" data-search-result>
+            <div class="text-[0.95rem] font-semibold text-ink">${title}</div>
+            <p class="mt-0.5 line-clamp-2 text-[0.83rem] leading-relaxed text-ink2">${d.excerpt}</p>
+            <div class="mt-1 font-mono text-[0.68rem] text-ink3">${decodeURIComponent(url)}</div>
+          </a>`;
+        })
+        .join('');
+      setStatus(`找到 ${search.results.length} 条结果${search.results.length > 8 ? '，显示前 8 条' : ''}`);
+    } catch (err) {
+      console.warn('[search] 检索失败', err);
+      setStatus('检索出错，请稍后重试。');
+    }
+  }
+
+  function openSearch() {
+    if (!modal || !modal.classList.contains('hidden')) return;
+    lastFocused = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    modal.classList.remove('hidden');
+    document.body.style.overflow = 'hidden';
+    window.setTimeout(() => input?.focus(), 30);
+    void ensurePagefind();
+  }
+
+  function closeSearch() {
+    if (!modal || modal.classList.contains('hidden')) return;
+    modal.classList.add('hidden');
+    document.body.style.overflow = '';
+    // 关闭后把焦点还给打开搜索的按钮，键盘用户不会丢失位置
+    if (lastFocused && document.contains(lastFocused)) lastFocused.focus();
+    lastFocused = null;
+  }
+
+  function focusableInModal(): HTMLElement[] {
+    if (!modal) return [];
+    return [...modal.querySelectorAll<HTMLElement>('a[href], button:not([disabled]), input, [tabindex]:not([tabindex="-1"])')].filter(
+      (el) => el.offsetParent !== null || el === input,
+    );
+  }
+
+  document.addEventListener('click', (event) => {
+    const target = event.target as Element | null;
+    if (target?.closest('[data-search-open]')) {
+      event.preventDefault();
+      openSearch();
+    }
+    if (target?.closest('[data-search-close]')) closeSearch();
+  });
+
+  document.addEventListener('oil:search-open', openSearch);
+
+  document.addEventListener('keydown', (event) => {
+    // 中文输入法组合输入中（确认候选字）不处理快捷键与回车跳转
+    if (event.isComposing || event.keyCode === 229) return;
+    const key = event.key.toLowerCase();
+    if ((event.metaKey || event.ctrlKey) && key === 'k') {
+      event.preventDefault();
+      if (modal?.classList.contains('hidden')) openSearch();
+      else closeSearch();
+      return;
+    }
+    if (!modal || modal.classList.contains('hidden')) return;
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      closeSearch();
+      return;
+    }
+    if (event.key === 'Tab') {
+      // 焦点限制在弹窗内循环
+      const items = focusableInModal();
+      if (!items.length) return;
+      const first = items[0]!;
+      const last = items[items.length - 1]!;
+      const active = document.activeElement;
+      if (event.shiftKey && (active === first || !modal.contains(active))) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && active === last) {
+        event.preventDefault();
+        first.focus();
+      }
+      return;
+    }
+    // 方向键与 Enter 只在焦点位于搜索框时生效；焦点在按钮/链接上时交给浏览器默认行为（避免 Tab 到关闭按钮后按 Enter 误跳结果）
+    const inInput = document.activeElement === input;
+    if (event.key === 'ArrowDown' && inInput) {
+      event.preventDefault();
+      setActive(activeIndex + 1);
+    } else if (event.key === 'ArrowUp' && inInput) {
+      event.preventDefault();
+      setActive(activeIndex - 1);
+    } else if (event.key === 'Enter' && activeIndex >= 0 && inInput) {
+      const items = resultsEl?.querySelectorAll<HTMLAnchorElement>('.search-result') ?? [];
+      const target = items[activeIndex];
+      if (target) {
+        event.preventDefault();
+        window.location.href = target.href;
+      }
+    }
+  });
+
+  input?.addEventListener('input', () => {
+    window.clearTimeout(timer);
+    timer = window.setTimeout(() => void runSearch(input.value), 110);
+  });
+</script>

@@ -1,0 +1,16 @@
+---
+import TemplatesView from '../../components/TemplatesView.astro';
+import { getPublishedTemplates } from '../../lib/content';
+
+export async function getStaticPaths() {
+  const templates = await getPublishedTemplates();
+  return templates.map((template) => ({
+    params: { slug: template.id },
+    props: { slug: template.id },
+  }));
+}
+
+const { slug } = Astro.props;
+---
+
+<TemplatesView initialSlug={slug} />

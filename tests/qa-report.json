@@ -1,0 +1,1318 @@
+{
+  "generatedAt": "2026-12-26T11:49:16.963Z",
+  "base": "http://127.0.0.1:57284",
+  "browser": "147.0.7727.15",
+  "viewport": {
+    "desktop": {
+      "width": 1366,
+      "height": 768
+    },
+    "mobile": {
+      "width": 390,
+      "height": 844
+    }
+  },
+  "summary": {
+    "total": 216,
+    "passed": 216,
+    "failed": 0
+  },
+  "results": [
+    {
+      "group": "一、dist 静态产物与发布闸口（哨兵草稿隔离）",
+      "name": "dist/ 存在",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "group": "一、dist 静态产物与发布闸口（哨兵草稿隔离）",
+      "name": "哨兵路由未生成",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "group": "一、dist 静态产物与发布闸口（哨兵草稿隔离）",
+      "name": "dist/articles 下仅 4 篇已发布文章",
+      "ok": true,
+      "detail": "feynman-for-kids,index.html,personal-ai-workflow,table-tennis-progress-notes,why-i-left-notionnext"
+    },
+    {
+      "group": "一、dist 静态产物与发布闸口（哨兵草稿隔离）",
+      "name": "dist 全文（HTML/RSS/Sitemap/Pagefind 索引）不含哨兵特征词",
+      "ok": true,
+      "detail": "已扫描 85 个文件"
+    },
+    {
+      "group": "一、dist 静态产物与发布闸口（哨兵草稿隔离）",
+      "name": "rss.xml 不含哨兵",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "group": "一、dist 静态产物与发布闸口（哨兵草稿隔离）",
+      "name": "sitemap-0.xml 不含哨兵且不含 draft 路由",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "group": "一、dist 静态产物与发布闸口（哨兵草稿隔离）",
+      "name": "首页 HTML 不含哨兵",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "group": "一、dist 静态产物与发布闸口（哨兵草稿隔离）",
+      "name": "rss.xml 收录 7 条（4 文章 + 3 生活）",
+      "ok": true,
+      "detail": "items=7"
+    },
+    {
+      "group": "一、dist 静态产物与发布闸口（哨兵草稿隔离）",
+      "name": "sitemap-0.xml 已生成且包含文章/模板/主题页",
+      "ok": true,
+      "detail": "urls=25"
+    },
+    {
+      "group": "一、dist 静态产物与发布闸口（哨兵草稿隔离）",
+      "name": "_redirects 已进入 dist 且包含 5 条旧路由",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "group": "一、dist 静态产物与发布闸口（哨兵草稿隔离）",
+      "name": "_headers 已进入 dist",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "group": "一、dist 静态产物与发布闸口（哨兵草稿隔离）",
+      "name": "robots.txt 指向 sitemap-index.xml",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "group": "一、dist 静态产物与发布闸口（哨兵草稿隔离）",
+      "name": "pagefind 索引目录已生成",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "group": "一、dist 静态产物与发布闸口（哨兵草稿隔离）",
+      "name": "dist 中 Pro 模板 handoff 的完整 Prompt 已隐藏（仅渲染锁卡）",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "group": "一、dist 静态产物与发布闸口（哨兵草稿隔离）",
+      "name": "dist 中 Pro 指南的锁定小节未渲染为正文标题",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "group": "一、dist 静态产物与发布闸口（哨兵草稿隔离）",
+      "name": "HTTP 访问 /articles/draft-sentinel 返回 404 且不含哨兵内容",
+      "ok": true,
+      "detail": "status=404"
+    },
+    {
+      "group": "一、dist 静态产物与发布闸口（哨兵草稿隔离）",
+      "name": "_redirects 规则：/archive                /articles        301",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "group": "一、dist 静态产物与发布闸口（哨兵草稿隔离）",
+      "name": "_redirects 规则：/practice               /about#projects  301",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "group": "一、dist 静态产物与发布闸口（哨兵草稿隔离）",
+      "name": "_redirects 规则：/api/rss                /rss.xml         301",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "group": "一、dist 静态产物与发布闸口（哨兵草稿隔离）",
+      "name": "_redirects 规则：/rss/feed.xml           /rss.xml         301",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "group": "一、dist 静态产物与发布闸口（哨兵草稿隔离）",
+      "name": "_redirects 规则：/category/生活记录       /life            301",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "group": "二、双端页面巡检（1366×768 / 390×844）",
+      "name": "desktop / · HTTP 200",
+      "ok": true,
+      "detail": "status=200"
+    },
+    {
+      "group": "二、双端页面巡检（1366×768 / 390×844）",
+      "name": "desktop / · 0 console/page error",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "group": "二、双端页面巡检（1366×768 / 390×844）",
+      "name": "desktop / · 0 横向溢出",
+      "ok": true,
+      "detail": "scrollWidth=1366/1366 innerWidth=1366"
+    },
+    {
+      "group": "二、双端页面巡检（1366×768 / 390×844）",
+      "name": "mobile / · HTTP 200",
+      "ok": true,
+      "detail": "status=200"
+    },
+    {
+      "group": "二、双端页面巡检（1366×768 / 390×844）",
+      "name": "mobile / · 0 console/page error",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "group": "二、双端页面巡检（1366×768 / 390×844）",
+      "name": "mobile / · 0 横向溢出",
+      "ok": true,
+      "detail": "scrollWidth=390/390 innerWidth=390"
+    },
+    {
+      "group": "二、双端页面巡检（1366×768 / 390×844）",
+      "name": "desktop /articles · HTTP 200",
+      "ok": true,
+      "detail": "status=200"
+    },
+    {
+      "group": "二、双端页面巡检（1366×768 / 390×844）",
+      "name": "desktop /articles · 0 console/page error",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "group": "二、双端页面巡检（1366×768 / 390×844）",
+      "name": "desktop /articles · 0 横向溢出",
+      "ok": true,
+      "detail": "scrollWidth=1366/1366 innerWidth=1366"
+    },
+    {
+      "group": "二、双端页面巡检（1366×768 / 390×844）",
+      "name": "mobile /articles · HTTP 200",
+      "ok": true,
+      "detail": "status=200"
+    },
+    {
+      "group": "二、双端页面巡检（1366×768 / 390×844）",
+      "name": "mobile /articles · 0 console/page error",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "group": "二、双端页面巡检（1366×768 / 390×844）",
+      "name": "mobile /articles · 0 横向溢出",
+      "ok": true,
+      "detail": "scrollWidth=390/390 innerWidth=390"
+    },
+    {
+      "group": "二、双端页面巡检（1366×768 / 390×844）",
+      "name": "desktop /articles/personal-ai-workflow · HTTP 200",
+      "ok": true,
+      "detail": "status=200"
+    },
+    {
+      "group": "二、双端页面巡检（1366×768 / 390×844）",
+      "name": "desktop /articles/personal-ai-workflow · 0 console/page error",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "group": "二、双端页面巡检（1366×768 / 390×844）",
+      "name": "desktop /articles/personal-ai-workflow · 0 横向溢出",
+      "ok": true,
+      "detail": "scrollWidth=1366/1366 innerWidth=1366"
+    },
+    {
+      "group": "二、双端页面巡检（1366×768 / 390×844）",
+      "name": "mobile /articles/personal-ai-workflow · HTTP 200",
+      "ok": true,
+      "detail": "status=200"
+    },
+    {
+      "group": "二、双端页面巡检（1366×768 / 390×844）",
+      "name": "mobile /articles/personal-ai-workflow · 0 console/page error",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "group": "二、双端页面巡检（1366×768 / 390×844）",
+      "name": "mobile /articles/personal-ai-workflow · 0 横向溢出",
+      "ok": true,
+      "detail": "scrollWidth=390/390 innerWidth=390 offenders=div.pointer-events-none"
+    },
+    {
+      "group": "二、双端页面巡检（1366×768 / 390×844）",
+      "name": "desktop /articles/why-i-left-notionnext · HTTP 200",
+      "ok": true,
+      "detail": "status=200"
+    },
+    {
+      "group": "二、双端页面巡检（1366×768 / 390×844）",
+      "name": "desktop /articles/why-i-left-notionnext · 0 console/page error",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "group": "二、双端页面巡检（1366×768 / 390×844）",
+      "name": "desktop /articles/why-i-left-notionnext · 0 横向溢出",
+      "ok": true,
+      "detail": "scrollWidth=1366/1366 innerWidth=1366"
+    },
+    {
+      "group": "二、双端页面巡检（1366×768 / 390×844）",
+      "name": "mobile /articles/why-i-left-notionnext · HTTP 200",
+      "ok": true,
+      "detail": "status=200"
+    },
+    {
+      "group": "二、双端页面巡检（1366×768 / 390×844）",
+      "name": "mobile /articles/why-i-left-notionnext · 0 console/page error",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "group": "二、双端页面巡检（1366×768 / 390×844）",
+      "name": "mobile /articles/why-i-left-notionnext · 0 横向溢出",
+      "ok": true,
+      "detail": "scrollWidth=390/390 innerWidth=390"
+    },
+    {
+      "group": "二、双端页面巡检（1366×768 / 390×844）",
+      "name": "desktop /articles/feynman-for-kids · HTTP 200",
+      "ok": true,
+      "detail": "status=200"
+    },
+    {
+      "group": "二、双端页面巡检（1366×768 / 390×844）",
+      "name": "desktop /articles/feynman-for-kids · 0 console/page error",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "group": "二、双端页面巡检（1366×768 / 390×844）",
+      "name": "desktop /articles/feynman-for-kids · 0 横向溢出",
+      "ok": true,
+      "detail": "scrollWidth=1366/1366 innerWidth=1366"
+    },
+    {
+      "group": "二、双端页面巡检（1366×768 / 390×844）",
+      "name": "mobile /articles/feynman-for-kids · HTTP 200",
+      "ok": true,
+      "detail": "status=200"
+    },
+    {
+      "group": "二、双端页面巡检（1366×768 / 390×844）",
+      "name": "mobile /articles/feynman-for-kids · 0 console/page error",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "group": "二、双端页面巡检（1366×768 / 390×844）",
+      "name": "mobile /articles/feynman-for-kids · 0 横向溢出",
+      "ok": true,
+      "detail": "scrollWidth=390/390 innerWidth=390"
+    },
+    {
+      "group": "二、双端页面巡检（1366×768 / 390×844）",
+      "name": "desktop /articles/table-tennis-progress-notes · HTTP 200",
+      "ok": true,
+      "detail": "status=200"
+    },
+    {
+      "group": "二、双端页面巡检（1366×768 / 390×844）",
+      "name": "desktop /articles/table-tennis-progress-notes · 0 console/page error",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "group": "二、双端页面巡检（1366×768 / 390×844）",
+      "name": "desktop /articles/table-tennis-progress-notes · 0 横向溢出",
+      "ok": true,
+      "detail": "scrollWidth=1366/1366 innerWidth=1366"
+    },
+    {
+      "group": "二、双端页面巡检（1366×768 / 390×844）",
+      "name": "mobile /articles/table-tennis-progress-notes · HTTP 200",
+      "ok": true,
+      "detail": "status=200"
+    },
+    {
+      "group": "二、双端页面巡检（1366×768 / 390×844）",
+      "name": "mobile /articles/table-tennis-progress-notes · 0 console/page error",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "group": "二、双端页面巡检（1366×768 / 390×844）",
+      "name": "mobile /articles/table-tennis-progress-notes · 0 横向溢出",
+      "ok": true,
+      "detail": "scrollWidth=390/390 innerWidth=390"
+    },
+    {
+      "group": "二、双端页面巡检（1366×768 / 390×844）",
+      "name": "desktop /templates · HTTP 200",
+      "ok": true,
+      "detail": "status=200"
+    },
+    {
+      "group": "二、双端页面巡检（1366×768 / 390×844）",
+      "name": "desktop /templates · 0 console/page error",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "group": "二、双端页面巡检（1366×768 / 390×844）",
+      "name": "desktop /templates · 0 横向溢出",
+      "ok": true,
+      "detail": "scrollWidth=1366/1366 innerWidth=1366"
+    },
+    {
+      "group": "二、双端页面巡检（1366×768 / 390×844）",
+      "name": "mobile /templates · HTTP 200",
+      "ok": true,
+      "detail": "status=200"
+    },
+    {
+      "group": "二、双端页面巡检（1366×768 / 390×844）",
+      "name": "mobile /templates · 0 console/page error",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "group": "二、双端页面巡检（1366×768 / 390×844）",
+      "name": "mobile /templates · 0 横向溢出",
+      "ok": true,
+      "detail": "scrollWidth=390/390 innerWidth=390"
+    },
+    {
+      "group": "二、双端页面巡检（1366×768 / 390×844）",
+      "name": "desktop /templates/handoff · HTTP 200",
+      "ok": true,
+      "detail": "status=200"
+    },
+    {
+      "group": "二、双端页面巡检（1366×768 / 390×844）",
+      "name": "desktop /templates/handoff · 0 console/page error",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "group": "二、双端页面巡检（1366×768 / 390×844）",
+      "name": "desktop /templates/handoff · 0 横向溢出",
+      "ok": true,
+      "detail": "scrollWidth=1366/1366 innerWidth=1366"
+    },
+    {
+      "group": "二、双端页面巡检（1366×768 / 390×844）",
+      "name": "mobile /templates/handoff · HTTP 200",
+      "ok": true,
+      "detail": "status=200"
+    },
+    {
+      "group": "二、双端页面巡检（1366×768 / 390×844）",
+      "name": "mobile /templates/handoff · 0 console/page error",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "group": "二、双端页面巡检（1366×768 / 390×844）",
+      "name": "mobile /templates/handoff · 0 横向溢出",
+      "ok": true,
+      "detail": "scrollWidth=390/390 innerWidth=390"
+    },
+    {
+      "group": "二、双端页面巡检（1366×768 / 390×844）",
+      "name": "desktop /templates/rain-shot · HTTP 200",
+      "ok": true,
+      "detail": "status=200"
+    },
+    {
+      "group": "二、双端页面巡检（1366×768 / 390×844）",
+      "name": "desktop /templates/rain-shot · 0 console/page error",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "group": "二、双端页面巡检（1366×768 / 390×844）",
+      "name": "desktop /templates/rain-shot · 0 横向溢出",
+      "ok": true,
+      "detail": "scrollWidth=1366/1366 innerWidth=1366"
+    },
+    {
+      "group": "二、双端页面巡检（1366×768 / 390×844）",
+      "name": "mobile /templates/rain-shot · HTTP 200",
+      "ok": true,
+      "detail": "status=200"
+    },
+    {
+      "group": "二、双端页面巡检（1366×768 / 390×844）",
+      "name": "mobile /templates/rain-shot · 0 console/page error",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "group": "二、双端页面巡检（1366×768 / 390×844）",
+      "name": "mobile /templates/rain-shot · 0 横向溢出",
+      "ok": true,
+      "detail": "scrollWidth=390/390 innerWidth=390"
+    },
+    {
+      "group": "二、双端页面巡检（1366×768 / 390×844）",
+      "name": "desktop /life · HTTP 200",
+      "ok": true,
+      "detail": "status=200"
+    },
+    {
+      "group": "二、双端页面巡检（1366×768 / 390×844）",
+      "name": "desktop /life · 0 console/page error",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "group": "二、双端页面巡检（1366×768 / 390×844）",
+      "name": "desktop /life · 0 横向溢出",
+      "ok": true,
+      "detail": "scrollWidth=1366/1366 innerWidth=1366"
+    },
+    {
+      "group": "二、双端页面巡检（1366×768 / 390×844）",
+      "name": "mobile /life · HTTP 200",
+      "ok": true,
+      "detail": "status=200"
+    },
+    {
+      "group": "二、双端页面巡检（1366×768 / 390×844）",
+      "name": "mobile /life · 0 console/page error",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "group": "二、双端页面巡检（1366×768 / 390×844）",
+      "name": "mobile /life · 0 横向溢出",
+      "ok": true,
+      "detail": "scrollWidth=390/390 innerWidth=390"
+    },
+    {
+      "group": "二、双端页面巡检（1366×768 / 390×844）",
+      "name": "desktop /about · HTTP 200",
+      "ok": true,
+      "detail": "status=200"
+    },
+    {
+      "group": "二、双端页面巡检（1366×768 / 390×844）",
+      "name": "desktop /about · 0 console/page error",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "group": "二、双端页面巡检（1366×768 / 390×844）",
+      "name": "desktop /about · 0 横向溢出",
+      "ok": true,
+      "detail": "scrollWidth=1366/1366 innerWidth=1366"
+    },
+    {
+      "group": "二、双端页面巡检（1366×768 / 390×844）",
+      "name": "mobile /about · HTTP 200",
+      "ok": true,
+      "detail": "status=200"
+    },
+    {
+      "group": "二、双端页面巡检（1366×768 / 390×844）",
+      "name": "mobile /about · 0 console/page error",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "group": "二、双端页面巡检（1366×768 / 390×844）",
+      "name": "mobile /about · 0 横向溢出",
+      "ok": true,
+      "detail": "scrollWidth=390/390 innerWidth=390"
+    },
+    {
+      "group": "二、双端页面巡检（1366×768 / 390×844）",
+      "name": "desktop /topics · HTTP 200",
+      "ok": true,
+      "detail": "status=200"
+    },
+    {
+      "group": "二、双端页面巡检（1366×768 / 390×844）",
+      "name": "desktop /topics · 0 console/page error",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "group": "二、双端页面巡检（1366×768 / 390×844）",
+      "name": "desktop /topics · 0 横向溢出",
+      "ok": true,
+      "detail": "scrollWidth=1366/1366 innerWidth=1366"
+    },
+    {
+      "group": "二、双端页面巡检（1366×768 / 390×844）",
+      "name": "mobile /topics · HTTP 200",
+      "ok": true,
+      "detail": "status=200"
+    },
+    {
+      "group": "二、双端页面巡检（1366×768 / 390×844）",
+      "name": "mobile /topics · 0 console/page error",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "group": "二、双端页面巡检（1366×768 / 390×844）",
+      "name": "mobile /topics · 0 横向溢出",
+      "ok": true,
+      "detail": "scrollWidth=390/390 innerWidth=390"
+    },
+    {
+      "group": "二、双端页面巡检（1366×768 / 390×844）",
+      "name": "desktop /topics/ai-agent · HTTP 200",
+      "ok": true,
+      "detail": "status=200"
+    },
+    {
+      "group": "二、双端页面巡检（1366×768 / 390×844）",
+      "name": "desktop /topics/ai-agent · 0 console/page error",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "group": "二、双端页面巡检（1366×768 / 390×844）",
+      "name": "desktop /topics/ai-agent · 0 横向溢出",
+      "ok": true,
+      "detail": "scrollWidth=1366/1366 innerWidth=1366"
+    },
+    {
+      "group": "二、双端页面巡检（1366×768 / 390×844）",
+      "name": "mobile /topics/ai-agent · HTTP 200",
+      "ok": true,
+      "detail": "status=200"
+    },
+    {
+      "group": "二、双端页面巡检（1366×768 / 390×844）",
+      "name": "mobile /topics/ai-agent · 0 console/page error",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "group": "二、双端页面巡检（1366×768 / 390×844）",
+      "name": "mobile /topics/ai-agent · 0 横向溢出",
+      "ok": true,
+      "detail": "scrollWidth=390/390 innerWidth=390"
+    },
+    {
+      "group": "二、双端页面巡检（1366×768 / 390×844）",
+      "name": "desktop /topics/kids-education · HTTP 200",
+      "ok": true,
+      "detail": "status=200"
+    },
+    {
+      "group": "二、双端页面巡检（1366×768 / 390×844）",
+      "name": "desktop /topics/kids-education · 0 console/page error",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "group": "二、双端页面巡检（1366×768 / 390×844）",
+      "name": "desktop /topics/kids-education · 0 横向溢出",
+      "ok": true,
+      "detail": "scrollWidth=1366/1366 innerWidth=1366"
+    },
+    {
+      "group": "二、双端页面巡检（1366×768 / 390×844）",
+      "name": "mobile /topics/kids-education · HTTP 200",
+      "ok": true,
+      "detail": "status=200"
+    },
+    {
+      "group": "二、双端页面巡检（1366×768 / 390×844）",
+      "name": "mobile /topics/kids-education · 0 console/page error",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "group": "二、双端页面巡检（1366×768 / 390×844）",
+      "name": "mobile /topics/kids-education · 0 横向溢出",
+      "ok": true,
+      "detail": "scrollWidth=390/390 innerWidth=390"
+    },
+    {
+      "group": "二、双端页面巡检（1366×768 / 390×844）",
+      "name": "desktop /topics/table-tennis · HTTP 200",
+      "ok": true,
+      "detail": "status=200"
+    },
+    {
+      "group": "二、双端页面巡检（1366×768 / 390×844）",
+      "name": "desktop /topics/table-tennis · 0 console/page error",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "group": "二、双端页面巡检（1366×768 / 390×844）",
+      "name": "desktop /topics/table-tennis · 0 横向溢出",
+      "ok": true,
+      "detail": "scrollWidth=1366/1366 innerWidth=1366"
+    },
+    {
+      "group": "二、双端页面巡检（1366×768 / 390×844）",
+      "name": "mobile /topics/table-tennis · HTTP 200",
+      "ok": true,
+      "detail": "status=200"
+    },
+    {
+      "group": "二、双端页面巡检（1366×768 / 390×844）",
+      "name": "mobile /topics/table-tennis · 0 console/page error",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "group": "二、双端页面巡检（1366×768 / 390×844）",
+      "name": "mobile /topics/table-tennis · 0 横向溢出",
+      "ok": true,
+      "detail": "scrollWidth=390/390 innerWidth=390"
+    },
+    {
+      "group": "二、双端页面巡检（1366×768 / 390×844）",
+      "name": "desktop /topics/life-notes · HTTP 200",
+      "ok": true,
+      "detail": "status=200"
+    },
+    {
+      "group": "二、双端页面巡检（1366×768 / 390×844）",
+      "name": "desktop /topics/life-notes · 0 console/page error",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "group": "二、双端页面巡检（1366×768 / 390×844）",
+      "name": "desktop /topics/life-notes · 0 横向溢出",
+      "ok": true,
+      "detail": "scrollWidth=1366/1366 innerWidth=1366"
+    },
+    {
+      "group": "二、双端页面巡检（1366×768 / 390×844）",
+      "name": "mobile /topics/life-notes · HTTP 200",
+      "ok": true,
+      "detail": "status=200"
+    },
+    {
+      "group": "二、双端页面巡检（1366×768 / 390×844）",
+      "name": "mobile /topics/life-notes · 0 console/page error",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "group": "二、双端页面巡检（1366×768 / 390×844）",
+      "name": "mobile /topics/life-notes · 0 横向溢出",
+      "ok": true,
+      "detail": "scrollWidth=390/390 innerWidth=390"
+    },
+    {
+      "group": "二、双端页面巡检（1366×768 / 390×844）",
+      "name": "全站亮色底色统一为 #FAF8F4",
+      "ok": true,
+      "detail": "rgb(250, 248, 244)"
+    },
+    {
+      "group": "三、首页内容与视觉结构",
+      "name": "作者名片：80×80 圆角小肖像",
+      "ok": true,
+      "detail": "{\"w\":80,\"h\":80,\"src\":\"/images/avatar.png\",\"radius\":\"20px\"}"
+    },
+    {
+      "group": "三、首页内容与视觉结构",
+      "name": "兴趣主题胶囊条按已发布内容动态展示 7 个主题",
+      "ok": true,
+      "detail": "AI 与 Agent 工程 02 | Prompt 与创作 06 | 项目灵感 01 | 儿童教育 01 | 乒乓球与运动 01 | 个人知识系统 01 | 生活随拍 03"
+    },
+    {
+      "group": "三、首页内容与视觉结构",
+      "name": "按月分组：2026-12 与 2026-11",
+      "ok": true,
+      "detail": "2026-12,2026-11"
+    },
+    {
+      "group": "三、首页内容与视觉结构",
+      "name": "时间线混排 15 条（4 文章 + 8 模板 + 3 生活）",
+      "ok": true,
+      "detail": "items=15"
+    },
+    {
+      "group": "三、首页内容与视觉结构",
+      "name": "时间线包含 article / template / life 三类",
+      "ok": true,
+      "detail": "article,life,template"
+    },
+    {
+      "group": "三、首页内容与视觉结构",
+      "name": "时间线展示 ✦ Pro 徽标（Pro 指南 + Pro 模板）",
+      "ok": true,
+      "detail": "count=2"
+    },
+    {
+      "group": "三、首页内容与视觉结构",
+      "name": "名片按钮：读实战指南 / 逛 AI 模板",
+      "ok": true,
+      "detail": "读实战指南|逛 AI 模板"
+    },
+    {
+      "group": "三、首页内容与视觉结构",
+      "name": "时间线条目可点击跳转详情",
+      "ok": true,
+      "detail": "http://127.0.0.1:57284/articles/personal-ai-workflow"
+    },
+    {
+      "group": "四、⌘K 搜索（Pagefind）与哨兵检索",
+      "name": "⌘K 打开搜索弹窗",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "group": "四、⌘K 搜索（Pagefind）与哨兵检索",
+      "name": "搜索输入框自动聚焦",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "group": "四、⌘K 搜索（Pagefind）与哨兵检索",
+      "name": "搜索「多 Agent」命中 Pro 指南",
+      "ok": true,
+      "detail": "/topics/ai-agent/ , /articles/personal-ai-workflow/ , /articles/"
+    },
+    {
+      "group": "四、⌘K 搜索（Pagefind）与哨兵检索",
+      "name": "搜索哨兵特征词 ZEBRA-SENTINEL：0 结果",
+      "ok": true,
+      "detail": "results=0 empty=true"
+    },
+    {
+      "group": "四、⌘K 搜索（Pagefind）与哨兵检索",
+      "name": "搜索「哨兵」：0 结果",
+      "ok": true,
+      "detail": "results=0"
+    },
+    {
+      "group": "四、⌘K 搜索（Pagefind）与哨兵检索",
+      "name": "搜索「SENTINEL」：0 结果",
+      "ok": true,
+      "detail": "results=0"
+    },
+    {
+      "group": "四、⌘K 搜索（Pagefind）与哨兵检索",
+      "name": "搜索「提示词」命中 AI 模板页",
+      "ok": true,
+      "detail": "/templates/compare/ , /templates/claim/ , /topics/prompt/ , /templates/"
+    },
+    {
+      "group": "四、⌘K 搜索（Pagefind）与哨兵检索",
+      "name": "搜索「雨停」命中生活/模板页",
+      "ok": true,
+      "detail": "/life/ , / , /topics/life-notes/ , /topics/prompt/"
+    },
+    {
+      "group": "四、⌘K 搜索（Pagefind）与哨兵检索",
+      "name": "↑↓ + Enter 可打开当前选中的搜索结果",
+      "ok": true,
+      "detail": "url=http://127.0.0.1:57284/topics/table-tennis/ expected=http://127.0.0.1:57284/topics/table-tennis/"
+    },
+    {
+      "group": "四、⌘K 搜索（Pagefind）与哨兵检索",
+      "name": "Esc 关闭搜索弹窗并把焦点还给触发按钮",
+      "ok": true,
+      "detail": "{\"hidden\":true,\"focusBack\":true}"
+    },
+    {
+      "group": "四、⌘K 搜索（Pagefind）与哨兵检索",
+      "name": "搜索弹窗内 Tab 焦点循环（不逃出弹窗）",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "group": "四、⌘K 搜索（Pagefind）与哨兵检索",
+      "name": "方向键选中后 Tab 到关闭按钮按 Enter 只关闭弹窗、不误跳结果",
+      "ok": true,
+      "detail": "{\"onCloseBtn\":true,\"afterEnter\":{\"hidden\":true,\"path\":\"/\"}}"
+    },
+    {
+      "group": "五、AI 模板工作台（筛选 / 无刷新抽屉 / 复制 Prompt）",
+      "name": "模板总数 8 条",
+      "ok": true,
+      "detail": "visible=8"
+    },
+    {
+      "group": "五、AI 模板工作台（筛选 / 无刷新抽屉 / 复制 Prompt）",
+      "name": "四类模板：文字 2 / 生图 2 / 视频 2 / 思路 2",
+      "ok": true,
+      "detail": "{\"text\":2,\"image\":2,\"video\":2,\"idea\":2}"
+    },
+    {
+      "group": "五、AI 模板工作台（筛选 / 无刷新抽屉 / 复制 Prompt）",
+      "name": "分类筛选「生图」→ 2 条",
+      "ok": true,
+      "detail": "visible=2"
+    },
+    {
+      "group": "五、AI 模板工作台（筛选 / 无刷新抽屉 / 复制 Prompt）",
+      "name": "关键词即时过滤「胶片」→ 1 条",
+      "ok": true,
+      "detail": "visible=1"
+    },
+    {
+      "group": "五、AI 模板工作台（筛选 / 无刷新抽屉 / 复制 Prompt）",
+      "name": "过滤结果为 desk-still",
+      "ok": true,
+      "detail": "desk-still"
+    },
+    {
+      "group": "五、AI 模板工作台（筛选 / 无刷新抽屉 / 复制 Prompt）",
+      "name": "无匹配时展示空状态",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "group": "五、AI 模板工作台（筛选 / 无刷新抽屉 / 复制 Prompt）",
+      "name": "重置筛选后恢复 8 条",
+      "ok": true,
+      "detail": "visible=8"
+    },
+    {
+      "group": "五、AI 模板工作台（筛选 / 无刷新抽屉 / 复制 Prompt）",
+      "name": "点击卡片 URL 同步为 /templates/handoff",
+      "ok": true,
+      "detail": "http://127.0.0.1:57284/templates/handoff"
+    },
+    {
+      "group": "五、AI 模板工作台（筛选 / 无刷新抽屉 / 复制 Prompt）",
+      "name": "打开详情未刷新页面（列表上下文保留）",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "group": "五、AI 模板工作台（筛选 / 无刷新抽屉 / 复制 Prompt）",
+      "name": "右侧抽屉展示 handoff 详情",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "group": "五、AI 模板工作台（筛选 / 无刷新抽屉 / 复制 Prompt）",
+      "name": "Pro 模板展示 ✦ Pro 徽标与锁卡，完整 Prompt / 复制按钮不渲染",
+      "ok": true,
+      "detail": "✎ 文字 ✦ Pro AI 与 Agent 工程 2026.12.19 把零散记录变成工程交接  把一组去标识的工作片段整理成「已完成 / "
+    },
+    {
+      "group": "五、AI 模板工作台（筛选 / 无刷新抽屉 / 复制 Prompt）",
+      "name": "Pro 模板仍公开适用场景 / 模型条件 / 来源与示例预览",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "group": "五、AI 模板工作台（筛选 / 无刷新抽屉 / 复制 Prompt）",
+      "name": "可继续点击其他卡片切换详情（未刷新）",
+      "ok": true,
+      "detail": "http://127.0.0.1:57284/templates/decision"
+    },
+    {
+      "group": "五、AI 模板工作台（筛选 / 无刷新抽屉 / 复制 Prompt）",
+      "name": "免费模板展示完整可复制 Prompt 与变量说明",
+      "ok": true,
+      "detail": "阅读 {{转写}}，逐项整理决定、待定与行动。行动写事项、责任角色、时间、可回查"
+    },
+    {
+      "group": "五、AI 模板工作台（筛选 / 无刷新抽屉 / 复制 Prompt）",
+      "name": "免费模板不显示 Pro 锁卡",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "group": "五、AI 模板工作台（筛选 / 无刷新抽屉 / 复制 Prompt）",
+      "name": "复制按钮触发 Toast 且剪贴板内容 = 完整 Prompt",
+      "ok": true,
+      "detail": "阅读 {{转写}}，逐项整理决定、待定与行动。行动写事项、责任角色、时间、可回查"
+    },
+    {
+      "group": "五、AI 模板工作台（筛选 / 无刷新抽屉 / 复制 Prompt）",
+      "name": "关闭抽屉：URL 回到 /templates 且显示占位提示",
+      "ok": true,
+      "detail": "http://127.0.0.1:57284/templates"
+    },
+    {
+      "group": "五、AI 模板工作台（筛选 / 无刷新抽屉 / 复制 Prompt）",
+      "name": "浏览器后退可恢复详情（popstate）",
+      "ok": true,
+      "detail": "http://127.0.0.1:57284/templates/decision"
+    },
+    {
+      "group": "五、AI 模板工作台（筛选 / 无刷新抽屉 / 复制 Prompt）",
+      "name": "独立 URL /templates/rain-shot 直达并渲染视频详情",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "group": "五、AI 模板工作台（筛选 / 无刷新抽屉 / 复制 Prompt）",
+      "name": "直达页无 console error",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "group": "六、Pro 指南阅读器（TOC / 字体 / 字号 / 复制 / 分享 / 暗黑）",
+      "name": "桌面三栏：左 228px 粘性目录 + 中 780px 正文",
+      "ok": true,
+      "detail": "{\"asideW\":228,\"asideLeft\":125,\"articleLeft\":393,\"articleW\":780,\"proseW\":780,\"sticky\":\"sticky\"}"
+    },
+    {
+      "group": "六、Pro 指南阅读器（TOC / 字体 / 字号 / 复制 / 分享 / 暗黑）",
+      "name": "TOC 显示 4 个锁定 h2 小节且锚点指向 #article-paywall",
+      "ok": true,
+      "detail": "[\"🔒 第三步：用路由规则把任务分给对的 Agent\",\"🔒 第四步：验收闸口——什么才算「做完」\",\"🔒 第五步：失败、熔断与每日复盘\",\"🔒 落地清单与 7 天启动计划\"]"
+    },
+    {
+      "group": "六、Pro 指南阅读器（TOC / 字体 / 字号 / 复制 / 分享 / 暗黑）",
+      "name": "解锁卡片 #article-paywall 可见",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "group": "六、Pro 指南阅读器（TOC / 字体 / 字号 / 复制 / 分享 / 暗黑）",
+      "name": "锁定小节正文未出现在正文 DOM（防源码泄露）",
+      "ok": true,
+      "detail": "locked heading present=false"
+    },
+    {
+      "group": "六、Pro 指南阅读器（TOC / 字体 / 字号 / 复制 / 分享 / 暗黑）",
+      "name": "免费试读小节正常渲染",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "group": "六、Pro 指南阅读器（TOC / 字体 / 字号 / 复制 / 分享 / 暗黑）",
+      "name": "解锁卡片含单篇 / 永久 Pro 说明且无假支付",
+      "ok": true,
+      "detail": "🔒  PRO · 后半段解锁   免费试读到这里，正文还有约 45% 的干货  后面 4 个小节包含完整的角色提示词、可落地的配置与代码、验收清单和踩坑复盘—"
+    },
+    {
+      "group": "六、Pro 指南阅读器（TOC / 字体 / 字号 / 复制 / 分享 / 暗黑）",
+      "name": "字体切换 → 衬线",
+      "ok": true,
+      "detail": "\"Songti SC\", STSong, \"Noto Serif SC\", \"Source Han "
+    },
+    {
+      "group": "六、Pro 指南阅读器（TOC / 字体 / 字号 / 复制 / 分享 / 暗黑）",
+      "name": "字体切换 → 无衬线",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "group": "六、Pro 指南阅读器（TOC / 字体 / 字号 / 复制 / 分享 / 暗黑）",
+      "name": "字号切换 → 大（19px）",
+      "ok": true,
+      "detail": "17px → 19px"
+    },
+    {
+      "group": "六、Pro 指南阅读器（TOC / 字体 / 字号 / 复制 / 分享 / 暗黑）",
+      "name": "字号切换 → 小（15.6px）",
+      "ok": true,
+      "detail": "17px → 15.6px"
+    },
+    {
+      "group": "六、Pro 指南阅读器（TOC / 字体 / 字号 / 复制 / 分享 / 暗黑）",
+      "name": "复制 Markdown → Toast 提示",
+      "ok": true,
+      "detail": "已复制 Markdown 到剪贴板"
+    },
+    {
+      "group": "六、Pro 指南阅读器（TOC / 字体 / 字号 / 复制 / 分享 / 暗黑）",
+      "name": "复制的 Markdown 为免费试读部分（不含锁定正文）",
+      "ok": true,
+      "detail": "len=4597"
+    },
+    {
+      "group": "六、Pro 指南阅读器（TOC / 字体 / 字号 / 复制 / 分享 / 暗黑）",
+      "name": "分享链接 → Toast 提示且剪贴板为当前 URL",
+      "ok": true,
+      "detail": "http://127.0.0.1:57284/articles/personal-ai-workflow"
+    },
+    {
+      "group": "六、Pro 指南阅读器（TOC / 字体 / 字号 / 复制 / 分享 / 暗黑）",
+      "name": "滚动到付费墙附近：阅读进度 > 0",
+      "ok": true,
+      "detail": "{\"pct\":\"97\",\"width\":\"97%\"}"
+    },
+    {
+      "group": "六、Pro 指南阅读器（TOC / 字体 / 字号 / 复制 / 分享 / 暗黑）",
+      "name": "亮色令牌：底 #FAF8F4 / 墨 #262421",
+      "ok": true,
+      "detail": "{\"bg\":\"rgb(250, 248, 244)\",\"ink\":\"rgb(38, 36, 33)\"}"
+    },
+    {
+      "group": "六、Pro 指南阅读器（TOC / 字体 / 字号 / 复制 / 分享 / 暗黑）",
+      "name": "主题切换 → 暗黑（#171614 底 / #F2EFE9 字 / #211F1C 卡片）",
+      "ok": true,
+      "detail": "{\"dark\":true,\"bg\":\"rgb(23, 22, 20)\",\"ink\":\"rgb(242, 239, 233)\",\"stored\":\"dark\",\"card\":\"rgb(33, 31, 28)\"}"
+    },
+    {
+      "group": "六、Pro 指南阅读器（TOC / 字体 / 字号 / 复制 / 分享 / 暗黑）",
+      "name": "暗黑卡片色 #211F1C",
+      "ok": true,
+      "detail": "rgb(33, 31, 28)"
+    },
+    {
+      "group": "六、Pro 指南阅读器（TOC / 字体 / 字号 / 复制 / 分享 / 暗黑）",
+      "name": "刷新后保持暗黑 + 衬线 + 大字号（localStorage 记忆）",
+      "ok": true,
+      "detail": "{\"dark\":true,\"font\":\"serif\",\"size\":\"lg\"}"
+    },
+    {
+      "group": "六、Pro 指南阅读器（TOC / 字体 / 字号 / 复制 / 分享 / 暗黑）",
+      "name": "暗黑模式跨页统一（首页底色/卡片/边框 #33302B）",
+      "ok": true,
+      "detail": "{\"dark\":true,\"bg\":\"rgb(23, 22, 20)\",\"card\":\"rgb(33, 31, 28)\",\"line\":\"rgb(51, 48, 43)\"}"
+    },
+    {
+      "group": "六、Pro 指南阅读器（TOC / 字体 / 字号 / 复制 / 分享 / 暗黑）",
+      "name": "切回亮色并写入 localStorage",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "group": "六、Pro 指南阅读器（TOC / 字体 / 字号 / 复制 / 分享 / 暗黑）",
+      "name": "阅读器流程无 console error",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "group": "七、移动端交互（390×844）",
+      "name": "移动端：桌面导航隐藏、汉堡按钮可见",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "group": "七、移动端交互（390×844）",
+      "name": "移动端折叠菜单展开并含 5 个入口",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "group": "七、移动端交互（390×844）",
+      "name": "移动端菜单可跳转到 /articles",
+      "ok": true,
+      "detail": "http://127.0.0.1:57284/articles"
+    },
+    {
+      "group": "七、移动端交互（390×844）",
+      "name": "移动端搜索弹窗可用",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "group": "七、移动端交互（390×844）",
+      "name": "移动端：左侧粘性目录隐藏、折叠目录可见",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "group": "七、移动端交互（390×844）",
+      "name": "移动端折叠目录含 4 个 🔒 锁定小节",
+      "ok": true,
+      "detail": "locked=4"
+    },
+    {
+      "group": "七、移动端交互（390×844）",
+      "name": "点击 🔒 小节滚动到 #article-paywall 解锁卡片",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "group": "七、移动端交互（390×844）",
+      "name": "移动端跳转后解锁卡片完整露出（不被吸顶工具栏遮挡）且目录已收起",
+      "ok": true,
+      "detail": "{\"top\":184,\"toolbarBottom\":160,\"tocOpen\":false}"
+    },
+    {
+      "group": "七、移动端交互（390×844）",
+      "name": "移动端阅读器字体/字号切换有效",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "group": "七、移动端交互（390×844）",
+      "name": "移动端点击模板 → 全屏详情抽屉 + URL 同步",
+      "ok": true,
+      "detail": "{\"paneBox\":{\"x\":0,\"y\":0,\"width\":390,\"height\":844},\"paneState\":{\"open\":true,\"bodyLocked\":true,\"position\":\"fixed\"},\"url\":\"http://127.0.0.1:57284/templates/mono-cover\"}"
+    },
+    {
+      "group": "七、移动端交互（390×844）",
+      "name": "移动端详情内可看到复制 Prompt 按钮",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "group": "七、移动端交互（390×844）",
+      "name": "移动端「← 返回列表」关闭全屏详情并恢复列表",
+      "ok": true,
+      "detail": "{\"open\":false,\"bodyLocked\":false}"
+    },
+    {
+      "group": "七、移动端交互（390×844）",
+      "name": "生活页点击单图 → 灯箱放大",
+      "ok": true,
+      "detail": "{\"visible\":true,\"src\":\"/images/rain.jpg\",\"overflow\":\"hidden\"}"
+    },
+    {
+      "group": "七、移动端交互（390×844）",
+      "name": "Esc 关闭灯箱",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "group": "七、移动端交互（390×844）",
+      "name": "多图网格（2 张）正常渲染",
+      "ok": true,
+      "detail": "count=2"
+    },
+    {
+      "group": "七、移动端交互（390×844）",
+      "name": "多图灯箱可切换（1 / 2 → 2 / 2）",
+      "ok": true,
+      "detail": "1 / 2 → 2 / 2"
+    },
+    {
+      "group": "七、移动端交互（390×844）",
+      "name": "移动端主题切换 → 暗黑",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "group": "七、移动端交互（390×844）",
+      "name": "关于页：自然比例肖像 + Now + 3 组工具 + 3 个项目 + 联系",
+      "ok": true,
+      "detail": "{\"portrait\":{\"w\":348,\"h\":232},\"projects\":3,\"toolGroups\":3,\"hasNow\":true,\"contact\":true}"
+    },
+    {
+      "group": "七、移动端交互（390×844）",
+      "name": "移动端交互流程无 console error",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "group": "八、文章列表筛选 / 主题聚合 / 生活 / 关于 / 404",
+      "name": "文章列表：4 篇已发布（草稿不出现）",
+      "ok": true,
+      "detail": "count=4"
+    },
+    {
+      "group": "八、文章列表筛选 / 主题聚合 / 生活 / 关于 / 404",
+      "name": "切换「实战指南」→ 2 篇",
+      "ok": true,
+      "detail": "count=2 url=http://127.0.0.1:57284/articles?kind=guide"
+    },
+    {
+      "group": "八、文章列表筛选 / 主题聚合 / 生活 / 关于 / 404",
+      "name": "切换「思考沉淀」→ 2 篇",
+      "ok": true,
+      "detail": "count=2"
+    },
+    {
+      "group": "八、文章列表筛选 / 主题聚合 / 生活 / 关于 / 404",
+      "name": "再按主题「儿童教育」→ 1 篇（费曼学习法）",
+      "ok": true,
+      "detail": "count=1"
+    },
+    {
+      "group": "八、文章列表筛选 / 主题聚合 / 生活 / 关于 / 404",
+      "name": "无匹配组合时展示空状态",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "group": "八、文章列表筛选 / 主题聚合 / 生活 / 关于 / 404",
+      "name": "重置筛选 → 4 篇",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "group": "八、文章列表筛选 / 主题聚合 / 生活 / 关于 / 404",
+      "name": "主题 /topics/ai-agent 聚合 Pro 指南 + 工程交接模板",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "group": "八、文章列表筛选 / 主题聚合 / 生活 / 关于 / 404",
+      "name": "主题 /topics/prompt 聚合 6 条「Prompt 与创作」模板",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "group": "八、文章列表筛选 / 主题聚合 / 生活 / 关于 / 404",
+      "name": "主题 /topics/table-tennis 聚合乒乓球思考",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "group": "八、文章列表筛选 / 主题聚合 / 生活 / 关于 / 404",
+      "name": "主题 /topics/kids-education 聚合儿童教育思考",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "group": "八、文章列表筛选 / 主题聚合 / 生活 / 关于 / 404",
+      "name": "/topics 按已发布内容动态列出 7 个主题（含「生活随拍」）",
+      "ok": true,
+      "detail": "cards=7"
+    },
+    {
+      "group": "八、文章列表筛选 / 主题聚合 / 生活 / 关于 / 404",
+      "name": "生活页 3 条倒序：雨停 → 书桌 → 首页",
+      "ok": true,
+      "detail": "after-the-rain,afternoon-desk,rebuild-home"
+    },
+    {
+      "group": "八、文章列表筛选 / 主题聚合 / 生活 / 关于 / 404",
+      "name": "生活页含视频短片与多图网格",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "group": "八、文章列表筛选 / 主题聚合 / 生活 / 关于 / 404",
+      "name": "关于页含 Now / 工具与 AI 模型 / 实践项目 / 联系",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "group": "八、文章列表筛选 / 主题聚合 / 生活 / 关于 / 404",
+      "name": "关于页项目锚点 #ai-agent / #knowledge-system / #loonge-home 存在",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "group": "八、文章列表筛选 / 主题聚合 / 生活 / 关于 / 404",
+      "name": "未知路径返回 404 且渲染暖纸风 404 页",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "group": "八、文章列表筛选 / 主题聚合 / 生活 / 关于 / 404",
+      "name": "GET /rss.xml 返回 RSS 且含 7 条已发布内容",
+      "ok": true,
+      "detail": "items=7"
+    },
+    {
+      "group": "八、文章列表筛选 / 主题聚合 / 生活 / 关于 / 404",
+      "name": "GET /sitemap-index.xml 可达",
+      "ok": true,
+      "detail": ""
+    }
+  ]
+}

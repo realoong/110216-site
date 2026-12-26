@@ -1,0 +1,45 @@
+{
+  "name": "110216-site",
+  "type": "module",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Loong · 110216.xyz — 暖纸书卷编辑风个人站（Astro 5 静态站，Cloudflare Workers Static Assets）",
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "scripts": {
+    "dev": "astro dev",
+    "build": "node scripts/validate-content.mjs && astro check && astro build && pagefind --site dist && node scripts/verify-dist.mjs",
+    "build:fast": "node scripts/validate-content.mjs && astro build && pagefind --site dist && node scripts/verify-dist.mjs",
+    "validate:content": "node scripts/validate-content.mjs",
+    "verify:dist": "node scripts/verify-dist.mjs",
+    "check": "astro check",
+    "preview": "astro preview",
+    "publish:check": "node scripts/publish-check.mjs",
+    "import:life": "node scripts/import-notion-life.mjs",
+    "qa": "node tests/qa.mjs",
+    "deploy": "npm run build && wrangler deploy",
+    "deploy:dry-run": "npm run build && wrangler deploy --dry-run"
+  },
+  "dependencies": {
+    "@astrojs/mdx": "^4.3.14",
+    "@astrojs/rss": "^4.0.20",
+    "@astrojs/sitemap": "^3.7.8",
+    "@tailwindcss/vite": "^4.3.5",
+    "astro": "^5.18.2",
+    "pagefind": "^1.6.0",
+    "sharp": "^0.34.5",
+    "tailwindcss": "^4.3.5"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.12",
+    "entities": "^9.0.0",
+    "playwright": "^1.66.1",
+    "typescript": "^5.9.3",
+    "wrangler": "^4.177.0",
+    "yaml": "^2.9.1"
+  },
+  "overrides": {
+    "@astrojs/language-server": "2.16.16"
+  }
+}

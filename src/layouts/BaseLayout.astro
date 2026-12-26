@@ -1,0 +1,198 @@
+---
+import '../styles/global.css';
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+import SearchModal from '../components/SearchModal.astro';
+import { SITE, type NavKey } from '../lib/site';
+
+interface Props {
+  title?: string;
+  /** 传入完整 <title>，不再拼接站名 */
+  fullTitle?: string;
+  description?: string;
+  navKey?: NavKey;
+  ogType?: 'website' | 'article' | 'profile';
+  ogImage?: string;
+  ogImageAlt?: string;
+  noindex?: boolean;
+  jsonLd?: Record<string, unknown> | Record<string, unknown>[];
+  article?: {
+    publishedTime?: string;
+    modifiedTime?: string;
+    section?: string;
+    tags?: string[];
+  };
+}
+
+const {
+  title,
+  fullTitle,
+  description = SITE.description,
+  navKey,
+  ogType = 'website',
+  ogImage = SITE.ogImage,
+  ogImageAlt = '110216.XYZ · 暖纸书卷编辑风',
+  noindex = false,
+  jsonLd,
+  article,
+} = Astro.props;
+
+const pageTitle = fullTitle ?? (title ? `${title} · ${SITE.name}` : SITE.title);
+const canonical = new URL(Astro.url.pathname.replace(/\/+$/, '') || '/', SITE.url).href;
+const ogImageAbs = new URL(ogImage, SITE.url).href;
+const ldList = jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : [];
+---
+
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="generator" content={Astro.generator} />
+    <title>{pageTitle}</title>
+    <meta name="description" content={description} />
+    <meta name="author" content={SITE.author} />
+    <link rel="canonical" href={canonical} />
+    {noindex && <meta name="robots" content="noindex, nofollow" />}
+    {!noindex && <meta name="robots" content="index, follow, max-image-preview:large" />}
+
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="alternate" type="application/rss+xml" title="Loong · 110216.xyz" href="/rss.xml" />
+    <link rel="sitemap" href="/sitemap-index.xml" />
+    <meta name="theme-color" content="#FAF8F4" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#171614" media="(prefers-color-scheme: dark)" />
+    <meta name="format-detection" content="telephone=no" />
+
+    <!-- Open Graph -->
+    <meta property="og:site_name" content={SITE.name} />
+    <meta property="og:locale" content="zh_CN" />
+    <meta property="og:type" content={ogType} />
+    <meta property="og:title" content={pageTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={ogImageAbs} />
+    <meta property="og:image:alt" content={ogImageAlt} />
+    {article?.publishedTime && <meta property="article:published_time" content={article.publishedTime} />}
+    {article?.modifiedTime && <meta property="article:modified_time" content={article.modifiedTime} />}
+    {article?.section && <meta property="article:section" content={article.section} />}
+    {article?.tags?.map((tag) => <meta property="article:tag" content={tag} />)}
+
+    <!-- Twitter / X -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={pageTitle} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={ogImageAbs} />
+
+    <!-- 主题初始化：必须在首屏绘制前执行，避免明暗闪烁；默认亮色，仅记忆用户手动选择 -->
+    <script is:inline>
+      (function () {
+        try {
+          var t = localStorage.getItem('oil-theme');
+          if (t === 'dark') document.documentElement.classList.add('dark');
+        } catch (e) {}
+      })();
+    </script>
+
+    {ldList.map((ld) => <script type="application/ld+json" set:html={JSON.stringify(ld).replace(/</g, '\\u003c')} />)}
+  </head>
+  <body data-page={navKey ?? ''}>
+    <a
+      href="#main"
+      class="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[200] focus:rounded-full focus:bg-ink focus:px-4 focus:py-2 focus:text-sm focus:text-paper"
+      >跳到正文</a
+    >
+    <Header current={navKey} />
+    <main id="main" class="pt-16" data-pagefind-body>
+      <slot />
+    </main>
+    <Footer />
+    <SearchModal />
+    <div id="toast-host" aria-live="polite" aria-atomic="true"></div>
+
+    <script>
+      // 全站通用客户端工具：主题切换、Toast、复制、搜索入口
+      type OilGlobal = {
+        toast: (msg: string) => void;
+        copy: (text: string, okMsg?: string) => Promise<boolean>;
+        openSearch: () => void;
+      };
+      const w = window as unknown as { oil?: OilGlobal };
+      if (!w.oil) {
+        const host = document.getElementById('toast-host');
+        const toast = (msg: string) => {
+          if (!host) return;
+          const el = document.createElement('div');
+          el.className = 'toast';
+          el.setAttribute('role', 'status');
+          el.textContent = msg;
+          host.appendChild(el);
+          window.setTimeout(() => {
+            el.classList.add('is-leaving');
+            window.setTimeout(() => el.remove(), 240);
+          }, 2200);
+        };
+
+        const copy = async (text: string, okMsg = '已复制到剪贴板') => {
+          let ok = false;
+          try {
+            if (navigator.clipboard && window.isSecureContext) {
+              await navigator.clipboard.writeText(text);
+              ok = true;
+            }
+          } catch {
+            ok = false;
+          }
+          if (!ok) {
+            try {
+              const ta = document.createElement('textarea');
+              ta.value = text;
+              ta.setAttribute('readonly', '');
+              ta.style.position = 'fixed';
+              ta.style.left = '-9999px';
+              document.body.appendChild(ta);
+              ta.select();
+              ok = document.execCommand('copy');
+              ta.remove();
+            } catch {
+              ok = false;
+            }
+          }
+          toast(ok ? `✓ ${okMsg}` : '复制失败，请手动选择文本复制');
+          return ok;
+        };
+
+        w.oil = {
+          toast,
+          copy,
+          openSearch: () => document.dispatchEvent(new CustomEvent('oil:search-open')),
+        };
+      }
+
+      // 明暗主题切换（手动 + localStorage 记忆）
+      const root = document.documentElement;
+      const syncThemeButtons = () => {
+        const dark = root.classList.contains('dark');
+        document.querySelectorAll<HTMLButtonElement>('[data-theme-toggle]').forEach((btn) => {
+          btn.setAttribute('aria-label', dark ? '切换到亮色模式' : '切换到暗黑模式');
+          btn.setAttribute('aria-pressed', String(dark));
+          btn.setAttribute('title', dark ? '切换到亮色模式' : '切换到暗黑模式');
+        });
+      };
+      syncThemeButtons();
+      document.addEventListener('click', (event) => {
+        const target = event.target as Element | null;
+        const btn = target?.closest<HTMLButtonElement>('[data-theme-toggle]');
+        if (!btn) return;
+        const dark = !root.classList.contains('dark');
+        root.classList.toggle('dark', dark);
+        try {
+          localStorage.setItem('oil-theme', dark ? 'dark' : 'light');
+        } catch {
+          /* 忽略隐私模式写入失败 */
+        }
+        syncThemeButtons();
+        document.dispatchEvent(new CustomEvent('oil:theme', { detail: { dark } }));
+      });
+    </script>
+  </body>
+</html>

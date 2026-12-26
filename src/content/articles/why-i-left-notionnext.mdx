@@ -1,0 +1,220 @@
+---
+title: '为什么我放弃 NotionNext，改用静态站 + Cloudflare 重建个人数字空间'
+description: '旧站不是不好看，而是把「能不能打开」绑在了 Notion 接口的可用性上。这篇完整记录我为什么换成 Astro 5 静态站 + Cloudflare Workers Static Assets，以及内容闸口、搜索、301 与迁移顺序的全部做法。'
+date: 2026-12-16
+kind: guide
+tier: free
+topic: '个人知识系统'
+tags: ['Astro', 'Cloudflare', '静态站', '架构', 'NotionNext']
+cover: '/images/system.jpg'
+coverAlt: '蓝色建筑分层图与一本蓝色封面书'
+featured: true
+status: published
+---
+
+今年 12 月初，我打开自己的个人站，发现首页还在，但点进「思考」和「关于」全是报错。查了一圈，根因简单到有点荒诞：**Notion 集成失效了，而我的网站把每一次访问都押在了这个接口上**。RSS 里唯一一条内容，标题是「无法获取 Notion 数据」。
+
+那一刻我意识到，问题不是「NotionNext 不好用」，而是我把一个本该稳定的个人空间，建在了一条随时可能断掉的运行时链路上。于是我花了几个周末，把站点重构成了 **Astro 5 静态生成 + Pagefind 本地搜索 + Cloudflare Workers Static Assets**。这篇文章把原因、架构、关键实现和踩过的坑一次讲清楚。
+
+## 三个信号：旧站已经撑不住了
+
+先摆事实。迁移前我逐项核对了旧站的真实状态：
+
+| 检查项 | 结果 | 说明 |
+| --- | --- | --- |
+| `/sitemap.xml` | 可达 | 7 个地址全是结构页，没有任何文章或生活条目的 URL |
+| `/api/rss` | 可达但失效 | 只有 1 条「无法获取 Notion 数据」的错误提示 |
+| `/archive`（思考） | 200 但内容报错 | 页面框架在，正文是 Notion 读取失败 |
+| `/about` | 404 | 首页入口还在，页面已经不可达 |
+| 生活分类 | 200 | 只剩 1 条可见，而历史基线是 47 条 |
+
+这些信号指向同一个结论：**网站看起来还在，但它已经不再是一份可靠的内容存档**。对一个以「长期积累」为目的的个人站来说，这比不好看严重得多。
+
+## 问题不在 Notion，而在「运行时依赖」
+
+Notion 依然是很好的写作工具。真正的问题是旧架构的每一次页面访问，都要经历这样一条链路：
+
+```text
+读者浏览器 → 站点服务器 → Notion API → 数据库 → 渲染 HTML → 返回
+                              └─ 任意一环超时/鉴权失效 → 页面报错
+```
+
+这条链路里有三个我控制不了的东西：第三方接口的可用性、鉴权凭据的有效期、以及外部服务的限流策略。更隐蔽的是**故障的呈现方式**：构建期不会失败，页面照样返回 200，只是正文里多了一行报错——如果不主动巡检，根本发现不了。
+
+我想要的架构其实很简单：
+
+- **内容在构建时确定下来**：每次发布是一次显式的构建，构建成功即代表内容完整；
+- **线上没有运行时**：没有数据库、没有服务端函数、没有第三方接口，静态文件直接由边缘节点返回；
+- **故障是显式的**：构建失败就是失败，不会把错误悄悄渲染给读者。
+
+## 选型：为什么是 Astro 5 + Cloudflare 静态资源
+
+我认真比较过三条路线：
+
+| 方案 | 优点 | 放弃的原因 |
+| --- | --- | --- |
+| 继续修 NotionNext | 迁移成本最低 | 仍然依赖 Notion 运行时接口，故障模式没变 |
+| 传统博客框架（如 Hexo / Hugo） | 生态成熟、生成快 | 模板与组件化体验一般，交互增强要另起炉灶 |
+| **Astro 5 静态站 + Cloudflare** | 零运行时、组件化、可按需加交互、部署简单 | 每次发布都要重新构建（可接受） |
+
+选 Astro 的理由很具体：**它默认输出零 JavaScript 的 HTML**，只有我在组件里显式写 `<script>` 的地方才会有客户端代码。文章页几乎是一张纯静态的纸，搜索弹窗、模板筛选、阅读器工具栏各自是一小块独立的脚本，互不拖累。再加上 MDX、Content Collections、RSS 和 Sitemap 都是官方一等公民，整个工程不需要任何自研插件就能跑起来。
+
+部署侧选 Cloudflare Workers Static Assets：`dist/` 目录直接作为静态资源上传，**没有 Worker 脚本、没有运行时依赖**，旧路由的 301、缓存策略和安全响应头都用静态配置文件描述。对我这种访问量不大、但要求「十年后还能打开」的个人站，这是最省心的形态。
+
+## 新架构：内容从哪来、页面怎么生成、请求怎么走
+
+```text
+┌────────────────────────── 构建期（本机 / CI） ──────────────────────────┐
+│                                                                          │
+│   src/content/             Astro Content Collections                     │
+│   ├── articles/*.mdx  ─┐   schema 校验（含 status 发布闸口）             │
+│   ├── templates/*.mdx ─┼─► 只取 status = published 的条目                │
+│   └── life/*.mdx      ─┘        │                                        │
+│                                 ▼                                        │
+│   astro build  ──►  dist/  （HTML + CSS + 少量 JS + RSS + Sitemap）      │
+│                                 │                                        │
+│   pagefind --site dist ──► dist/pagefind/（静态全文索引，无服务端）       │
+│                                 │                                        │
+│   public/_redirects  ──► 旧路由 301                                      │
+│   public/_headers    ──► 缓存与安全响应头                                │
+└─────────────────────────────────┼────────────────────────────────────────┘
+                                  │ 上传静态产物
+                                  ▼
+                    Cloudflare Workers Static Assets
+                      （边缘节点直接返回文件，零运行时）
+                                  │
+                                  ▼
+                              读者浏览器
+```
+
+整个链路里没有任何「请求时再去问谁」的环节。内容更新流程变成：写 MDX → `npm run build` → 上传 `dist/`。
+
+## 关键实现一：内容集合 + 待发布审核闸口
+
+内容放在 `src/content/` 下，用 Astro 5 的 Content Layer API 加载。三个集合的 schema 都强制带 `status`，**缺省是 `draft`**——也就是说，忘了写状态的条目不会被误发出去。
+
+```ts
+// src/content.config.ts（节选）
+const status = z.enum(['draft', 'published']).default('draft');
+
+const articles = defineCollection({
+  loader: glob({ pattern: '**/*.{md,mdx}', base: './src/content/articles' }),
+  schema: z.object({
+    title: z.string().min(2),
+    description: z.string().min(8),
+    date: z.coerce.date(),
+    kind: z.enum(['guide', 'note']),
+    tier: z.enum(['free', 'pro']).default('free'),
+    topic: z.string().min(1),
+    previewSections: z.number().int().min(1).optional(),
+    status,
+  }),
+});
+```
+
+真正保证「草稿绝不泄露」的不是 schema，而是**所有页面只能通过同一个发布闸口取数据**：
+
+```ts
+// src/lib/content.ts（节选）
+function onlyPublished<T extends WithStatus>(entries: T[]): T[] {
+  return entries.filter((entry) => entry.data.status === 'published');
+}
+
+export async function getPublishedArticles() {
+  return onlyPublished(await getCollection('articles')).sort(byDateDesc);
+}
+```
+
+因为静态站的路由是 `getStaticPaths` 在构建时生成的，草稿根本不会生成 HTML 文件；首页时间线、主题聚合、RSS、Sitemap 都从同一个函数取数，自然也不会包含草稿；Pagefind 只扫描 `dist/` 里真实存在的 HTML，于是搜索索引里同样没有。
+
+为了验证这道闸口不是「我以为它生效了」，我在内容目录里长期放着一条 `status: 'draft'` 的自检草稿，每次构建后跑脚本检查 `dist/` 里是否出现它的特征词。另外还有一个 `scripts/publish-check.mjs`，日常一条命令列出所有待审核草稿：
+
+```bash
+$ npm run publish:check
+# 待审核草稿（不会进入生产构建）
+#   - articles/your-draft.mdx  《…》  status=draft
+# 已发布：articles 4 · templates 8 · life 3
+```
+
+## 关键实现二：Pagefind 静态全文搜索
+
+静态站做搜索，最省事的方案是 Pagefind：它在构建结束后扫描 `dist/` 里的 HTML，生成一套纯静态的索引文件，运行时由浏览器按需加载。
+
+```json
+// package.json（节选）
+{
+  "scripts": {
+    "build": "astro check && astro build && pagefind --site dist"
+  }
+}
+```
+
+前端只需要在用户第一次按下 `⌘K` 时动态加载：
+
+```ts
+const mod = await import('/pagefind/pagefind.js');
+await mod.options({ excerptLength: 28, baseUrl: '/' });
+await mod.init();
+const search = await mod.search(keyword);
+const top = await Promise.all(search.results.slice(0, 8).map((r) => r.data()));
+```
+
+几个实践细节：
+
+- 在正文容器上标 `data-pagefind-body`，页头、页脚、目录和付费墙卡片标 `data-pagefind-ignore`，保证搜索结果摘录只来自正文；
+- 中文分词对 Pagefind 来说够用，但关键词要尽量短（2～4 个字），长句召回会明显变差；
+- 索引在运行时才加载，首屏不会因为搜索功能多下载哪怕 1KB 的脚本；
+- 开发模式（`astro dev`）下没有 `dist/pagefind/`，弹窗里会明确提示「请先执行构建」，而不是静默失败。
+
+## 关键实现三：旧路由 301 与 SEO 兜底
+
+改版最怕的不是新站不好，而是老链接全变成 404。旧站有 5 条需要保留语义的路径，我用 `public/_redirects` 在边缘直接 301：
+
+```text
+# public/_redirects
+/archive               /articles   301
+/practice              /about#projects 301
+/api/rss               /rss.xml    301
+/rss/feed.xml          /rss.xml    301
+/category/生活记录      /life       301
+/category/%E7%94%9F%E6%B4%BB%E8%AE%B0%E5%BD%95  /life 301
+```
+
+同时做了三件小事：
+
+1. **RSS 换地址但不换语义**：新的 `/rss.xml` 由 `@astrojs/rss` 在构建时生成，只收录已发布内容，带 `pubDate` 与分类；
+2. **Sitemap 自动生成**：`@astrojs/sitemap` 输出 `sitemap-index.xml`，只包含真实生成的页面；
+3. **结构化数据**：首页输出 `WebSite + SearchAction`，文章页输出 `BlogPosting`，关于页输出 `Person + ProfilePage`，帮助搜索引擎理解「这是谁、写了什么」。
+
+## 迁移策略：先搬什么，后搬什么
+
+我没有一次性把所有历史内容导进来，而是分了三步：
+
+- **第一步：搭好骨架，放 4 篇有代表性的真文章。** 一篇 Pro 实战指南、一篇免费长文、两篇非技术思考（儿童教育、乒乓球），先验证「技术 + 兴趣」混排时主题聚合是否清楚。
+- **第二步：把模板和生活记录变成正式内容。** 8 条模板全部落成独立页面，生活记录先迁 3 条试样；剩下的历史生活记录等 Notion 导出包到位后，用 `scripts/import-notion-life.mjs` 批量转换。
+- **第三步：切流前做旧路由与搜索验收。** 逐条检查 301、RSS、Sitemap 和 Pagefind 索引里有没有不该出现的内容。
+
+这个顺序的好处是：**每一步都有可验收的产物**，而不是等到最后一天才发现数据结构设计错了。
+
+## 代价与边界：静态站不是银弹
+
+说点实话，静态站也有明确的代价：
+
+- **发布必须重新构建**：改一个错别字也要跑一次构建和上传。对个人站来说几十秒的事，但如果一天改十次，就该考虑增量构建或把草稿流程前移。
+- **没有服务端能力**：评论、点赞、付费解锁、访问统计都需要外部服务。我的选择是先不做，Pro 解锁卡片目前只是展示占位，**不硬编码假的支付接口**。
+- **搜索索引随内容增长**：Pagefind 按语言分片，几千篇以内问题不大；真到十万级再考虑独立搜索服务。
+- **Notion 导出仍需人工把关**：批量导入脚本只负责格式转换，哪些内容公开、哪些要改写，必须一条条过。
+
+## 给同样想重建的人：一份检查清单
+
+如果你也有一座「看起来还在、其实已经坏了」的个人站，可以按这份清单动手：
+
+- [ ] 列出旧站所有可达路径，标出哪些必须 301、哪些可以 410；
+- [ ] 先确定内容模型（集合、字段、状态），再写页面；
+- [ ] 把「是否发布」做成 schema 默认值 + 统一查询函数，而不是靠自觉；
+- [ ] 放一条自检草稿，构建后用脚本检查 `dist/`；
+- [ ] 搜索、RSS、Sitemap 都只从同一份已发布数据生成；
+- [ ] 在本地用真机尺寸把每个页面走一遍，再谈上线；
+- [ ] 切流前准备好回退路径，DNS 和线上部署不要和内容迁移绑在同一天。
+
+重建之后，我的站点从「依赖一条随时会断的接口」变成了「一堆可以放在任何静态托管上的文件」。它也许不再自动同步 Notion，但它终于变回了一份**我说了算、也拿得走**的数字存档。

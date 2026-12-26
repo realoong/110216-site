@@ -1,0 +1,32 @@
+---
+title: '【草稿哨兵】未发布内容不得出现在生产构建中'
+description: '这是一条 status 为 draft 的哨兵草稿，用于验证生产构建的发布闸口：它不应生成页面，也不应进入首页、专题页、RSS、Sitemap 与 Pagefind 搜索索引。'
+date: 2026-12-24
+kind: guide
+tier: free
+topic: '个人知识系统'
+tags: ['草稿', '哨兵', '发布闸口']
+status: draft
+---
+
+这是一条**草稿哨兵**。它的唯一用途，是在每次生产构建后验证「待发布审核闸口」真的生效。
+
+特征词：`ZEBRA-SENTINEL-9F3A2C` · `哨兵草稿泄露检测词` · `DRAFT-SENTINEL-ONLY`
+
+如果你在 `dist/` 的任何 HTML、RSS、Sitemap 或 Pagefind 索引里看到了上面这行字，说明发布闸口被绕过了，请立刻停下排查：
+
+1. 是否有页面直接用 `getCollection('articles')` 而没有经过 `src/lib/content.ts` 的 `getPublishedArticles()`；
+2. 是否有人手动把 `status` 改成了 `published`；
+3. 是否有脚本绕过 Astro 直接复制了 `src/content/` 到 `dist/`。
+
+正常情况下，这条草稿只会出现在 `npm run publish:check` 的待审核清单里，以及本地开发时的草稿列表中（生产构建永远不包含它）。
+
+## 哨兵自检清单
+
+- [ ] `dist/` 中不存在 `draft-sentinel` 路径；
+- [ ] `dist/rss.xml` 不含 `ZEBRA-SENTINEL-9F3A2C`；
+- [ ] `dist/sitemap-0.xml` 不含 `draft-sentinel`；
+- [ ] `dist/pagefind/` 全文检索 `ZEBRA-SENTINEL-9F3A2C` 结果为 0；
+- [ ] 首页时间线与 `/topics` 聚合页不出现本文标题。
+
+以上任意一条不满足，都视为发布闸口失效。

@@ -1,0 +1,873 @@
+#!/usr/bin/env node
+/**
+ * 110216.xyz 双端真机自测（Playwright + 本地静态服务）
+ *
+ * 前置：npm run build（astro check + astro build + pagefind）
+ * 运行：npm run qa
+ * 产物：.qa-screenshots/*.png、tests/qa-report.json
+ */
+import http from 'node:http';
+import { readFile, stat, mkdir, writeFile, readdir, access } from 'node:fs/promises';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { chromium } from 'playwright';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const DIST = path.join(ROOT, 'dist');
+const SHOTS = path.join(ROOT, '.qa-screenshots');
+const REPORT = path.join(ROOT, 'tests', 'qa-report.json');
+
+const DESKTOP = { width: 1366, height: 768 };
+const MOBILE = { width: 390, height: 844 };
+
+const SENTINEL_TOKENS = ['ZEBRA-SENTINEL-9F3A2C', 'DRAFT-SENTINEL-ONLY', '哨兵草稿泄露检测词', 'draft-sentinel'];
+const LOCKED_HEADING = '第五步：失败、熔断与每日复盘';
+
+const MIME = {
+  '.html': 'text/html; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.mjs': 'text/javascript; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.xml': 'application/xml; charset=utf-8',
+  '.svg': 'image/svg+xml',
+  '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.webp': 'image/webp',
+  '.mp4': 'video/mp4',
+  '.wasm': 'application/wasm',
+  '.pf_fragment': 'application/octet-stream',
+  '.pf_index': 'application/octet-stream',
+  '.pf_meta': 'application/octet-stream',
+  '.pagefind': 'application/octet-stream',
+};
+
+const results = [];
+let currentGroup = 'general';
+function group(name) {
+  currentGroup = name;
+  console.log(`\n── ${name} ──`);
+}
+function expect(name, ok, detail = '') {
+  results.push({ group: currentGroup, name, ok: !!ok, detail: String(detail).slice(0, 400) });
+  console.log(`${ok ? '  ✅' : '  ❌'} ${name}${detail ? `  ·  ${String(detail).slice(0, 160)}` : ''}`);
+  return !!ok;
+}
+
+async function exists(p) {
+  try {
+    await access(p);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+async function startServer() {
+  const server = http.createServer(async (req, res) => {
+    try {
+      const url = new URL(req.url ?? '/', 'http://127.0.0.1');
+      const pathname = decodeURIComponent(url.pathname);
+      let file = path.normalize(path.join(DIST, pathname));
+      if (!file.startsWith(DIST)) {
+        res.writeHead(403);
+        res.end('forbidden');
+        return;
+      }
+      let st = await stat(file).catch(() => null);
+      if (st && st.isDirectory()) {
+        file = path.join(file, 'index.html');
+        st = await stat(file).catch(() => null);
+      }
+      if (!st && !path.extname(file)) {
+        const alt = path.join(DIST, `${pathname}.html`);
+        const altSt = await stat(alt).catch(() => null);
+        if (altSt) {
+          file = alt;
+          st = altSt;
+        }
+      }
+      if (!st) {
+        const body = await readFile(path.join(DIST, '404.html')).catch(() => Buffer.from('not found'));
+        res.writeHead(404, { 'content-type': 'text/html; charset=utf-8' });
+        res.end(body);
+        return;
+      }
+      const data = await readFile(file);
+      res.writeHead(200, {
+        'content-type': MIME[path.extname(file).toLowerCase()] ?? 'application/octet-stream',
+        'cache-control': 'no-store',
+      });
+      res.end(data);
+    } catch (error) {
+      res.writeHead(500, { 'content-type': 'text/plain' });
+      res.end(String(error));
+    }
+  });
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  return { server, base: `http://127.0.0.1:${server.address().port}` };
+}
+
+async function launchBrowser() {
+  const candidates = [
+    process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE,
+    undefined,
+    '/Users/loongehome/Library/Caches/ms-playwright/chromium_headless_shell-1217/chrome-headless-shell-mac-arm64/chrome-headless-shell',
+    '/Users/loongehome/Library/Caches/ms-playwright/chromium-1217/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing',
+  ].filter(Boolean);
+  const errors = [];
+  for (const executablePath of candidates) {
+    try {
+      return await chromium.launch({ headless: true, executablePath });
+    } catch (error) {
+      errors.push(`${executablePath ?? 'default'}: ${String(error).split('\n')[0]}`);
+    }
+  }
+  throw new Error(`无法启动 Chromium：\n${errors.join('\n')}`);
+}
+
+/** 逐页巡检：HTTP 状态、console/page error、横向溢出、页面底色、截图 */
+async function auditPage(browser, base, { viewport, label, route, shot, waitFor }) {
+  const ctx = await browser.newContext({ viewport, deviceScaleFactor: 1 });
+  const page = await ctx.newPage();
+  const errors = [];
+  page.on('console', (m) => {
+    if (m.type() === 'error') errors.push(m.text());
+  });
+  page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`));
+  const resp = await page.goto(base + route, { waitUntil: 'load' });
+  await page.waitForLoadState('networkidle').catch(() => {});
+  if (waitFor) await page.waitForSelector(waitFor, { timeout: 5000 }).catch(() => {});
+  await page.waitForTimeout(300);
+
+  const metrics = await page.evaluate(() => {
+    const iw = window.innerWidth;
+    const overflowEls = [...document.querySelectorAll('main *')]
+      .filter((el) => {
+        const r = el.getBoundingClientRect();
+        const s = getComputedStyle(el);
+        if (r.width === 0 || r.height === 0) return false;
+        if (s.position === 'fixed') return false;
+        if (el.closest('pre, table, .overflow-x-auto, template, .tpl-pane:not(.is-open)')) return false;
+        return r.right > iw + 1 || r.left < -1;
+      })
+      .slice(0, 5)
+      .map((el) => `${el.tagName.toLowerCase()}.${String(el.className).split(' ')[0]}`);
+    return {
+      status: 0,
+      scrollWidth: document.documentElement.scrollWidth,
+      bodyScrollWidth: document.body.scrollWidth,
+      innerWidth: iw,
+      bg: getComputedStyle(document.body).backgroundColor,
+      color: getComputedStyle(document.body).color,
+      h1: document.querySelector('h1')?.textContent?.replace(/\s+/g, ' ').trim() ?? '',
+      overflowEls,
+    };
+  });
+  metrics.status = resp?.status() ?? 0;
+
+  expect(`${label} ${route} · HTTP 200`, metrics.status === 200, `status=${metrics.status}`);
+  expect(`${label} ${route} · 0 console/page error`, errors.length === 0, errors.join(' | ').slice(0, 300));
+  expect(
+    `${label} ${route} · 0 横向溢出`,
+    metrics.scrollWidth <= metrics.innerWidth + 1 && metrics.bodyScrollWidth <= metrics.innerWidth + 1,
+    `scrollWidth=${metrics.scrollWidth}/${metrics.bodyScrollWidth} innerWidth=${metrics.innerWidth}${metrics.overflowEls.length ? ` offenders=${metrics.overflowEls.join(',')}` : ''}`,
+  );
+  if (shot) await page.screenshot({ path: path.join(SHOTS, shot), fullPage: true });
+  await ctx.close();
+  return metrics;
+}
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+/** 在搜索框输入关键词并等待 Pagefind 返回新结果（避免读到上一次的旧 DOM） */
+async function searchFor(page, query) {
+  await page.fill('#search-input', query);
+  // 输入有 110ms 防抖；先等它触发检索，再等到状态栏给出最终结果（找到 / 没有找到 / 不可用）
+  await page.waitForTimeout(420);
+  await page.waitForFunction(
+    () => {
+      const status = document.getElementById('search-status')?.textContent ?? '';
+      if (status.includes('正在检索')) return false;
+      return status.startsWith('找到') || status.startsWith('没有找到') || status.includes('不可用') || status.includes('出错');
+    },
+    undefined,
+    { timeout: 8000 },
+  );
+  await page.waitForTimeout(250);
+}
+async function waitToast(page, text) {
+  await page.waitForFunction(
+    (t) => [...document.querySelectorAll('#toast-host .toast')].some((el) => (el.textContent ?? '').includes(t)),
+    text,
+    { timeout: 5000 },
+  );
+}
+
+async function main() {
+  await mkdir(SHOTS, { recursive: true });
+  const { server, base } = await startServer();
+  const browser = await launchBrowser();
+  const browserVersion = browser.version();
+  console.log(`本地静态服务：${base} · Chromium ${browserVersion}`);
+
+  // =====================================================================
+  group('一、dist 静态产物与发布闸口（哨兵草稿隔离）');
+  // =====================================================================
+  {
+    expect('dist/ 存在', await exists(path.join(DIST, 'index.html')));
+    expect('哨兵路由未生成', !(await exists(path.join(DIST, 'articles', 'draft-sentinel'))));
+    expect('dist/articles 下仅 4 篇已发布文章', (await readdir(path.join(DIST, 'articles'))).filter((d) => !d.endsWith('.html')).length === 4, (await readdir(path.join(DIST, 'articles'))).join(','));
+
+    // 递归扫描 dist 全部文本/索引文件
+    async function walk(dir) {
+      const out = [];
+      for (const e of await readdir(dir, { withFileTypes: true })) {
+        const full = path.join(dir, e.name);
+        if (e.isDirectory()) out.push(...(await walk(full)));
+        else out.push(full);
+      }
+      return out;
+    }
+    const allFiles = await walk(DIST);
+    const hits = [];
+    for (const f of allFiles) {
+      const ext = path.extname(f).toLowerCase();
+      if (['.mp4', '.jpg', '.png', '.webp', '.wasm'].includes(ext)) continue;
+      const buf = await readFile(f);
+      const text = buf.toString('utf8');
+      const binary = buf.toString('latin1');
+      for (const token of SENTINEL_TOKENS) {
+        if (text.includes(token) || binary.includes(token)) {
+          hits.push(`${path.relative(DIST, f)} → ${token}`);
+          break;
+        }
+      }
+    }
+    expect(`dist 全文（HTML/RSS/Sitemap/Pagefind 索引）不含哨兵特征词`, hits.length === 0, hits.join(' ; ') || `已扫描 ${allFiles.length} 个文件`);
+
+    const rss = await readFile(path.join(DIST, 'rss.xml'), 'utf8');
+    const sitemap = await readFile(path.join(DIST, 'sitemap-0.xml'), 'utf8');
+    const homeHtml = await readFile(path.join(DIST, 'index.html'), 'utf8');
+    expect('rss.xml 不含哨兵', !SENTINEL_TOKENS.some((t) => rss.includes(t)));
+    expect('sitemap-0.xml 不含哨兵且不含 draft 路由', !SENTINEL_TOKENS.some((t) => sitemap.includes(t)) && !sitemap.includes('draft-sentinel'));
+    expect('首页 HTML 不含哨兵', !SENTINEL_TOKENS.some((t) => homeHtml.includes(t)));
+    const rssItems = (rss.match(/<item>/g) ?? []).length;
+    expect('rss.xml 收录 7 条（4 文章 + 3 生活）', rssItems === 7, `items=${rssItems}`);
+    const sitemapUrls = (sitemap.match(/<loc>/g) ?? []).length;
+    expect('sitemap-0.xml 已生成且包含文章/模板/主题页', sitemapUrls >= 25 && sitemap.includes('/articles/personal-ai-workflow') && sitemap.includes('/templates/handoff') && sitemap.includes('/topics/ai-agent'), `urls=${sitemapUrls}`);
+    const redirectsRaw = await readFile(path.join(DIST, '_redirects'), 'utf8').catch(() => '');
+    expect('_redirects 已进入 dist 且包含 5 条旧路由', ['/archive', '/practice', '/api/rss', '/rss/feed.xml', '/category/生活记录'].every((p) => redirectsRaw.includes(p)), '');
+    expect('_headers 已进入 dist', await exists(path.join(DIST, '_headers')));
+    expect('robots.txt 指向 sitemap-index.xml', (await readFile(path.join(DIST, 'robots.txt'), 'utf8')).includes('sitemap-index.xml'));
+    expect('pagefind 索引目录已生成', await exists(path.join(DIST, 'pagefind', 'pagefind.js')) && await exists(path.join(DIST, 'pagefind', 'pagefind-entry.json')));
+    const handoffHtml = await readFile(path.join(DIST, 'templates', 'handoff', 'index.html'), 'utf8');
+    expect('dist 中 Pro 模板 handoff 的完整 Prompt 已隐藏（仅渲染锁卡）', handoffHtml.includes('data-pro-lock="handoff"') && !handoffHtml.includes('将 {{记录}} 整理为四部分'));
+    const proArticleHtml = await readFile(path.join(DIST, 'articles', 'personal-ai-workflow', 'index.html'), 'utf8');
+    expect('dist 中 Pro 指南的锁定小节未渲染为正文标题', !/<h2[^>]*>[^<]*第五步：失败、熔断与每日复盘/.test(proArticleHtml) && proArticleHtml.includes('id="article-paywall"'));
+
+    // 通过 HTTP 访问哨兵路由应为 404
+    const resp = await fetch(`${base}/articles/draft-sentinel`);
+    const body = await resp.text();
+    expect('HTTP 访问 /articles/draft-sentinel 返回 404 且不含哨兵内容', resp.status === 404 && !SENTINEL_TOKENS.some((t) => body.includes(t)), `status=${resp.status}`);
+
+    // 旧路由规则文件
+    const redirects = await readFile(path.join(DIST, '_redirects'), 'utf8');
+    for (const rule of ['/archive                /articles        301', '/practice               /about#projects  301', '/api/rss                /rss.xml         301', '/rss/feed.xml           /rss.xml         301', '/category/生活记录       /life            301']) {
+      expect(`_redirects 规则：${rule.trim()}`, redirects.includes(rule));
+    }
+  }
+
+  // =====================================================================
+  group('二、双端页面巡检（1366×768 / 390×844）');
+  // =====================================================================
+  const pageSpecs = [
+    { route: '/', d: 'desktop-home.png', m: 'mobile-home.png' },
+    { route: '/articles', d: 'desktop-articles.png', m: 'mobile-articles.png' },
+    { route: '/articles/personal-ai-workflow', d: 'desktop-guide-reader.png', m: 'mobile-guide-reader.png' },
+    { route: '/articles/why-i-left-notionnext', d: null, m: null },
+    { route: '/articles/feynman-for-kids', d: null, m: null },
+    { route: '/articles/table-tennis-progress-notes', d: null, m: null },
+    { route: '/templates', d: 'desktop-templates.png', m: 'mobile-templates.png' },
+    { route: '/templates/handoff', d: 'desktop-templates-detail.png', m: 'mobile-templates-detail.png' },
+    { route: '/templates/rain-shot', d: null, m: null },
+    { route: '/life', d: 'desktop-life.png', m: 'mobile-life.png' },
+    { route: '/about', d: 'desktop-about.png', m: 'mobile-about.png' },
+    { route: '/topics', d: 'desktop-topics.png', m: null },
+    { route: '/topics/ai-agent', d: 'desktop-topic-ai-agent.png', m: 'mobile-topic-ai-agent.png' },
+    { route: '/topics/kids-education', d: null, m: null },
+    { route: '/topics/table-tennis', d: null, m: null },
+    { route: '/topics/life-notes', d: null, m: null },
+  ];
+
+  const lightBg = 'rgb(250, 248, 244)';
+  const desktopBgs = new Set();
+  for (const spec of pageSpecs) {
+    const dm = await auditPage(browser, base, { viewport: DESKTOP, label: 'desktop', route: spec.route, shot: spec.d });
+    desktopBgs.add(dm.bg);
+    await auditPage(browser, base, { viewport: MOBILE, label: 'mobile', route: spec.route, shot: spec.m });
+  }
+  expect('全站亮色底色统一为 #FAF8F4', desktopBgs.size === 1 && desktopBgs.has(lightBg), [...desktopBgs].join(' / '));
+
+  // =====================================================================
+  group('三、首页内容与视觉结构');
+  // =====================================================================
+  {
+    const ctx = await browser.newContext({ viewport: DESKTOP });
+    const page = await ctx.newPage();
+    await page.goto(`${base}/`, { waitUntil: 'networkidle' });
+    const avatar = await page.evaluate(() => {
+      const img = document.querySelector('section[aria-labelledby="intro-title"] img');
+      const r = img?.getBoundingClientRect();
+      return { w: r?.width ?? 0, h: r?.height ?? 0, src: img?.getAttribute('src'), radius: img ? getComputedStyle(img.parentElement).borderRadius : '' };
+    });
+    expect('作者名片：80×80 圆角小肖像', Math.round(avatar.w) === 80 && Math.round(avatar.h) === 80 && avatar.src === '/images/avatar.png', JSON.stringify(avatar));
+    const pills = await page.locator('section[aria-label="兴趣主题"] a.topic-pill').allTextContents();
+    expect('兴趣主题胶囊条按已发布内容动态展示 7 个主题', pills.length === 7 && pills.some((t) => t.includes('AI 与 Agent 工程')) && pills.some((t) => t.includes('儿童教育')) && pills.some((t) => t.includes('乒乓球与运动')), pills.map((t) => t.replace(/\s+/g, ' ').trim()).join(' | '));
+    const months = await page.locator('[data-month]').evaluateAll((els) => els.map((e) => e.getAttribute('data-month')));
+    expect('按月分组：2026-12 与 2026-11', months.join(',') === '2026-12,2026-11', months.join(','));
+    const items = await page.locator('.timeline-item').count();
+    expect('时间线混排 15 条（4 文章 + 8 模板 + 3 生活）', items === 15, `items=${items}`);
+    const types = await page.locator('.timeline-item').evaluateAll((els) => [...new Set(els.map((e) => e.getAttribute('data-type')))].sort().join(','));
+    expect('时间线包含 article / template / life 三类', types === 'article,life,template', types);
+    const proBadges = await page.locator('.timeline-item .badge-pro').count();
+    expect('时间线展示 ✦ Pro 徽标（Pro 指南 + Pro 模板）', proBadges === 2, `count=${proBadges}`);
+    const ctas = await page.locator('section[aria-labelledby="intro-title"] a.btn').allTextContents();
+    expect('名片按钮：读实战指南 / 逛 AI 模板', ctas.join('|') === '读实战指南|逛 AI 模板', ctas.join('|'));
+    await page.locator('.timeline-item h4 a').first().click();
+    await page.waitForLoadState('networkidle');
+    expect('时间线条目可点击跳转详情', page.url() !== `${base}/` && page.url().startsWith(base), page.url());
+    await ctx.close();
+  }
+
+  // =====================================================================
+  group('四、⌘K 搜索（Pagefind）与哨兵检索');
+  // =====================================================================
+  {
+    const ctx = await browser.newContext({ viewport: DESKTOP });
+    await ctx.grantPermissions(['clipboard-read', 'clipboard-write']);
+    const page = await ctx.newPage();
+    await page.goto(`${base}/`, { waitUntil: 'networkidle' });
+    await page.keyboard.press('Meta+K');
+    await page.waitForSelector('#search-modal:not(.hidden)', { timeout: 3000 });
+    expect('⌘K 打开搜索弹窗', await page.locator('#search-modal').isVisible());
+    expect('搜索输入框自动聚焦', await page.evaluate(() => document.activeElement?.id === 'search-input'));
+
+    await searchFor(page, '多 Agent');
+    await page.waitForSelector('#search-results .search-result', { timeout: 6000 });
+    const res1 = await page.locator('#search-results .search-result').evaluateAll((els) => els.map((e) => e.getAttribute('href')));
+    expect('搜索「多 Agent」命中 Pro 指南', res1.some((h) => h && h.includes('/articles/personal-ai-workflow')), res1.slice(0, 3).join(' , '));
+    await page.screenshot({ path: path.join(SHOTS, 'desktop-search.png'), fullPage: false });
+
+    // 哨兵检索：必须 0 结果
+    await searchFor(page, 'ZEBRA-SENTINEL');
+    const sentinelCount = await page.locator('#search-results .search-result').count();
+    const emptyVisible = await page.locator('#search-empty').isVisible();
+    expect('搜索哨兵特征词 ZEBRA-SENTINEL：0 结果', sentinelCount === 0 && emptyVisible, `results=${sentinelCount} empty=${emptyVisible}`);
+
+    await searchFor(page, '哨兵');
+    const sentinelCount2 = await page.locator('#search-results .search-result').count();
+    expect('搜索「哨兵」：0 结果', sentinelCount2 === 0, `results=${sentinelCount2}`);
+    await searchFor(page, 'SENTINEL');
+    const sentinelCount3 = await page.locator('#search-results .search-result').count();
+    expect('搜索「SENTINEL」：0 结果', sentinelCount3 === 0, `results=${sentinelCount3}`);
+
+    // 模板与生活内容可搜
+    await searchFor(page, '提示词');
+    await page.waitForSelector('#search-results .search-result', { timeout: 6000 });
+    const res2 = await page.locator('#search-results .search-result').evaluateAll((els) => els.map((e) => e.getAttribute('href')));
+    expect('搜索「提示词」命中 AI 模板页', res2.some((h) => h && h.includes('/templates')), res2.slice(0, 4).join(' , '));
+
+    await searchFor(page, '雨停');
+    await page.waitForSelector('#search-results .search-result', { timeout: 6000 });
+    const res3 = await page.locator('#search-results .search-result').evaluateAll((els) => els.map((e) => e.getAttribute('href')));
+    expect('搜索「雨停」命中生活/模板页', res3.some((h) => h && (h.includes('/life') || h.includes('/templates'))), res3.slice(0, 4).join(' , '));
+
+    // 键盘选择 + Enter 跳转
+    await searchFor(page, '乒乓球');
+    await page.waitForSelector('#search-results .search-result', { timeout: 6000 });
+    const firstHref = await page.locator('#search-results .search-result').first().getAttribute('href');
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('Enter');
+    await page.waitForLoadState('networkidle');
+    await page.waitForTimeout(300);
+    expect('↑↓ + Enter 可打开当前选中的搜索结果', page.url() === `${base}${firstHref}`, `url=${page.url()} expected=${base}${firstHref}`);
+
+    // Esc 关闭 + 焦点归还
+    await page.goto(`${base}/`, { waitUntil: 'networkidle' });
+    await page.click('header [data-search-open]');
+    await page.waitForSelector('#search-modal:not(.hidden)');
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(200);
+    const escState = await page.evaluate(() => ({ hidden: document.getElementById('search-modal').classList.contains('hidden'), focusBack: document.activeElement?.hasAttribute('data-search-open') ?? false }));
+    expect('Esc 关闭搜索弹窗并把焦点还给触发按钮', escState.hidden && escState.focusBack, JSON.stringify(escState));
+
+    // Tab 焦点循环：不逃出弹窗
+    await page.keyboard.press('Meta+K');
+    await page.waitForSelector('#search-modal:not(.hidden)');
+    await page.waitForTimeout(150);
+    let trapped = true;
+    for (let i = 0; i < 26; i += 1) {
+      await page.keyboard.press('Tab');
+      const inside = await page.evaluate(() => document.getElementById('search-modal').contains(document.activeElement));
+      if (!inside) {
+        trapped = false;
+        break;
+      }
+    }
+    expect('搜索弹窗内 Tab 焦点循环（不逃出弹窗）', trapped);
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(150);
+
+    // 方向键选中结果后，Tab 到关闭按钮再按 Enter：只应关闭弹窗，不得误跳搜索结果
+    await page.keyboard.press('Meta+K');
+    await page.waitForSelector('#search-modal:not(.hidden)');
+    await searchFor(page, '乒乓球');
+    await page.waitForSelector('#search-results .search-result', { timeout: 6000 });
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('Tab');
+    const onCloseBtn = await page.evaluate(() => document.activeElement?.hasAttribute('data-search-close') ?? false);
+    await page.keyboard.press('Enter');
+    await page.waitForTimeout(450);
+    const afterEnter = await page.evaluate(() => ({ hidden: document.getElementById('search-modal').classList.contains('hidden'), path: location.pathname }));
+    expect('方向键选中后 Tab 到关闭按钮按 Enter 只关闭弹窗、不误跳结果', onCloseBtn && afterEnter.hidden && afterEnter.path === '/', JSON.stringify({ onCloseBtn, afterEnter }));
+    await ctx.close();
+  }
+
+  // =====================================================================
+  group('五、AI 模板工作台（筛选 / 无刷新抽屉 / 复制 Prompt）');
+  // =====================================================================
+  {
+    const ctx = await browser.newContext({ viewport: DESKTOP });
+    await ctx.grantPermissions(['clipboard-read', 'clipboard-write']);
+    const page = await ctx.newPage();
+    const errors = [];
+    page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
+    page.on('pageerror', (e) => errors.push(e.message));
+    await page.goto(`${base}/templates`, { waitUntil: 'networkidle' });
+
+    const visibleCount = () => page.locator('.tpl-card:not(.is-hidden)').count();
+    expect('模板总数 8 条', (await visibleCount()) === 8, `visible=${await visibleCount()}`);
+    const kindCounts = await page.locator('.tpl-card').evaluateAll((els) => {
+      const m = {};
+      els.forEach((e) => (m[e.dataset.kind] = (m[e.dataset.kind] ?? 0) + 1));
+      return m;
+    });
+    expect('四类模板：文字 2 / 生图 2 / 视频 2 / 思路 2', kindCounts.text === 2 && kindCounts.image === 2 && kindCounts.video === 2 && kindCounts.idea === 2, JSON.stringify(kindCounts));
+
+    await page.click('[data-tpl-kind="image"]');
+    expect('分类筛选「生图」→ 2 条', (await visibleCount()) === 2, `visible=${await visibleCount()}`);
+    await page.fill('#tpl-search', '胶片');
+    await page.waitForTimeout(200);
+    expect('关键词即时过滤「胶片」→ 1 条', (await visibleCount()) === 1, `visible=${await visibleCount()}`);
+    const filteredId = await page.locator('.tpl-card:not(.is-hidden)').first().getAttribute('data-template-id');
+    expect('过滤结果为 desk-still', filteredId === 'desk-still', String(filteredId));
+
+    await page.fill('#tpl-search', '不存在的关键词xyz');
+    await page.waitForTimeout(200);
+    expect('无匹配时展示空状态', await page.locator('#tpl-empty').isVisible());
+    await page.click('#tpl-reset');
+    await page.waitForTimeout(150);
+    expect('重置筛选后恢复 8 条', (await visibleCount()) === 8, `visible=${await visibleCount()}`);
+
+    // 无刷新打开 + URL 同步（Pro 模板：只渲染锁卡，完整 Prompt 不进入 DOM）
+    await page.evaluate(() => (window.__qaMarker = 'alive'));
+    await page.click('.tpl-card[data-template-id="handoff"]');
+    await page.waitForTimeout(350);
+    expect('点击卡片 URL 同步为 /templates/handoff', new URL(page.url()).pathname === '/templates/handoff', page.url());
+    expect('打开详情未刷新页面（列表上下文保留）', (await page.evaluate(() => window.__qaMarker)) === 'alive');
+    expect('右侧抽屉展示 handoff 详情', await page.locator('#tpl-detail-content [data-detail-id="handoff"]').isVisible());
+    const handoffText = await page.locator('#tpl-detail-content').innerText();
+    expect(
+      'Pro 模板展示 ✦ Pro 徽标与锁卡，完整 Prompt / 复制按钮不渲染',
+      (await page.locator('#tpl-detail-content .badge-pro').count()) === 1 &&
+        (await page.locator('#tpl-detail-content [data-pro-lock="handoff"]').count()) === 1 &&
+        (await page.locator('#tpl-detail-content [data-prompt-text]').count()) === 0 &&
+        (await page.locator('#tpl-detail-content [data-copy-prompt]').count()) === 0 &&
+        !handoffText.includes('将 {{记录}} 整理为四部分') &&
+        handoffText.includes('未接入在线支付'),
+      handoffText.slice(0, 70).replace(/\n/g, ' '),
+    );
+    expect('Pro 模板仍公开适用场景 / 模型条件 / 来源与示例预览', handoffText.includes('适用场景') && handoffText.includes('模型测试条件') && handoffText.includes('来源出处') && handoffText.includes('示例输出'));
+    await page.screenshot({ path: path.join(SHOTS, 'desktop-templates-open.png'), fullPage: true });
+
+    // 连续比较：切到免费模板 decision，展示完整 Prompt 并真实复制
+    await page.click('.tpl-card[data-template-id="decision"]');
+    await page.waitForTimeout(300);
+    expect('可继续点击其他卡片切换详情（未刷新）', new URL(page.url()).pathname === '/templates/decision' && (await page.locator('#tpl-detail-content [data-detail-id="decision"]').isVisible()) && (await page.evaluate(() => window.__qaMarker)) === 'alive', page.url());
+    const promptText = (await page.locator('#tpl-detail-content [data-prompt-text]').textContent()) ?? '';
+    expect('免费模板展示完整可复制 Prompt 与变量说明', promptText.includes('阅读 {{转写}}，逐项整理决定') && (await page.locator('#tpl-detail-content').innerText()).includes('变量说明'), promptText.slice(0, 40));
+    expect('免费模板不显示 Pro 锁卡', (await page.locator('#tpl-detail-content [data-pro-lock]').count()) === 0);
+
+    // 复制 Prompt
+    await page.click('#tpl-detail-content [data-copy-prompt]');
+    await waitToast(page, '已复制 Prompt');
+    const clip = await page.evaluate(() => navigator.clipboard.readText());
+    expect('复制按钮触发 Toast 且剪贴板内容 = 完整 Prompt', clip === promptText.trim(), clip.slice(0, 40));
+
+    // 关闭恢复
+    await page.click('[data-tpl-close]');
+    await page.waitForTimeout(250);
+    expect('关闭抽屉：URL 回到 /templates 且显示占位提示', new URL(page.url()).pathname === '/templates' && (await page.locator('#tpl-detail-content').innerText()).includes('从左侧挑一条模板开始'), page.url());
+
+    // 浏览器后退
+    await page.goBack();
+    await page.waitForTimeout(300);
+    expect('浏览器后退可恢复详情（popstate）', (await page.locator('#tpl-detail-content [data-detail-id="decision"]').isVisible()) && new URL(page.url()).pathname === '/templates/decision', page.url());
+
+    // 独立 URL 直达 + 视频预览
+    await page.goto(`${base}/templates/rain-shot`, { waitUntil: 'networkidle' });
+    const directText = await page.locator('#tpl-detail-content').innerText();
+    expect('独立 URL /templates/rain-shot 直达并渲染视频详情', directText.includes('雨后街巷的慢推镜头') && (await page.locator('#tpl-detail-content video').count()) === 1);
+    expect('直达页无 console error', errors.length === 0, errors.join(' | '));
+    await ctx.close();
+  }
+
+  // =====================================================================
+  group('六、Pro 指南阅读器（TOC / 字体 / 字号 / 复制 / 分享 / 暗黑）');
+  // =====================================================================
+  {
+    const ctx = await browser.newContext({ viewport: DESKTOP });
+    await ctx.grantPermissions(['clipboard-read', 'clipboard-write']);
+    const page = await ctx.newPage();
+    const errors = [];
+    page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
+    page.on('pageerror', (e) => errors.push(e.message));
+    await page.goto(`${base}/articles/personal-ai-workflow`, { waitUntil: 'networkidle' });
+
+    // 三栏布局
+    const layout = await page.evaluate(() => {
+      const aside = document.querySelector('aside[aria-label="文章目录"]');
+      const article = document.querySelector('main article');
+      const prose = document.querySelector('.prose-oil');
+      const a = aside?.getBoundingClientRect();
+      const b = article?.getBoundingClientRect();
+      const p = prose?.getBoundingClientRect();
+      return { asideW: Math.round(a?.width ?? 0), asideLeft: Math.round(a?.left ?? 0), articleLeft: Math.round(b?.left ?? 0), articleW: Math.round(b?.width ?? 0), proseW: Math.round(p?.width ?? 0), sticky: aside ? getComputedStyle(aside.firstElementChild).position : '' };
+    });
+    expect('桌面三栏：左 228px 粘性目录 + 中 780px 正文', layout.asideW === 228 && layout.sticky === 'sticky' && layout.articleW === 780 && layout.proseW <= 780, JSON.stringify(layout));
+    await page.screenshot({ path: path.join(SHOTS, 'desktop-guide-reader-top.png'), fullPage: false });
+
+    const tocInfo = await page.evaluate(() => {
+      const links = [...document.querySelectorAll('[data-toc="desktop"] .toc-link')];
+      const lockedH2 = links.filter((l) => l.dataset.locked === 'true' && l.dataset.level === '2');
+      const lockedAny = links.filter((l) => l.dataset.locked === 'true');
+      return { total: links.length, locked: lockedH2.map((l) => ({ href: l.getAttribute('href'), text: l.textContent.trim() })), lockedAll: lockedAny.length, lockedAllToPaywall: lockedAny.every((l) => l.getAttribute('href') === '#article-paywall') };
+    });
+    expect('TOC 显示 4 个锁定 h2 小节且锚点指向 #article-paywall', tocInfo.locked.length === 4 && tocInfo.locked.every((l) => l.href === '#article-paywall' && l.text.includes('🔒')) && tocInfo.lockedAllToPaywall, JSON.stringify(tocInfo.locked.map((l) => l.text)));
+
+    const bodyText = await page.locator('.prose-oil').innerText();
+    expect('解锁卡片 #article-paywall 可见', await page.locator('#article-paywall').isVisible());
+    expect('锁定小节正文未出现在正文 DOM（防源码泄露）', !bodyText.includes(LOCKED_HEADING) && !bodyText.includes('熔断规则：写给未来的自己') && !bodyText.includes('路由表：什么任务走什么流程'), 'locked heading present=' + bodyText.includes(LOCKED_HEADING));
+    expect('免费试读小节正常渲染', bodyText.includes('第二步：给三个 Agent 写清') && bodyText.includes('第一步：把本地知识库做成'));
+    const paywallText = await page.locator('#article-paywall').innerText();
+    expect('解锁卡片含单篇 / 永久 Pro 说明且无假支付', paywallText.includes('单篇解锁') && paywallText.includes('永久 Pro 买断') && paywallText.includes('未接入任何支付接口') && (await page.locator('#article-paywall button[disabled]').count()) === 1, paywallText.slice(0, 80).replace(/\n/g, ' '));
+
+    // 字体切换
+    await page.click('[data-font-set="serif"]');
+    const serif = await page.evaluate(() => ({ font: document.getElementById('reader-body').dataset.font, ff: getComputedStyle(document.querySelector('.prose-oil')).fontFamily, pressed: document.querySelector('[data-font-set="serif"]').getAttribute('aria-pressed') }));
+    expect('字体切换 → 衬线', serif.font === 'serif' && /Songti|serif/i.test(serif.ff) && serif.pressed === 'true', serif.ff.slice(0, 50));
+    await page.click('[data-font-set="sans"]');
+    expect('字体切换 → 无衬线', (await page.evaluate(() => document.getElementById('reader-body').dataset.font)) === 'sans');
+    await page.click('[data-font-set="serif"]');
+
+    // 字号切换
+    const sizeBefore = await page.evaluate(() => parseFloat(getComputedStyle(document.querySelector('.prose-oil')).fontSize));
+    await page.click('[data-size-set="lg"]');
+    const sizeLg = await page.evaluate(() => ({ size: document.getElementById('reader-body').dataset.size, px: parseFloat(getComputedStyle(document.querySelector('.prose-oil')).fontSize) }));
+    expect('字号切换 → 大（19px）', sizeLg.size === 'lg' && Math.abs(sizeLg.px - 19) < 0.6, `${sizeBefore}px → ${sizeLg.px}px`);
+    await page.click('[data-size-set="sm"]');
+    const sizeSm = await page.evaluate(() => parseFloat(getComputedStyle(document.querySelector('.prose-oil')).fontSize));
+    expect('字号切换 → 小（15.6px）', sizeSm < sizeBefore, `${sizeBefore}px → ${sizeSm}px`);
+    await page.click('[data-size-set="lg"]');
+
+    // 复制 Markdown
+    await page.click('[data-copy-md]');
+    await waitToast(page, '已复制 Markdown');
+    const mdClip = await page.evaluate(() => navigator.clipboard.readText());
+    expect('复制 Markdown → Toast 提示', true, '已复制 Markdown 到剪贴板');
+    expect('复制的 Markdown 为免费试读部分（不含锁定正文）', mdClip.includes('## 第二步') && !mdClip.includes('熔断规则：写给未来的自己') && !mdClip.includes('<Paywall') && mdClip.includes('以上为免费试读'), `len=${mdClip.length}`);
+
+    // 分享链接
+    await page.click('[data-share]');
+    await waitToast(page, '分享链接已复制');
+    const shareClip = await page.evaluate(() => navigator.clipboard.readText());
+    expect('分享链接 → Toast 提示且剪贴板为当前 URL', shareClip === `${base}/articles/personal-ai-workflow`, shareClip);
+
+    // 滚动后目录高亮 + 进度
+    await page.evaluate(() => {
+      document.getElementById('toast-host').innerHTML = '';
+      const el = document.getElementById('article-paywall');
+      if (el) window.scrollTo({ top: window.scrollY + el.getBoundingClientRect().top - 132, behavior: 'instant' });
+    });
+    await page.waitForTimeout(500);
+    const progress = await page.evaluate(() => ({ pct: document.getElementById('read-percent')?.textContent, width: document.getElementById('read-progress')?.style.width }));
+    expect('滚动到付费墙附近：阅读进度 > 0', Number(progress.pct) > 0 && progress.width !== '0%' && progress.width !== '', JSON.stringify(progress));
+    await page.screenshot({ path: path.join(SHOTS, 'desktop-guide-reader-paywall.png'), fullPage: false });
+
+    // 明暗主题切换 + 记忆
+    const lightColors = await page.evaluate(() => ({ bg: getComputedStyle(document.body).backgroundColor, ink: getComputedStyle(document.body).color }));
+    expect('亮色令牌：底 #FAF8F4 / 墨 #262421', lightColors.bg === 'rgb(250, 248, 244)' && lightColors.ink === 'rgb(38, 36, 33)', JSON.stringify(lightColors));
+    await page.click('[data-theme-toggle]');
+    await page.waitForTimeout(300);
+    const darkColors = await page.evaluate(() => ({ dark: document.documentElement.classList.contains('dark'), bg: getComputedStyle(document.body).backgroundColor, ink: getComputedStyle(document.body).color, stored: localStorage.getItem('oil-theme'), card: getComputedStyle(document.querySelector('.card')).backgroundColor }));
+    expect('主题切换 → 暗黑（#171614 底 / #F2EFE9 字 / #211F1C 卡片）', darkColors.dark && darkColors.bg === 'rgb(23, 22, 20)' && darkColors.ink === 'rgb(242, 239, 233)' && darkColors.stored === 'dark', JSON.stringify(darkColors));
+    expect('暗黑卡片色 #211F1C', darkColors.card === 'rgb(33, 31, 28)', darkColors.card);
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await page.waitForTimeout(250);
+    await page.screenshot({ path: path.join(SHOTS, 'desktop-guide-reader-dark.png'), fullPage: true });
+
+    // 刷新后保持暗黑 + 字体/字号偏好
+    await page.reload({ waitUntil: 'networkidle' });
+    const afterReload = await page.evaluate(() => ({ dark: document.documentElement.classList.contains('dark'), font: document.getElementById('reader-body').dataset.font, size: document.getElementById('reader-body').dataset.size }));
+    expect('刷新后保持暗黑 + 衬线 + 大字号（localStorage 记忆）', afterReload.dark && afterReload.font === 'serif' && afterReload.size === 'lg', JSON.stringify(afterReload));
+
+    // 暗黑模式下的统一色板抽检（首页）
+    await page.goto(`${base}/`, { waitUntil: 'networkidle' });
+    const homeDark = await page.evaluate(() => ({ dark: document.documentElement.classList.contains('dark'), bg: getComputedStyle(document.body).backgroundColor, card: getComputedStyle(document.querySelector('.card')).backgroundColor, line: getComputedStyle(document.querySelector('.card')).borderTopColor }));
+    expect('暗黑模式跨页统一（首页底色/卡片/边框 #33302B）', homeDark.dark && homeDark.bg === 'rgb(23, 22, 20)' && homeDark.card === 'rgb(33, 31, 28)' && homeDark.line === 'rgb(51, 48, 43)', JSON.stringify(homeDark));
+    await page.screenshot({ path: path.join(SHOTS, 'desktop-home-dark.png'), fullPage: true });
+
+    // 切回亮色
+    await page.click('[data-theme-toggle]');
+    await page.waitForTimeout(200);
+    expect('切回亮色并写入 localStorage', (await page.evaluate(() => !document.documentElement.classList.contains('dark') && localStorage.getItem('oil-theme') === 'light')));
+    expect('阅读器流程无 console error', errors.length === 0, errors.join(' | '));
+    await ctx.close();
+  }
+
+  // =====================================================================
+  group('七、移动端交互（390×844）');
+  // =====================================================================
+  {
+    const ctx = await browser.newContext({ viewport: MOBILE, deviceScaleFactor: 2, hasTouch: true, isMobile: true });
+    await ctx.grantPermissions(['clipboard-read', 'clipboard-write']);
+    const page = await ctx.newPage();
+    const errors = [];
+    page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
+    page.on('pageerror', (e) => errors.push(e.message));
+
+    // 首页：移动端折叠菜单
+    await page.goto(`${base}/`, { waitUntil: 'networkidle' });
+    await page.waitForTimeout(300);
+    await page.screenshot({ path: path.join(SHOTS, 'mobile-home-top.png'), fullPage: false });
+    expect('移动端：桌面导航隐藏、汉堡按钮可见', !(await page.locator('nav[aria-label="主导航"]').isVisible()) && (await page.locator('#mobile-menu-toggle').isVisible()));
+    await page.click('#mobile-menu-toggle');
+    await page.waitForTimeout(200);
+    expect('移动端折叠菜单展开并含 5 个入口', (await page.locator('#mobile-menu').isVisible()) && (await page.locator('#mobile-menu nav a').count()) >= 5);
+    await page.screenshot({ path: path.join(SHOTS, 'mobile-home-menu.png'), fullPage: false });
+    await page.click('#mobile-menu a[href="/articles"]');
+    await page.waitForLoadState('networkidle');
+    expect('移动端菜单可跳转到 /articles', new URL(page.url()).pathname === '/articles', page.url());
+
+    // 移动端搜索按钮
+    await page.click('[data-search-open]');
+    await page.waitForSelector('#search-modal:not(.hidden)');
+    await page.fill('#search-input', '工作流');
+    await page.waitForSelector('#search-results .search-result', { timeout: 6000 });
+    expect('移动端搜索弹窗可用', (await page.locator('#search-results .search-result').count()) >= 1);
+    await page.screenshot({ path: path.join(SHOTS, 'mobile-search.png'), fullPage: false });
+    await page.keyboard.press('Escape');
+
+    // 移动端 Pro 指南：折叠目录 + 锁定项 + 字体字号
+    await page.goto(`${base}/articles/personal-ai-workflow`, { waitUntil: 'networkidle' });
+    await page.waitForTimeout(300);
+    await page.screenshot({ path: path.join(SHOTS, 'mobile-guide-reader-top.png'), fullPage: false });
+    expect('移动端：左侧粘性目录隐藏、折叠目录可见', !(await page.locator('aside[aria-label="文章目录"]').isVisible()) && (await page.locator('details.toc-mobile').isVisible()));
+    await page.click('details.toc-mobile summary');
+    await page.waitForTimeout(250);
+    const mobileLocked = await page.locator('details.toc-mobile .toc-link[data-locked="true"][data-level="2"]').count();
+    expect('移动端折叠目录含 4 个 🔒 锁定小节', mobileLocked === 4, `locked=${mobileLocked}`);
+    await page.screenshot({ path: path.join(SHOTS, 'mobile-guide-reader-toc.png'), fullPage: false });
+    await page.locator('details.toc-mobile .toc-link[data-locked="true"][data-level="2"]').first().click();
+    await page.waitForTimeout(1800);
+    const paywallInView = await page.evaluate(() => {
+      const r = document.getElementById('article-paywall')?.getBoundingClientRect();
+      return !!r && r.top < window.innerHeight && r.bottom > 0;
+    });
+    expect('点击 🔒 小节滚动到 #article-paywall 解锁卡片', paywallInView);
+    await page.waitForTimeout(900);
+    const paywallTop = await page.evaluate(() => {
+      const r = document.getElementById('article-paywall')?.getBoundingClientRect();
+      const bar = document.querySelector('.reader-toolbar')?.getBoundingClientRect();
+      return { top: Math.round(r?.top ?? -1), toolbarBottom: Math.round(bar?.bottom ?? -1), tocOpen: document.querySelector('details.toc-mobile')?.hasAttribute('open') ?? null };
+    });
+    expect('移动端跳转后解锁卡片完整露出（不被吸顶工具栏遮挡）且目录已收起', paywallTop.top >= paywallTop.toolbarBottom - 2 && paywallTop.tocOpen === false, JSON.stringify(paywallTop));
+    await page.screenshot({ path: path.join(SHOTS, 'mobile-guide-reader-paywall.png'), fullPage: false });
+    await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+    await page.click('[data-font-set="serif"]');
+    await page.click('[data-size-set="lg"]');
+    expect('移动端阅读器字体/字号切换有效', (await page.evaluate(() => document.getElementById('reader-body').dataset.font === 'serif' && document.getElementById('reader-body').dataset.size === 'lg')));
+
+    // 移动端模板：全屏详情 + 返回列表
+    await page.goto(`${base}/templates`, { waitUntil: 'networkidle' });
+    await page.waitForTimeout(300);
+    await page.screenshot({ path: path.join(SHOTS, 'mobile-templates-top.png'), fullPage: false });
+    await page.click('.tpl-card[data-template-id="mono-cover"]');
+    await page.waitForTimeout(400);
+    const paneBox = await page.locator('#tpl-detail-pane').boundingBox();
+    const paneState = await page.evaluate(() => ({ open: document.getElementById('tpl-detail-pane').classList.contains('is-open'), bodyLocked: document.body.classList.contains('tpl-open'), position: getComputedStyle(document.getElementById('tpl-detail-pane')).position }));
+    expect('移动端点击模板 → 全屏详情抽屉 + URL 同步', paneState.open && paneState.bodyLocked && paneState.position === 'fixed' && paneBox && Math.round(paneBox.x) === 0 && Math.round(paneBox.y) === 0 && Math.round(paneBox.width) === 390 && new URL(page.url()).pathname === '/templates/mono-cover', JSON.stringify({ paneBox, paneState, url: page.url() }));
+    expect('移动端详情内可看到复制 Prompt 按钮', await page.locator('#tpl-detail-content [data-copy-prompt]').isVisible());
+    await page.screenshot({ path: path.join(SHOTS, 'mobile-templates-detail-open.png'), fullPage: false });
+    await page.click('[data-tpl-close]');
+    await page.waitForTimeout(350);
+    const backState = await page.evaluate(() => ({ open: document.getElementById('tpl-detail-pane').classList.contains('is-open'), bodyLocked: document.body.classList.contains('tpl-open') }));
+    expect('移动端「← 返回列表」关闭全屏详情并恢复列表', !backState.open && !backState.bodyLocked && new URL(page.url()).pathname === '/templates' && (await page.locator('.tpl-card[data-template-id="mono-cover"]').isVisible()), JSON.stringify(backState));
+
+    // 移动端生活灯箱
+    await page.goto(`${base}/life`, { waitUntil: 'networkidle' });
+    await page.locator('.life-entry#after-the-rain [data-lightbox]').first().click();
+    await page.waitForTimeout(300);
+    const lb = await page.evaluate(() => ({ visible: !document.getElementById('lightbox').classList.contains('hidden'), src: document.getElementById('lightbox-img')?.getAttribute('src'), overflow: document.body.style.overflow }));
+    expect('生活页点击单图 → 灯箱放大', lb.visible && lb.src === '/images/rain.jpg' && lb.overflow === 'hidden', JSON.stringify(lb));
+    await page.screenshot({ path: path.join(SHOTS, 'mobile-life-lightbox.png'), fullPage: false });
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(200);
+    expect('Esc 关闭灯箱', await page.locator('#lightbox').evaluate((el) => el.classList.contains('hidden')));
+
+    // 多图网格 + 灯箱前后切换
+    const multi = await page.locator('#rebuild-home .life-grid[data-count="2"] [data-lightbox]').count();
+    expect('多图网格（2 张）正常渲染', multi === 2, `count=${multi}`);
+    await page.locator('#rebuild-home [data-lightbox]').first().click();
+    await page.waitForTimeout(200);
+    const counter1 = await page.locator('#lightbox-counter').textContent();
+    await page.locator('[data-lb-next]').click({ force: true }).catch(() => {});
+    await page.evaluate(() => document.querySelector('[data-lb-next]')?.click());
+    await page.waitForTimeout(200);
+    const counter2 = await page.locator('#lightbox-counter').textContent();
+    expect('多图灯箱可切换（1 / 2 → 2 / 2）', (counter1 ?? '').trim() === '1 / 2' && (counter2 ?? '').trim() === '2 / 2', `${counter1} → ${counter2}`);
+    await page.keyboard.press('Escape');
+    await page.waitForFunction(() => document.getElementById('lightbox')?.classList.contains('hidden'), undefined, { timeout: 4000 });
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await page.waitForTimeout(200);
+
+    // 移动端暗黑
+    await page.click('[data-theme-toggle]');
+    await page.waitForTimeout(350);
+    expect('移动端主题切换 → 暗黑', await page.evaluate(() => document.documentElement.classList.contains('dark') && getComputedStyle(document.body).backgroundColor === 'rgb(23, 22, 20)'));
+    await page.screenshot({ path: path.join(SHOTS, 'mobile-home-dark.png'), fullPage: true });
+    await page.click('[data-theme-toggle]');
+
+    // 移动端关于页
+    await page.goto(`${base}/about`, { waitUntil: 'networkidle' });
+    const about = await page.evaluate(() => ({
+      portrait: (() => { const r = document.querySelector('section[aria-label="作者简介"] img')?.getBoundingClientRect(); return r ? { w: Math.round(r.width), h: Math.round(r.height) } : null; })(),
+      projects: document.querySelectorAll('#projects article').length,
+      toolGroups: document.querySelectorAll('#tools section[aria-label]').length,
+      hasNow: !!document.getElementById('now'),
+      contact: !!document.getElementById('contact'),
+    }));
+    expect('关于页：自然比例肖像 + Now + 3 组工具 + 3 个项目 + 联系', about.projects === 3 && about.toolGroups === 3 && about.hasNow && about.contact && about.portrait && Math.abs(about.portrait.w / about.portrait.h - 1100 / 733) < 0.03, JSON.stringify(about));
+
+    expect('移动端交互流程无 console error', errors.length === 0, errors.join(' | '));
+    await ctx.close();
+  }
+
+  // =====================================================================
+  group('八、文章列表筛选 / 主题聚合 / 生活 / 关于 / 404');
+  // =====================================================================
+  {
+    const ctx = await browser.newContext({ viewport: DESKTOP });
+    const page = await ctx.newPage();
+    await page.goto(`${base}/articles`, { waitUntil: 'networkidle' });
+    const cardCount = () => page.locator('.article-card:not(.hidden)').count();
+    expect('文章列表：4 篇已发布（草稿不出现）', (await cardCount()) === 4, `count=${await cardCount()}`);
+    await page.click('[data-filter-kind="guide"]');
+    expect('切换「实战指南」→ 2 篇', (await cardCount()) === 2 && new URL(page.url()).searchParams.get('kind') === 'guide', `count=${await cardCount()} url=${page.url()}`);
+    await page.click('[data-filter-kind="note"]');
+    expect('切换「思考沉淀」→ 2 篇', (await cardCount()) === 2, `count=${await cardCount()}`);
+    await page.click('[data-filter-topic="儿童教育"]');
+    expect('再按主题「儿童教育」→ 1 篇（费曼学习法）', (await cardCount()) === 1 && (await page.locator('.article-card:not(.hidden)').getAttribute('data-slug')) === 'feynman-for-kids', `count=${await cardCount()}`);
+    await page.click('[data-filter-kind="guide"]');
+    expect('无匹配组合时展示空状态', await page.locator('#article-empty').isVisible());
+    await page.click('#article-reset');
+    expect('重置筛选 → 4 篇', (await cardCount()) === 4);
+    await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+    await page.waitForTimeout(200);
+    await page.screenshot({ path: path.join(SHOTS, 'desktop-articles-top.png'), fullPage: false });
+
+    // 主题聚合
+    await page.goto(`${base}/topics/ai-agent`, { waitUntil: 'networkidle' });
+    const topicText = await page.locator('main').innerText();
+    expect('主题 /topics/ai-agent 聚合 Pro 指南 + 工程交接模板', topicText.includes('从 0 到 1 搭建个人 AI 工作流') && topicText.includes('把零散记录变成工程交接') && topicText.includes('AI 模板'));
+    await page.goto(`${base}/topics/prompt`, { waitUntil: 'networkidle' });
+    const promptTopicText = await page.locator('main').innerText();
+    expect('主题 /topics/prompt 聚合 6 条「Prompt 与创作」模板', ['会议里的决定和待办', '先写验收条件，再写提示词', '黑白纪实式文章封面', '午后书桌的胶片静物', '雨后街巷的慢推镜头', '从雾中河谷过渡到下一幕'].every((t) => promptTopicText.includes(t)) && promptTopicText.includes('AI 模板 6'));
+    await page.goto(`${base}/topics/table-tennis`, { waitUntil: 'networkidle' });
+    expect('主题 /topics/table-tennis 聚合乒乓球思考', (await page.locator('main').innerText()).includes('业余乒乓球进阶笔记'));
+    await page.goto(`${base}/topics/kids-education`, { waitUntil: 'networkidle' });
+    expect('主题 /topics/kids-education 聚合儿童教育思考', (await page.locator('main').innerText()).includes('从费曼学习法看儿童启蒙'));
+    await page.goto(`${base}/topics`, { waitUntil: 'networkidle' });
+    const topicCards = await page.locator('main article.card').count();
+    expect('/topics 按已发布内容动态列出 7 个主题（含「生活随拍」）', topicCards === 7, `cards=${topicCards}`);
+
+    // 生活
+    await page.goto(`${base}/life`, { waitUntil: 'networkidle' });
+    const lifeEntries = await page.locator('.life-entry').evaluateAll((els) => els.map((e) => e.id));
+    expect('生活页 3 条倒序：雨停 → 书桌 → 首页', lifeEntries.join(',') === 'after-the-rain,afternoon-desk,rebuild-home', lifeEntries.join(','));
+    expect('生活页含视频短片与多图网格', (await page.locator('.life-entry video').count()) === 1 && (await page.locator('.life-grid[data-count="2"]').count()) === 1);
+
+    // 关于
+    await page.goto(`${base}/about`, { waitUntil: 'networkidle' });
+    const aboutText = await page.locator('main').innerText();
+    expect('关于页含 Now / 工具与 AI 模型 / 实践项目 / 联系', aboutText.includes('我现在在做什么') && aboutText.includes('我在用的工具与 AI 模型') && aboutText.includes('我的实践项目') && aboutText.includes('找到我'));
+    expect('关于页项目锚点 #ai-agent / #knowledge-system / #loonge-home 存在', (await page.locator('#projects #ai-agent').count()) === 1 && (await page.locator('#projects #knowledge-system').count()) === 1 && (await page.locator('#projects #loonge-home').count()) === 1);
+
+    // 404
+    const resp404 = await page.goto(`${base}/this-page-does-not-exist`, { waitUntil: 'load' });
+    expect('未知路径返回 404 且渲染暖纸风 404 页', resp404?.status() === 404 && (await page.locator('main').innerText()).includes('这一页被翻到别处去了'));
+
+    // RSS / Sitemap 可访问
+    const rssResp = await fetch(`${base}/rss.xml`);
+    const rssText = await rssResp.text();
+    expect('GET /rss.xml 返回 RSS 且含 7 条已发布内容', rssResp.status === 200 && rssText.includes('<rss') && (rssText.match(/<item>/g) ?? []).length === 7 && rssText.includes('从费曼学习法看儿童启蒙') && !rssText.includes('草稿哨兵'), `items=${(rssText.match(/<item>/g) ?? []).length}`);
+    const smResp = await fetch(`${base}/sitemap-index.xml`);
+    expect('GET /sitemap-index.xml 可达', smResp.status === 200 && (await smResp.text()).includes('sitemap-0.xml'));
+    await ctx.close();
+  }
+
+  await browser.close();
+  server.close();
+
+  // =====================================================================
+  const failed = results.filter((r) => !r.ok);
+  const passed = results.length - failed.length;
+  const groups = [...new Set(results.map((r) => r.group))];
+  await writeFile(
+    REPORT,
+    JSON.stringify(
+      {
+        generatedAt: new Date().toISOString(),
+        base,
+        browser: browserVersion,
+        viewport: { desktop: DESKTOP, mobile: MOBILE },
+        summary: { total: results.length, passed, failed: failed.length },
+        results,
+      },
+      null,
+      2,
+    ),
+    'utf8',
+  );
+
+  console.log('\n══════════════════════════════════════════════════════');
+  for (const g of groups) {
+    const gs = results.filter((r) => r.group === g);
+    const gf = gs.filter((r) => !r.ok).length;
+    console.log(`${gf === 0 ? '✅' : '❌'} ${g}  ${gs.length - gf}/${gs.length}`);
+  }
+  console.log(`\n合计 ${passed}/${results.length} 通过，${failed.length} 失败`);
+  if (failed.length) {
+    console.log('\n失败明细：');
+    for (const f of failed) console.log(`  ❌ [${f.group}] ${f.name} · ${f.detail}`);
+  }
+  console.log(`\n截图目录：${SHOTS}\n报告：${REPORT}\n`);
+  process.exit(failed.length ? 1 : 0);
+}
+
+main().catch((error) => {
+  console.error('\n💥 QA 脚本异常：', error);
+  process.exit(2);
+});

@@ -1,0 +1,21 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+---
+
+<BaseLayout title="页面走丢了（404）" description="你访问的页面不存在，或者已经被移动到新的位置。" noindex={true}>
+  <div class="wrap" data-pagefind-ignore>
+    <section class="mx-auto max-w-xl py-20 text-center sm:py-28">
+      <p class="eyebrow justify-center">404 · Page Not Found</p>
+      <h1 class="mt-4 font-display text-[2.4rem] font-bold tracking-tight sm:text-[3rem]">这一页被翻到别处去了</h1>
+      <p class="mt-4 text-[0.96rem] leading-relaxed text-ink2">
+        你访问的地址不存在，或者旧站的链接已经搬到了新位置。可以试试下面的入口，或者按 <kbd class="rounded border border-line bg-card px-1.5 py-0.5 font-mono text-[0.8rem]">⌘K</kbd> 搜一下。
+      </p>
+      <div class="mt-7 flex flex-wrap justify-center gap-2.5">
+        <a href="/" class="btn btn-primary">回到首页</a>
+        <a href="/articles" class="btn">读文章</a>
+        <a href="/templates" class="btn">逛 AI 模板</a>
+        <a href="/life" class="btn">翻生活</a>
+      </div>
+    </section>
+  </div>
+</BaseLayout>

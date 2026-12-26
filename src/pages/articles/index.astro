@@ -1,0 +1,186 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { SITE, ARTICLE_KINDS } from '../../lib/site';
+import { getPublishedArticles, getTopics, readingMinutes, articleBadge } from '../../lib/content';
+import { formatDate, isoDate } from '../../lib/format';
+import { topicHref } from '../../lib/topics';
+
+const articles = await getPublishedArticles();
+const allTopics = await getTopics();
+const articleTopics = allTopics.filter((t) => t.counts.article > 0);
+
+const guideCount = articles.filter((a) => a.data.kind === 'guide').length;
+const noteCount = articles.filter((a) => a.data.kind === 'note').length;
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'CollectionPage',
+  name: '文章 · 实战指南与思考沉淀',
+  url: `${SITE.url}/articles`,
+  description: 'Loong 的实战指南与思考沉淀：AI 与 Agent 工程、个人知识系统、儿童教育、乒乓球与运动。',
+  inLanguage: 'zh-CN',
+  isPartOf: { '@type': 'WebSite', url: SITE.url, name: SITE.name },
+};
+---
+
+<BaseLayout
+  title="文章 · 实战指南与思考沉淀"
+  description="Loong 的文章：既有能照着复现的 AI 与工程实战指南，也有关于教育、运动与个人知识系统的思考沉淀。支持按类型与兴趣主题筛选。"
+  navKey="articles"
+  jsonLd={jsonLd}
+>
+  <div class="wrap">
+    <header class="page-head">
+      <p class="eyebrow">Articles · 文章</p>
+      <h1 class="page-title">实战指南与思考沉淀</h1>
+      <p class="page-lead">能照着复现的做法写进实战指南，把一个具体问题想透的笔记写进思考沉淀。技术之外，也留了儿童教育、乒乓球和写作的位置。</p>
+    </header>
+
+    <!-- 筛选区 -->
+    <section class="paper-panel px-4 py-4 sm:px-5" aria-label="文章筛选" data-pagefind-ignore>
+      <div class="flex flex-col gap-3.5">
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="mr-1 w-14 shrink-0 text-[0.76rem] font-semibold uppercase tracking-[0.12em] text-ink3">类型</span>
+          <button type="button" class="chip" data-filter-kind="all" aria-pressed="true">全部 <span class="chip-count">{articles.length}</span></button>
+          <button type="button" class="chip" data-filter-kind="guide" aria-pressed="false">实战指南 <span class="chip-count">{guideCount}</span></button>
+          <button type="button" class="chip" data-filter-kind="note" aria-pressed="false">思考沉淀 <span class="chip-count">{noteCount}</span></button>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="mr-1 w-14 shrink-0 text-[0.76rem] font-semibold uppercase tracking-[0.12em] text-ink3">主题</span>
+          <button type="button" class="chip" data-filter-topic="all" aria-pressed="true">全部主题</button>
+          {
+            articleTopics.map((t) => (
+              <button type="button" class="chip" data-filter-topic={t.label} aria-pressed="false">
+                {t.label} <span class="chip-count">{t.counts.article}</span>
+              </button>
+            ))
+          }
+        </div>
+      </div>
+    </section>
+
+    <p class="mt-5 text-[0.82rem] text-ink3" id="article-count" aria-live="polite">共 {articles.length} 篇 · 按发布时间倒序</p>
+
+    <!-- 文章列表 -->
+    <section class="mt-4 space-y-4" id="article-list" aria-label="文章列表">
+      {
+        articles.map((article) => {
+          const minutes = readingMinutes(article.body);
+          const isPro = article.data.tier === 'pro';
+          return (
+            <article
+              class="card card-hover article-card group relative overflow-hidden"
+              data-kind={article.data.kind}
+              data-topic={article.data.topic}
+              data-slug={article.id}
+            >
+              <div class="flex flex-col gap-4 p-5 sm:flex-row sm:items-stretch sm:gap-6 sm:p-6">
+                {article.data.cover && (
+                  <div class="order-1 shrink-0 overflow-hidden rounded-[12px] border border-line sm:order-2 sm:w-[200px]">
+                    <img
+                      src={article.data.cover}
+                      alt={article.data.coverAlt ?? ''}
+                      width="768"
+                      height="512"
+                      loading="lazy"
+                      class="h-40 w-full object-cover transition-transform duration-500 group-hover:scale-[1.03] sm:h-full sm:min-h-[150px]"
+                    />
+                  </div>
+                )}
+                <div class="order-2 flex min-w-0 flex-1 flex-col sm:order-1">
+                  <div class="flex flex-wrap items-center gap-1.5">
+                    <span class:list={['badge', article.data.kind === 'guide' ? 'badge-guide' : 'badge-note']}>{articleBadge(article.data.kind)}</span>
+                    {isPro ? (
+                      <span class="badge badge-pro">✦ Pro</span>
+                    ) : (
+                      <span class="badge badge-free">免费</span>
+                    )}
+                    <a href={topicHref(article.data.topic)} class="badge-topic relative z-10 hover:border-amber hover:bg-amber-bg">
+                      {article.data.topic}
+                    </a>
+                  </div>
+                  <h2 class="mt-3 font-display text-[1.28rem] font-bold leading-snug tracking-tight sm:text-[1.38rem]">
+                    <a href={`/articles/${article.id}`} class="transition-colors after:absolute after:inset-0 after:content-[''] group-hover:text-amber-ink">
+                      {article.data.title}
+                    </a>
+                  </h2>
+                  <p class="mt-2 line-clamp-2 text-[0.92rem] leading-relaxed text-ink2">{article.data.description}</p>
+                  <div class="mt-auto flex flex-wrap items-center gap-x-4 gap-y-1 pt-4 font-mono text-[0.72rem] text-ink3">
+                    <time datetime={isoDate(article.data.date)}>{formatDate(article.data.date)}</time>
+                    <span>约 {minutes} 分钟</span>
+                    <span class="hidden sm:inline">{ARTICLE_KINDS[article.data.kind].short}</span>
+                    <span class="ml-auto inline-flex items-center gap-1 font-sans text-[0.8rem] font-medium text-amber-ink">
+                      {isPro ? '试读前 55% →' : '阅读全文 →'}
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </article>
+          );
+        })
+      }
+      <div id="article-empty" class="card hidden px-6 py-14 text-center">
+        <p class="font-display text-lg font-bold">这个组合下暂时没有文章</p>
+        <p class="mt-1.5 text-sm text-ink2">换一个类型或主题试试，或者点「全部」重置筛选。</p>
+        <button type="button" class="btn btn-sm mt-5" id="article-reset">重置筛选</button>
+      </div>
+    </section>
+  </div>
+</BaseLayout>
+
+<script>
+  const state: { kind: string; topic: string } = { kind: 'all', topic: 'all' };
+  const cards = [...document.querySelectorAll<HTMLElement>('.article-card')];
+  const kindBtns = [...document.querySelectorAll<HTMLButtonElement>('[data-filter-kind]')];
+  const topicBtns = [...document.querySelectorAll<HTMLButtonElement>('[data-filter-topic]')];
+  const countEl = document.getElementById('article-count');
+  const emptyEl = document.getElementById('article-empty');
+
+  const initial = new URLSearchParams(location.search);
+  const kindParam = initial.get('kind');
+  const topicParam = initial.get('topic');
+  if (kindParam && kindBtns.some((b) => b.dataset.filterKind === kindParam)) state.kind = kindParam;
+  if (topicParam && topicBtns.some((b) => b.dataset.filterTopic === topicParam)) state.topic = topicParam;
+
+  function apply(push = true) {
+    let visible = 0;
+    cards.forEach((card) => {
+      const show = (state.kind === 'all' || card.dataset.kind === state.kind) && (state.topic === 'all' || card.dataset.topic === state.topic);
+      card.classList.toggle('hidden', !show);
+      if (show) visible += 1;
+    });
+    kindBtns.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.filterKind === state.kind)));
+    topicBtns.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.filterTopic === state.topic)));
+    if (countEl) {
+      countEl.textContent = visible === cards.length ? `共 ${cards.length} 篇 · 按发布时间倒序` : `筛选后 ${visible} 篇 / 共 ${cards.length} 篇`;
+    }
+    emptyEl?.classList.toggle('hidden', visible !== 0);
+    if (push) {
+      const params = new URLSearchParams();
+      if (state.kind !== 'all') params.set('kind', state.kind);
+      if (state.topic !== 'all') params.set('topic', state.topic);
+      const qs = params.toString();
+      history.replaceState(null, '', qs ? `?${qs}` : location.pathname);
+    }
+  }
+
+  kindBtns.forEach((btn) =>
+    btn.addEventListener('click', () => {
+      state.kind = btn.dataset.filterKind ?? 'all';
+      apply();
+    }),
+  );
+  topicBtns.forEach((btn) =>
+    btn.addEventListener('click', () => {
+      state.topic = btn.dataset.filterTopic ?? 'all';
+      apply();
+    }),
+  );
+  document.getElementById('article-reset')?.addEventListener('click', () => {
+    state.kind = 'all';
+    state.topic = 'all';
+    apply();
+  });
+
+  apply(false);
+</script>

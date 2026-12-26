@@ -1,0 +1,78 @@
+---
+/**
+ * Pro 文章解锁卡片。
+ * 用法（在 MDX 正文中）：
+ *   <Paywall> ...锁定部分的小节与正文... </Paywall>
+ * 默认 locked=true，不渲染 <slot />，所以锁定内容不会出现在 HTML、RSS 或 Pagefind 索引里。
+ * 未来接入真实支付/解锁后，可由服务端校验并把 locked 置为 false。
+ */
+interface Props {
+  locked?: boolean;
+  previewPercent?: number;
+  lockedSections?: number;
+}
+const { locked = true, previewPercent = 55, lockedSections } = Astro.props;
+---
+
+{
+  locked ? (
+    <section
+      id="article-paywall"
+      class="paywall relative my-12 overflow-hidden rounded-[20px] border border-amber/45 bg-card px-6 pb-7 pt-8 shadow-paper sm:px-9"
+      data-pagefind-ignore
+      aria-label="Pro 内容解锁"
+    >
+      <div class="pointer-events-none absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-amber-soft via-amber to-amber-soft" />
+      <div class="pointer-events-none absolute -right-12 -top-12 h-44 w-44 rounded-full bg-amber-soft/25 blur-3xl" />
+
+      <div class="relative flex flex-col gap-3 sm:flex-row sm:items-start sm:gap-4">
+        <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-amber/40 bg-amber-bg text-lg" aria-hidden="true">
+          🔒
+        </div>
+        <div class="min-w-0">
+          <p class="font-mono text-[0.7rem] font-semibold uppercase tracking-[0.18em] text-amber-ink">Pro · 后半段解锁</p>
+          <h2 class="mt-1.5 font-display text-[1.45rem] font-bold leading-snug tracking-tight sm:text-[1.6rem]">
+            免费试读到这里，正文还有约 {100 - previewPercent}% 的干货
+          </h2>
+          <p class="mt-2 max-w-xl text-[0.94rem] leading-relaxed text-ink2">
+            {lockedSections ? `后面 ${lockedSections} 个小节` : '后面的小节'}包含完整的角色提示词、可落地的配置与代码、验收清单和踩坑复盘——都是照着能直接复现的内容，不是概念罗列。
+          </p>
+        </div>
+      </div>
+
+      <div class="relative mt-6 grid gap-3 sm:grid-cols-2">
+        <div class="rounded-2xl border border-line bg-paper px-5 py-4">
+          <p class="text-[0.76rem] font-semibold uppercase tracking-[0.12em] text-ink3">单篇解锁</p>
+          <p class="mt-1.5 font-display text-2xl font-bold tracking-tight">¥9.9 <span class="text-sm font-normal text-ink3">/ 篇</span></p>
+          <p class="mt-1.5 text-[0.84rem] leading-relaxed text-ink2">一次解锁本篇全文，含后续修订更新，永久可读。</p>
+        </div>
+        <div class="relative rounded-2xl border border-amber/50 bg-amber-bg/70 px-5 py-4">
+          <span class="absolute right-4 top-4 rounded-full bg-amber px-2 py-0.5 font-mono text-[0.62rem] font-bold uppercase tracking-wider text-[#262421]">推荐</span>
+          <p class="text-[0.76rem] font-semibold tracking-[0.06em] text-amber-ink">永久 Pro 买断</p>
+          <p class="mt-1.5 font-display text-2xl font-bold tracking-tight">¥99 <span class="text-sm font-normal text-ink3">/ 一次买断</span></p>
+          <p class="mt-1.5 text-[0.84rem] leading-relaxed text-ink2">全站所有 Pro 实战指南 + Pro 模板，后续新增内容同样包含。</p>
+        </div>
+      </div>
+
+      <div class="relative mt-6 flex flex-col gap-2.5 sm:flex-row sm:items-center">
+        <a href="/about#contact" class="btn btn-primary">微信联系 Loong 解锁</a>
+        <button
+          type="button"
+          class="btn cursor-not-allowed opacity-70"
+          disabled
+          aria-disabled="true"
+          title="解锁入口占位：尚未接入支付接口"
+        >
+          在线解锁入口（即将开放）
+        </button>
+        <span class="text-[0.78rem] text-ink3 sm:ml-auto">已有兑换码？在关于页联系核销</span>
+      </div>
+
+      <p class="relative mt-4 rounded-xl border border-dashed border-line bg-paper/70 px-3.5 py-2.5 text-[0.78rem] leading-relaxed text-ink3">
+        说明：当前为解锁入口的展示占位，<strong class="font-semibold text-ink2">未接入任何支付接口，点击不会产生扣费</strong>。正式解锁与兑换流程会在接入后替换本卡片。
+      </p>
+    </section>
+  ) : (
+    <slot />
+  )
+}
