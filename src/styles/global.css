@@ -897,13 +897,16 @@ html.dark .prose-oil .astro-code span {
 /* ==========================================================================
    模板工作台：分栏抽屉
    ========================================================================== */
+#tpl-workbench { scroll-margin-top: 6rem; }
+#tpl-search { padding-left: 2.25rem; }
 .tpl-card {
   position: relative;
   display: flex;
   flex-direction: column;
   gap: 0.55rem;
   width: 100%;
-  padding: 0.95rem 1rem 0.9rem;
+  min-width: 0;
+  padding: 0.65rem 0.65rem 1rem;
   text-align: left;
   border-radius: 14px;
   border: 1px solid var(--c-line);
@@ -947,7 +950,11 @@ html.dark .prose-oil .astro-code span {
 }
 
 @media (min-width: 1024px) {
-  .tpl-pane {
+  #tpl-workbench:has(.tpl-pane.is-open) {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 55%);
+  }
+  #tpl-workbench:has(.tpl-pane.is-open) #tpl-list { grid-template-columns: minmax(0, 1fr); }
+  .tpl-pane.is-open {
     display: block;
     position: sticky;
     top: 6rem;

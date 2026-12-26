@@ -42,7 +42,7 @@ const templates = defineCollection({
     tags: z.array(z.string()).default([]),
     order: z.number().default(99),
     status,
-    cover: z.string().optional(),
+    cover: z.string().min(1),
     coverAlt: z.string().optional(),
     ratio: z.string().optional(),
     video: z.string().optional(),

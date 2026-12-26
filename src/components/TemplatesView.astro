@@ -1,10 +1,11 @@
 ---
+import TopicLayout from './TopicLayout.astro';
 import { render } from 'astro:content';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import TemplateDetail from './TemplateDetail.astro';
 import { SITE, TEMPLATE_KINDS, type TemplateKind } from '../lib/site';
 import { getPublishedTemplates, type Template } from '../lib/content';
-import { formatDate, isoDate } from '../lib/format';
+import { isoDate } from '../lib/format';
 
 interface Props {
   initialSlug?: string;
@@ -44,10 +45,10 @@ const searchText = (t: Template) =>
     .join(' ')
     .toLowerCase();
 
-const pageTitle = initialTemplate ? `${initialTemplate.data.title} · AI 模板` : 'AI 模板 · 可复制的工作台';
+const pageTitle = initialTemplate ? `${initialTemplate.data.title} · AI 模板` : 'AI 模板 · 精选画廊';
 const pageDesc = initialTemplate
   ? initialTemplate.data.description
-  : summary + '。按分类和关键词即时筛选，左侧浏览、右侧看完整 Prompt；免费模板一键复制，Pro 模板展示锁卡与公开预览。';
+  : summary + '。按分类和关键词即时筛选，左侧浏览、右侧看完整 Prompt；免费模板一键复制，Pro 模板展示用途与变量说明。';
 const ogImage = initialTemplate?.data.cover ?? '/images/system.jpg';
 
 const jsonLd = initialTemplate
@@ -68,7 +69,7 @@ const jsonLd = initialTemplate
   : {
       '@context': 'https://schema.org',
       '@type': 'CollectionPage',
-      name: 'AI 模板 · 可复制的工作台',
+      name: 'AI 模板 · 精选画廊',
       description: pageDesc,
       url: `${SITE.url}/templates`,
       inLanguage: 'zh-CN',
@@ -77,19 +78,16 @@ const jsonLd = initialTemplate
 ---
 
 <BaseLayout title={pageTitle} description={pageDesc} navKey="templates" ogImage={ogImage} jsonLd={jsonLd}>
-  <div class="wrap">
+  <TopicLayout>
     <header class="page-head">
-      <p class="eyebrow">AI Templates · 模板工作台</p>
-      <h1 class="page-title">AI 模板 · 可直接复制的工作台</h1>
-      <p class="page-lead">
-        {summary}。{templates.length - proCount} 条免费模板可直接一键复制；{proCount} 条 ✦ Pro 模板公开展示适用场景与示例预览，完整 Prompt 解锁后可见。
-      </p>
+      <p class="eyebrow">AI Templates · 精选画廊</p>
+      <h1 class="page-title">AI 模板</h1>
     </header>
 
-    <div id="tpl-workbench" data-initial={initialSlug} class="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,470px)] xl:grid-cols-[minmax(0,1fr)_minmax(0,540px)]">
+    <div id="tpl-workbench" data-initial={initialSlug} class="grid items-start gap-6">
       <!-- 左：筛选 + 列表 -->
       <section id="tpl-list-pane" aria-label="模板列表" class="min-w-0">
-        <div class="paper-panel px-4 py-4 sm:px-5" data-pagefind-ignore>
+        <div class="flex flex-wrap items-center justify-between gap-3" data-pagefind-ignore>
           <div class="flex flex-wrap items-center gap-2">
             <button type="button" class="chip" data-tpl-kind="all" aria-pressed="true">全部 <span class="chip-count">{templates.length}</span></button>
             {
@@ -102,7 +100,7 @@ const jsonLd = initialTemplate
               ))
             }
           </div>
-          <div class="relative mt-3.5">
+          <div class="relative min-w-0 grow max-w-full">
             <svg class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
               <circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path>
             </svg>
@@ -110,17 +108,17 @@ const jsonLd = initialTemplate
               id="tpl-search"
               type="search"
               class="input pl-9"
-              placeholder="即时过滤：标题、场景、标签、Prompt 关键词…"
+              placeholder="搜索模板、场景或关键词"
               autocomplete="off"
               aria-label="按关键词过滤模板"
             />
           </div>
-          <p class="mt-3 text-[0.78rem] text-ink3" id="tpl-count" aria-live="polite">
+          <p class="sr-only" id="tpl-count" aria-live="polite">
             显示 {templates.length} / {templates.length} 条 · 其中 {proCount} 条为 ✦ Pro
           </p>
         </div>
 
-        <div id="tpl-list" class="mt-4 grid gap-3 sm:grid-cols-2" aria-live="polite">
+        <div id="tpl-list" class="mt-6 grid gap-5 sm:grid-cols-2" aria-live="polite">
           {
             rendered.map(({ template: t }) => {
               const d = t.data;
@@ -136,22 +134,16 @@ const jsonLd = initialTemplate
                   aria-current={selected ? 'true' : 'false'}
                   aria-label={`查看模板详情：${d.title}`}
                 >
-                  <span class="flex items-center gap-1.5">
-                    <span class="badge badge-template">{meta.icon} {meta.label}</span>
-                    {d.tier === 'pro' && <span class="badge badge-pro">✦ Pro</span>}
-                    <span class="ml-auto font-mono text-[0.68rem] text-ink3">{formatDate(d.date)}</span>
-                  </span>
-                  <span class="block text-[1.02rem] font-semibold leading-snug tracking-tight transition-colors group-hover:text-amber-ink">
-                    {d.title}
-                  </span>
-                  <span class="line-clamp-2 block text-[0.85rem] leading-relaxed text-ink2">{d.description}</span>
-                  <span class="mt-auto flex flex-wrap gap-1.5 pt-1">
-                    {d.tags.slice(0, 3).map((tag) => (
-                      <span class="badge-topic">#{tag}</span>
-                    ))}
-                    <span class="ml-auto inline-flex items-center gap-1 self-center text-[0.78rem] font-medium text-amber-ink">
-                      详情 <span aria-hidden="true" class="transition-transform group-hover:translate-x-0.5">→</span>
+                  <span class="relative block overflow-hidden rounded-xl border border-line">
+                    <img src={d.cover} alt={d.coverAlt} width="1152" height="864" class="aspect-[4/3] w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]" />
+                    <span class="absolute right-3 top-3 rounded-full bg-paper/90 px-3 py-1 text-xs font-medium backdrop-blur-sm">
+                      {meta.label}{d.tier === 'pro' && <span class="text-amber-ink"> · ✦ Pro</span>}
                     </span>
+                  </span>
+                  <span class="truncate px-1 pt-1 font-display text-lg font-bold group-hover:text-amber-ink">{d.title}</span>
+                  <span class="truncate px-1 text-sm text-ink2">{d.description}</span>
+                  <span class="mx-1 mt-1 flex justify-between border-t border-line pt-3 text-xs text-ink3">
+                    {d.topic}<span class="font-medium text-amber-ink">查看 →</span>
                   </span>
                 </button>
               );
@@ -168,7 +160,7 @@ const jsonLd = initialTemplate
       <!-- 右：分栏抽屉（桌面粘性 / 移动端全屏） -->
       <aside id="tpl-detail-pane" class:list={['tpl-pane', initialSlug && 'is-open']} aria-label="模板详情">
         <div class="tpl-pane-inner">
-          <div class="mb-3 flex items-center justify-between gap-3">
+          <div class="sticky top-0 z-10 mb-3 flex items-center justify-between gap-3 bg-paper py-2 lg:bg-card">
             <span class="font-mono text-[0.68rem] font-semibold uppercase tracking-[0.16em] text-ink3">模板详情 · Detail</span>
             <button type="button" class="tool-btn" data-tpl-close aria-label="返回模板列表">← 返回列表</button>
           </div>
@@ -180,22 +172,13 @@ const jsonLd = initialTemplate
                     <InitialBody />
                   </Fragment>
                 </TemplateDetail>
-              ) : (
-                <div class="flex flex-col items-center justify-center rounded-[14px] border border-dashed border-line bg-paper px-6 py-14 text-center">
-                  <span class="flex h-12 w-12 items-center justify-center rounded-2xl border border-amber/35 bg-amber-bg text-xl" aria-hidden="true">✦</span>
-                  <p class="mt-4 font-display text-[1.12rem] font-bold">从左侧挑一条模板开始</p>
-                  <p class="mt-1.5 max-w-xs text-[0.86rem] leading-relaxed text-ink2">
-                    点开任意一张卡片，这里会展开完整 Prompt、变量说明、示例输出与模型测试条件；左侧列表保持不动，方便连续比较。
-                  </p>
-                  <p class="mt-4 font-mono text-[0.68rem] uppercase tracking-[0.14em] text-ink3">1 / {templates.length} · 文字 → 生图 → 视频 → 思路</p>
-                </div>
-              )
+              ) : null
             }
           </div>
         </div>
       </aside>
     </div>
-  </div>
+  </TopicLayout>
 
   <!-- 所有模板详情模板（客户端切换时克隆，保持与直达页面 100% 一致的 DOM） -->
   {
@@ -212,16 +195,6 @@ const jsonLd = initialTemplate
       );
     })
   }
-  <template data-tpl-placeholder>
-    <div class="flex flex-col items-center justify-center rounded-[14px] border border-dashed border-line bg-paper px-6 py-14 text-center">
-      <span class="flex h-12 w-12 items-center justify-center rounded-2xl border border-amber/35 bg-amber-bg text-xl" aria-hidden="true">✦</span>
-      <p class="mt-4 font-display text-[1.12rem] font-bold">从左侧挑一条模板开始</p>
-      <p class="mt-1.5 max-w-xs text-[0.86rem] leading-relaxed text-ink2">
-        点开任意一张卡片，这里会展开完整 Prompt、变量说明、示例输出与模型测试条件；左侧列表保持不动，方便连续比较。
-      </p>
-      <p class="mt-4 font-mono text-[0.68rem] uppercase tracking-[0.14em] text-ink3">1 / {templates.length} · 文字 → 生图 → 视频 → 思路</p>
-    </div>
-  </template>
 </BaseLayout>
 
 <script>
@@ -236,7 +209,6 @@ const jsonLd = initialTemplate
   const emptyEl = document.getElementById('tpl-empty');
   const searchInput = document.getElementById('tpl-search') as HTMLInputElement | null;
   const kindBtns = [...document.querySelectorAll<HTMLButtonElement>('[data-tpl-kind]')];
-  const placeholderTpl = document.querySelector<HTMLTemplateElement>('template[data-tpl-placeholder]');
   const total = cards.length;
 
   let kind = 'all';
@@ -257,7 +229,7 @@ const jsonLd = initialTemplate
     });
     if (countEl) {
       countEl.textContent =
-        visible === total ? `显示 ${total} / ${total} 条 · 点击卡片在右侧查看完整 Prompt` : `筛选后 ${visible} / ${total} 条 · 点击卡片查看详情`;
+        visible === total ? `显示 ${total} / ${total} 条 · 点击卡片查看详情` : `筛选后 ${visible} / ${total} 条 · 点击卡片查看详情`;
     }
     emptyEl?.classList.toggle('hidden', visible !== 0);
   }
@@ -279,15 +251,18 @@ const jsonLd = initialTemplate
     syncCardState();
     lockBody();
     if (push) history.pushState({ tpl: id }, '', `/templates/${id}`);
-    if (isMobile()) pane.scrollTop = 0;
+    pane.scrollTop = 0;
+    if (!isMobile() && pane.getBoundingClientRect().top > 160) {
+      root?.scrollIntoView({ block: 'start' });
+    }
     return true;
   }
 
-  function showPlaceholder(push: boolean) {
+  function closeDetail(push: boolean) {
     if (!pane || !content) return;
-    if (placeholderTpl) content.innerHTML = placeholderTpl.innerHTML;
+    content.replaceChildren();
     currentId = null;
-    if (isMobile()) pane.classList.remove('is-open');
+    pane.classList.remove('is-open');
     syncCardState();
     lockBody();
     if (push) history.pushState({ tpl: null }, '', '/templates');
@@ -305,7 +280,7 @@ const jsonLd = initialTemplate
   pane?.addEventListener('click', (event) => {
     const target = event.target as Element | null;
     if (target?.closest('[data-tpl-close]')) {
-      showPlaceholder(true);
+      closeDetail(true);
       return;
     }
     const copyBtn = target?.closest<HTMLButtonElement>('[data-copy-prompt]');
@@ -324,6 +299,12 @@ const jsonLd = initialTemplate
           copyBtn.innerHTML = original;
         }, 1600);
       });
+    }
+  });
+
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && currentId && !document.querySelector('dialog[open]')) {
+      closeDetail(true);
     }
   });
 
@@ -360,7 +341,7 @@ const jsonLd = initialTemplate
       const id = decodeURIComponent(match[1]!);
       renderDetail(id, false);
     } else {
-      showPlaceholder(false);
+      closeDetail(false);
     }
   });
 

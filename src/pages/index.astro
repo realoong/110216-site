@@ -1,4 +1,5 @@
 ---
+import TopicLayout from '../components/TopicLayout.astro';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { SITE } from '../lib/site';
 import { getTimeline, getTopics, type TimelineItem } from '../lib/content';
@@ -40,7 +41,7 @@ const jsonLd = [
 ---
 
 <BaseLayout navKey="home" jsonLd={jsonLd}>
-  <div class="wrap">
+  <TopicLayout>
     <!-- 顶部精简作者名片 -->
     <section class="pt-6 sm:pt-8" aria-labelledby="intro-title">
       <div class="card flex items-center justify-between gap-4 px-5 py-5 sm:gap-8 sm:px-7 sm:py-6">
@@ -74,22 +75,6 @@ const jsonLd = [
           />
           <span class="pointer-events-none absolute inset-0 rounded-[20px] ring-1 ring-inset ring-white/30"></span>
         </a>
-      </div>
-    </section>
-
-    <!-- 兴趣主题胶囊条 -->
-    <section class="mt-5" aria-label="兴趣主题">
-      <div class="flex flex-wrap items-center gap-2">
-        <span class="mr-1 hidden font-mono text-[0.7rem] uppercase tracking-[0.16em] text-ink3 sm:inline">Topics</span>
-        {
-          topics.map((topic) => (
-            <a href={topicHref(topic.label)} class="topic-pill" data-topic={topic.slug}>
-              <span>{topic.label}</span>
-              <span class="count">{String(topic.count).padStart(2, '0')}</span>
-            </a>
-          ))
-        }
-        <a href="/topics" class="inline-flex h-[2.2rem] items-center px-2 text-[0.82rem] font-medium text-amber-ink hover:underline">全部主题 →</a>
       </div>
     </section>
 
@@ -159,5 +144,5 @@ const jsonLd = [
         <a href="/articles" class="btn">查看全部文章 →</a>
       </div>
     </section>
-  </div>
+  </TopicLayout>
 </BaseLayout>

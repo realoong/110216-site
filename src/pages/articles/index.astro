@@ -1,4 +1,5 @@
 ---
+import TopicLayout from '../../components/TopicLayout.astro';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import { SITE, ARTICLE_KINDS } from '../../lib/site';
 import { getPublishedArticles, getTopics, readingMinutes, articleBadge } from '../../lib/content';
@@ -29,7 +30,7 @@ const jsonLd = {
   navKey="articles"
   jsonLd={jsonLd}
 >
-  <div class="wrap">
+  <TopicLayout>
     <header class="page-head">
       <p class="eyebrow">Articles · 文章</p>
       <h1 class="page-title">实战指南与思考沉淀</h1>
@@ -125,7 +126,7 @@ const jsonLd = {
         <button type="button" class="btn btn-sm mt-5" id="article-reset">重置筛选</button>
       </div>
     </section>
-  </div>
+  </TopicLayout>
 </BaseLayout>
 
 <script>

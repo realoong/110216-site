@@ -1,0 +1,49 @@
+---
+import { getTopics } from '../lib/content';
+import { topicHref } from '../lib/topics';
+
+const topics = await getTopics();
+const links = [
+  { slug: '', label: '全部内容', count: topics.reduce((sum, t) => sum + t.count, 0) },
+  ...topics,
+];
+const active = Astro.params.slug && Astro.url.pathname.startsWith('/topics/') ? Astro.params.slug : '';
+---
+<div class="wrap topic-layout">
+  <nav aria-label="主题导航" data-pagefind-ignore>
+    <h2 class="eyebrow">主题导航</h2>
+    {links.map(({ slug, label, count }) => (
+      <a href={slug ? topicHref(label) : '/'} data-topic={slug} aria-current={active === slug ? 'true' : undefined}>
+        {label}<span class="font-mono">{String(count).padStart(2, '0')}</span>
+      </a>
+    ))}
+  </nav>
+  <div class="min-w-0"><slot /></div>
+</div>
+
+<style>
+  nav { display:flex; gap:6px; overflow-x:auto; padding:16px 0 4px; scrollbar-width:thin; }
+  h2 { display:none }
+  a { display:flex; flex:none; align-items:center; gap:9px; padding:7px 12px; border-radius:20px;
+      background:var(--c-card); color:var(--c-ink-2); font-size:.85rem }
+  a:hover { color:var(--c-amber-ink); background:var(--c-amber-bg) }
+  a[aria-current] { color:var(--c-amber-ink); background:var(--c-amber-bg); font-weight:600 }
+  span { margin-left:auto; font-size:.76rem; opacity:.8 }
+  @media(min-width:1024px) {
+    .topic-layout { display:grid; grid-template-columns:216px minmax(0,1fr); gap:36px; align-items:start }
+    nav { position:sticky; top:96px; margin-top:32px; flex-direction:column; padding:0;
+          max-height:calc(100dvh - 112px); overflow-y:auto; gap:4px }
+    h2 { display:flex; margin:10px 12px 14px }
+    a { background:transparent; border-radius:8px; padding:12px 14px; font-size:.91rem }
+    a::before { content:''; width:6px; height:6px; flex:none; border-radius:50%; background:var(--c-line-strong) }
+    a[aria-current] { box-shadow:inset 3px 0 var(--c-amber) }
+    a[aria-current]::before, a:hover::before { background:var(--c-amber) }
+  }
+</style>
+<script>
+  const nav = document.querySelector('.topic-layout > nav');
+  const active = nav?.querySelector('[aria-current]');
+  if (nav && active && nav.scrollWidth > nav.clientWidth) {
+    nav.scrollLeft = active.getBoundingClientRect().left - nav.getBoundingClientRect().left - 12;
+  }
+</script>

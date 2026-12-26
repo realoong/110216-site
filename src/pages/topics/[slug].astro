@@ -1,10 +1,9 @@
 ---
+import TopicLayout from '../../components/TopicLayout.astro';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import { SITE, ARTICLE_KINDS, TEMPLATE_KINDS } from '../../lib/site';
 import { getTopicDetails, readingMinutes } from '../../lib/content';
 import { formatDate, isoDate } from '../../lib/format';
-import { topicHref } from '../../lib/topics';
-
 export async function getStaticPaths() {
   const topics = await getTopicDetails();
   return topics.map((topic) => ({
@@ -14,9 +13,6 @@ export async function getStaticPaths() {
 }
 
 const { topic } = Astro.props;
-const allTopics = await getTopicDetails();
-const otherTopics = allTopics.filter((t) => t.slug !== topic.slug);
-
 const summaryParts = [
   topic.counts.article ? `文章 ${topic.counts.article}` : '',
   topic.counts.template ? `AI 模板 ${topic.counts.template}` : '',
@@ -47,7 +43,7 @@ const jsonLd = {
   navKey="home"
   jsonLd={jsonLd}
 >
-  <div class="wrap">
+  <TopicLayout>
     <nav aria-label="面包屑" class="flex items-center gap-1.5 pt-5 text-[0.8rem] text-ink3">
       <a href="/" class="hover:text-amber-ink">首页</a>
       <span aria-hidden="true">/</span>
@@ -63,19 +59,6 @@ const jsonLd = {
         站内关于「{topic.label}」的全部已发布内容，共 {topic.count} 条（{summaryParts.join(' · ')}）。新增内容只要打上同一个主题标签，就会自动出现在这里。
       </p>
     </header>
-
-    <!-- 其他主题 -->
-    <div class="flex flex-wrap items-center gap-2 border-y border-line py-4">
-      <span class="mr-1 font-mono text-[0.7rem] uppercase tracking-[0.16em] text-ink3">其他主题</span>
-      {
-        otherTopics.map((t) => (
-          <a href={topicHref(t.label)} class="topic-pill">
-            <span>{t.label}</span>
-            <span class="count">{String(t.count).padStart(2, '0')}</span>
-          </a>
-        ))
-      }
-    </div>
 
     <!-- 文章 -->
     {
@@ -121,6 +104,7 @@ const jsonLd = {
           <div class="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {topic.templates.map((t) => (
               <article class="card card-hover group relative flex flex-col p-5">
+                <img src={t.data.cover} alt={t.data.coverAlt} width="1152" height="864" class="mb-4 w-full rounded-xl" />
                 <div class="flex items-center gap-1.5">
                   <span class="badge badge-template">{TEMPLATE_KINDS[t.data.kind].icon} {TEMPLATE_KINDS[t.data.kind].label}</span>
                   {t.data.tier === 'pro' ? <span class="badge badge-pro">✦ Pro</span> : <span class="badge badge-free">免费</span>}
@@ -174,5 +158,5 @@ const jsonLd = {
       <p class="text-[0.88rem] text-ink2">主题页由全站已发布内容的 <code class="rounded bg-paper px-1.5 py-0.5 font-mono text-[0.78rem]">topic</code> 字段自动生成，新增标签零代码生效。</p>
       <a href="/topics" class="btn btn-sm">看全部主题 →</a>
     </div>
-  </div>
+  </TopicLayout>
 </BaseLayout>

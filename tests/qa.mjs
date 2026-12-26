@@ -15,7 +15,7 @@ import { chromium } from 'playwright';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DIST = path.join(ROOT, 'dist');
 const SHOTS = path.join(ROOT, '.qa-screenshots');
-const REPORT = path.join(ROOT, 'tests', 'qa-report.json');
+const REPORT = process.env.QA_REPORT || path.join(ROOT, 'tests', 'qa-report.json');
 
 const DESKTOP = { width: 1366, height: 768 };
 const MOBILE = { width: 390, height: 844 };
@@ -95,6 +95,25 @@ async function startServer() {
         return;
       }
       const data = await readFile(file);
+      // Chromium 分段读取视频，静态测试服务也要返回对应字节区间。
+      const range = /^bytes=(\d+)-(\d*)$/.exec(req.headers.range ?? '');
+      if (range && file.endsWith('.mp4')) {
+        const start = Number(range[1]);
+        const end = Math.min(Number(range[2] || data.length - 1), data.length - 1);
+        if (start > end) {
+          res.writeHead(416, { 'content-range': 'bytes */' + data.length });
+          res.end();
+          return;
+        }
+        res.writeHead(206, {
+          'content-type': 'video/mp4',
+          'content-range': `bytes ${start}-${end}/${data.length}`,
+          'content-length': end - start + 1,
+          'accept-ranges': 'bytes',
+        });
+        res.end(data.subarray(start, end + 1));
+        return;
+      }
       res.writeHead(200, {
         'content-type': MIME[path.extname(file).toLowerCase()] ?? 'application/octet-stream',
         'cache-control': 'no-store',
@@ -149,7 +168,7 @@ async function auditPage(browser, base, { viewport, label, route, shot, waitFor 
         const s = getComputedStyle(el);
         if (r.width === 0 || r.height === 0) return false;
         if (s.position === 'fixed') return false;
-        if (el.closest('pre, table, .overflow-x-auto, template, .tpl-pane:not(.is-open)')) return false;
+        if (el.closest('pre, table, .topic-layout > nav a, .overflow-x-auto, template, .tpl-pane:not(.is-open)')) return false;
         return r.right > iw + 1 || r.left < -1;
       })
       .slice(0, 5)
@@ -256,7 +275,7 @@ async function main() {
     const rssItems = (rss.match(/<item>/g) ?? []).length;
     expect('rss.xml 收录 7 条（4 文章 + 3 生活）', rssItems === 7, `items=${rssItems}`);
     const sitemapUrls = (sitemap.match(/<loc>/g) ?? []).length;
-    expect('sitemap-0.xml 已生成且包含文章/模板/主题页', sitemapUrls >= 25 && sitemap.includes('/articles/personal-ai-workflow') && sitemap.includes('/templates/handoff') && sitemap.includes('/topics/ai-agent'), `urls=${sitemapUrls}`);
+    expect('sitemap-0.xml 已生成且包含文章/模板/主题页', sitemapUrls === 21 && sitemap.includes('/articles/personal-ai-workflow') && sitemap.includes('/templates/handoff') && sitemap.includes('/topics/ai-agent'), `urls=${sitemapUrls}`);
     const redirectsRaw = await readFile(path.join(DIST, '_redirects'), 'utf8').catch(() => '');
     expect('_redirects 已进入 dist 且包含 5 条旧路由', ['/archive', '/practice', '/api/rss', '/rss/feed.xml', '/category/生活记录'].every((p) => redirectsRaw.includes(p)), '');
     expect('_headers 已进入 dist', await exists(path.join(DIST, '_headers')));
@@ -323,12 +342,12 @@ async function main() {
       return { w: r?.width ?? 0, h: r?.height ?? 0, src: img?.getAttribute('src'), radius: img ? getComputedStyle(img.parentElement).borderRadius : '' };
     });
     expect('作者名片：80×80 圆角小肖像', Math.round(avatar.w) === 80 && Math.round(avatar.h) === 80 && avatar.src === '/images/avatar.png', JSON.stringify(avatar));
-    const pills = await page.locator('section[aria-label="兴趣主题"] a.topic-pill').allTextContents();
-    expect('兴趣主题胶囊条按已发布内容动态展示 7 个主题', pills.length === 7 && pills.some((t) => t.includes('AI 与 Agent 工程')) && pills.some((t) => t.includes('儿童教育')) && pills.some((t) => t.includes('乒乓球与运动')), pills.map((t) => t.replace(/\s+/g, ' ').trim()).join(' | '));
+    const pills = await page.locator('nav[aria-label="主题导航"] a:not([href="/"])').allTextContents();
+    expect('侧栏主题导航按已发布内容动态展示 7 个主题', pills.length === 7 && pills.some((t) => t.includes('AI 与 Agent 工程')) && pills.some((t) => t.includes('儿童教育')) && pills.some((t) => t.includes('乒乓球与运动')), pills.map((t) => t.replace(/\s+/g, ' ').trim()).join(' | '));
     const months = await page.locator('[data-month]').evaluateAll((els) => els.map((e) => e.getAttribute('data-month')));
     expect('按月分组：2026-12 与 2026-11', months.join(',') === '2026-12,2026-11', months.join(','));
     const items = await page.locator('.timeline-item').count();
-    expect('时间线混排 15 条（4 文章 + 8 模板 + 3 生活）', items === 15, `items=${items}`);
+    expect('时间线混排 11 条（4 文章 + 4 模板 + 3 生活）', items === 11, `items=${items}`);
     const types = await page.locator('.timeline-item').evaluateAll((els) => [...new Set(els.map((e) => e.getAttribute('data-type')))].sort().join(','));
     expect('时间线包含 article / template / life 三类', types === 'article,life,template', types);
     const proBadges = await page.locator('.timeline-item .badge-pro').count();
@@ -448,13 +467,16 @@ async function main() {
     await page.goto(`${base}/templates`, { waitUntil: 'networkidle' });
 
     const visibleCount = () => page.locator('.tpl-card:not(.is-hidden)').count();
-    expect('模板总数 8 条', (await visibleCount()) === 8, `visible=${await visibleCount()}`);
+    expect('模板总数 4 条', (await visibleCount()) === 4, `visible=${await visibleCount()}`);
+    const covers = await page.locator('.tpl-card img').evaluateAll(images => images.map(img => [img.naturalWidth, img.naturalHeight]));
+    expect('画廊每张卡片都有高清 4:3 示例图', covers.length === 4 && covers.every(([w, h]) => w >= 1024 && w * 3 === h * 4));
+    expect('画廊初始收起详情', await page.locator('#tpl-detail-pane').isHidden());
     const kindCounts = await page.locator('.tpl-card').evaluateAll((els) => {
       const m = {};
       els.forEach((e) => (m[e.dataset.kind] = (m[e.dataset.kind] ?? 0) + 1));
       return m;
     });
-    expect('四类模板：文字 2 / 生图 2 / 视频 2 / 思路 2', kindCounts.text === 2 && kindCounts.image === 2 && kindCounts.video === 2 && kindCounts.idea === 2, JSON.stringify(kindCounts));
+    expect('四类模板：文字 1 / 生图 2 / 视频 1 / 思路 0', kindCounts.text === 1 && kindCounts.image === 2 && kindCounts.video === 1 && !kindCounts.idea, JSON.stringify(kindCounts));
 
     await page.click('[data-tpl-kind="image"]');
     expect('分类筛选「生图」→ 2 条', (await visibleCount()) === 2, `visible=${await visibleCount()}`);
@@ -469,7 +491,7 @@ async function main() {
     expect('无匹配时展示空状态', await page.locator('#tpl-empty').isVisible());
     await page.click('#tpl-reset');
     await page.waitForTimeout(150);
-    expect('重置筛选后恢复 8 条', (await visibleCount()) === 8, `visible=${await visibleCount()}`);
+    expect('重置筛选后恢复 4 条', (await visibleCount()) === 4, `visible=${await visibleCount()}`);
 
     // 无刷新打开 + URL 同步（Pro 模板：只渲染锁卡，完整 Prompt 不进入 DOM）
     await page.evaluate(() => (window.__qaMarker = 'alive'));
@@ -489,15 +511,15 @@ async function main() {
         handoffText.includes('未接入在线支付'),
       handoffText.slice(0, 70).replace(/\n/g, ' '),
     );
-    expect('Pro 模板仍公开适用场景 / 模型条件 / 来源与示例预览', handoffText.includes('适用场景') && handoffText.includes('模型测试条件') && handoffText.includes('来源出处') && handoffText.includes('示例输出'));
+    expect('Pro 仅公开场景和变量', handoffText.includes('适用场景') && handoffText.includes('变量结构') && !handoffText.includes('示例输出'));
     await page.screenshot({ path: path.join(SHOTS, 'desktop-templates-open.png'), fullPage: true });
 
-    // 连续比较：切到免费模板 decision，展示完整 Prompt 并真实复制
-    await page.click('.tpl-card[data-template-id="decision"]');
+    // 连续比较：切到免费模板 mono-cover，展示完整 Prompt 并真实复制
+    await page.click('.tpl-card[data-template-id="mono-cover"]');
     await page.waitForTimeout(300);
-    expect('可继续点击其他卡片切换详情（未刷新）', new URL(page.url()).pathname === '/templates/decision' && (await page.locator('#tpl-detail-content [data-detail-id="decision"]').isVisible()) && (await page.evaluate(() => window.__qaMarker)) === 'alive', page.url());
+    expect('可继续点击其他卡片切换详情（未刷新）', new URL(page.url()).pathname === '/templates/mono-cover' && (await page.locator('#tpl-detail-content [data-detail-id="mono-cover"]').isVisible()) && (await page.evaluate(() => window.__qaMarker)) === 'alive', page.url());
     const promptText = (await page.locator('#tpl-detail-content [data-prompt-text]').textContent()) ?? '';
-    expect('免费模板展示完整可复制 Prompt 与变量说明', promptText.includes('阅读 {{转写}}，逐项整理决定') && (await page.locator('#tpl-detail-content').innerText()).includes('变量说明'), promptText.slice(0, 40));
+    expect('免费模板展示完整可复制 Prompt 与变量说明', promptText.includes('为 {{主题}} 生成黑白纪实') && (await page.locator('#tpl-detail-content').innerText()).includes('变量说明'), promptText.slice(0, 40));
     expect('免费模板不显示 Pro 锁卡', (await page.locator('#tpl-detail-content [data-pro-lock]').count()) === 0);
 
     // 复制 Prompt
@@ -509,12 +531,12 @@ async function main() {
     // 关闭恢复
     await page.click('[data-tpl-close]');
     await page.waitForTimeout(250);
-    expect('关闭抽屉：URL 回到 /templates 且显示占位提示', new URL(page.url()).pathname === '/templates' && (await page.locator('#tpl-detail-content').innerText()).includes('从左侧挑一条模板开始'), page.url());
+    expect('关闭抽屉：URL 回到 /templates 且收起面板', new URL(page.url()).pathname === '/templates' && await page.locator('#tpl-detail-pane').isHidden(), page.url());
 
     // 浏览器后退
     await page.goBack();
     await page.waitForTimeout(300);
-    expect('浏览器后退可恢复详情（popstate）', (await page.locator('#tpl-detail-content [data-detail-id="decision"]').isVisible()) && new URL(page.url()).pathname === '/templates/decision', page.url());
+    expect('浏览器后退可恢复详情（popstate）', (await page.locator('#tpl-detail-content [data-detail-id="mono-cover"]').isVisible()) && new URL(page.url()).pathname === '/templates/mono-cover', page.url());
 
     // 独立 URL 直达 + 视频预览
     await page.goto(`${base}/templates/rain-shot`, { waitUntil: 'networkidle' });
@@ -794,7 +816,7 @@ async function main() {
     expect('主题 /topics/ai-agent 聚合 Pro 指南 + 工程交接模板', topicText.includes('从 0 到 1 搭建个人 AI 工作流') && topicText.includes('把零散记录变成工程交接') && topicText.includes('AI 模板'));
     await page.goto(`${base}/topics/prompt`, { waitUntil: 'networkidle' });
     const promptTopicText = await page.locator('main').innerText();
-    expect('主题 /topics/prompt 聚合 6 条「Prompt 与创作」模板', ['会议里的决定和待办', '先写验收条件，再写提示词', '黑白纪实式文章封面', '午后书桌的胶片静物', '雨后街巷的慢推镜头', '从雾中河谷过渡到下一幕'].every((t) => promptTopicText.includes(t)) && promptTopicText.includes('AI 模板 6'));
+    expect('主题 /topics/prompt 聚合 2 条「Prompt 与创作」模板', ['黑白纪实文章封面', '午后书桌的胶片静物'].every((t) => promptTopicText.includes(t)) && promptTopicText.includes('AI 模板 2'));
     await page.goto(`${base}/topics/table-tennis`, { waitUntil: 'networkidle' });
     expect('主题 /topics/table-tennis 聚合乒乓球思考', (await page.locator('main').innerText()).includes('业余乒乓球进阶笔记'));
     await page.goto(`${base}/topics/kids-education`, { waitUntil: 'networkidle' });
