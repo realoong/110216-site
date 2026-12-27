@@ -999,6 +999,12 @@ async function main() {
     expect('真实点击灯箱右上角关闭按钮 → 关闭灯箱并恢复滚动', await page.evaluate(() => document.getElementById('lightbox').classList.contains('hidden') && document.body.style.overflow === ''), JSON.stringify(lbCloseHit));
     await page.locator('.life-entry#after-the-rain [data-lightbox]').first().click();
     await page.waitForTimeout(200);
+    // 点击灯箱空白背景区域关闭
+    await page.locator('#lightbox .overlay').click({ position: { x: 8, y: 8 } });
+    await page.waitForFunction(() => document.getElementById('lightbox')?.classList.contains('hidden'), undefined, { timeout: 4000 });
+    expect('点击灯箱空白背景区域 → 关闭灯箱并恢复滚动', await page.evaluate(() => document.getElementById('lightbox').classList.contains('hidden') && document.body.style.overflow === ''));
+    await page.locator('.life-entry#after-the-rain [data-lightbox]').first().click();
+    await page.waitForTimeout(200);
     await page.keyboard.press('Escape');
     await page.waitForTimeout(200);
     expect('Esc 关闭灯箱', await page.locator('#lightbox').evaluate((el) => el.classList.contains('hidden')));

@@ -171,6 +171,7 @@
     lastFocused = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     modal.classList.remove('hidden');
     document.body.style.overflow = 'hidden';
+    input?.focus();
     window.setTimeout(() => input?.focus(), 30);
     void ensurePagefind();
   }

@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-27T04:46:10.547Z",
-  "base": "http://127.0.0.1:64244",
+  "generatedAt": "2026-12-27T04:52:28.379Z",
+  "base": "http://127.0.0.1:65499",
   "browser": "147.0.7727.15",
   "viewport": {
     "desktop": {
@@ -13,8 +13,8 @@
     }
   },
   "summary": {
-    "total": 257,
-    "passed": 257,
+    "total": 258,
+    "passed": 258,
     "failed": 0
   },
   "results": [
@@ -784,7 +784,7 @@
       "group": "三、首页内容与视觉结构",
       "name": "时间线条目可点击跳转详情",
       "ok": true,
-      "detail": "http://127.0.0.1:64244/articles/personal-ai-workflow"
+      "detail": "http://127.0.0.1:65499/articles/personal-ai-workflow"
     },
     {
       "group": "四、⌘K 搜索（Pagefind）与哨兵检索",
@@ -838,7 +838,7 @@
       "group": "四、⌘K 搜索（Pagefind）与哨兵检索",
       "name": "↑↓ + Enter 可打开当前选中的搜索结果",
       "ok": true,
-      "detail": "url=http://127.0.0.1:64244/topics/table-tennis/ expected=http://127.0.0.1:64244/topics/table-tennis/"
+      "detail": "url=http://127.0.0.1:65499/topics/table-tennis/ expected=http://127.0.0.1:65499/topics/table-tennis/"
     },
     {
       "group": "四、⌘K 搜索（Pagefind）与哨兵检索",
@@ -916,7 +916,7 @@
       "group": "五、AI 模板工作台（筛选 / 无刷新抽屉 / 复制 Prompt）",
       "name": "点击卡片 URL 同步为 /templates/handoff",
       "ok": true,
-      "detail": "http://127.0.0.1:64244/templates/handoff"
+      "detail": "http://127.0.0.1:65499/templates/handoff"
     },
     {
       "group": "五、AI 模板工作台（筛选 / 无刷新抽屉 / 复制 Prompt）",
@@ -958,7 +958,7 @@
       "group": "五、AI 模板工作台（筛选 / 无刷新抽屉 / 复制 Prompt）",
       "name": "可继续点击其他卡片切换详情（未刷新）",
       "ok": true,
-      "detail": "http://127.0.0.1:64244/templates/mono-cover"
+      "detail": "http://127.0.0.1:65499/templates/mono-cover"
     },
     {
       "group": "五、AI 模板工作台（筛选 / 无刷新抽屉 / 复制 Prompt）",
@@ -988,13 +988,13 @@
       "group": "五、AI 模板工作台（筛选 / 无刷新抽屉 / 复制 Prompt）",
       "name": "关闭抽屉：URL 回到 /templates 且收起面板",
       "ok": true,
-      "detail": "http://127.0.0.1:64244/templates"
+      "detail": "http://127.0.0.1:65499/templates"
     },
     {
       "group": "五、AI 模板工作台（筛选 / 无刷新抽屉 / 复制 Prompt）",
       "name": "浏览器后退可恢复详情（popstate）",
       "ok": true,
-      "detail": "http://127.0.0.1:64244/templates/mono-cover"
+      "detail": "http://127.0.0.1:65499/templates/mono-cover"
     },
     {
       "group": "五、AI 模板工作台（筛选 / 无刷新抽屉 / 复制 Prompt）",
@@ -1084,7 +1084,7 @@
       "group": "六、Pro 指南阅读器（TOC / 字体 / 字号 / 复制 / 分享 / 暗黑）",
       "name": "分享链接 → Toast 提示且剪贴板为当前 URL",
       "ok": true,
-      "detail": "http://127.0.0.1:64244/articles/personal-ai-workflow"
+      "detail": "http://127.0.0.1:65499/articles/personal-ai-workflow"
     },
     {
       "group": "六、Pro 指南阅读器（TOC / 字体 / 字号 / 复制 / 分享 / 暗黑）",
@@ -1150,7 +1150,7 @@
       "group": "七、移动端交互（390×844）",
       "name": "移动端菜单可跳转到 /articles",
       "ok": true,
-      "detail": "http://127.0.0.1:64244/articles"
+      "detail": "http://127.0.0.1:65499/articles"
     },
     {
       "group": "七、移动端交互（390×844）",
@@ -1192,7 +1192,7 @@
       "group": "七、移动端交互（390×844）",
       "name": "移动端点击模板 → 全屏详情抽屉 + URL 同步",
       "ok": true,
-      "detail": "{\"paneBox\":{\"x\":0,\"y\":0,\"width\":390,\"height\":844},\"paneState\":{\"open\":true,\"bodyLocked\":true,\"position\":\"fixed\"},\"url\":\"http://127.0.0.1:64244/templates/mono-cover\"}"
+      "detail": "{\"paneBox\":{\"x\":0,\"y\":0,\"width\":390,\"height\":844},\"paneState\":{\"open\":true,\"bodyLocked\":true,\"position\":\"fixed\"},\"url\":\"http://127.0.0.1:65499/templates/mono-cover\"}"
     },
     {
       "group": "七、移动端交互（390×844）",
@@ -1235,6 +1235,12 @@
       "name": "真实点击灯箱右上角关闭按钮 → 关闭灯箱并恢复滚动",
       "ok": true,
       "detail": "{\"x\":356,\"y\":34,\"width\":36,\"height\":36,\"hitIsCloseBtn\":true,\"hitTag\":\"path.[object.SVGAnimatedString]\",\"overlapsHeader\":true}"
+    },
+    {
+      "group": "七、移动端交互（390×844）",
+      "name": "点击灯箱空白背景区域 → 关闭灯箱并恢复滚动",
+      "ok": true,
+      "detail": ""
     },
     {
       "group": "七、移动端交互（390×844）",
@@ -1282,7 +1288,7 @@
       "group": "八、文章列表筛选 / 主题聚合 / 生活 / 关于 / 404",
       "name": "切换「实战指南」→ 2 篇",
       "ok": true,
-      "detail": "count=2 url=http://127.0.0.1:64244/articles?kind=guide"
+      "detail": "count=2 url=http://127.0.0.1:65499/articles?kind=guide"
     },
     {
       "group": "八、文章列表筛选 / 主题聚合 / 生活 / 关于 / 404",
