@@ -23,6 +23,8 @@ const zh: Record<string, string> = {
   // 通用单位
   'unit.itemsCount': '{count} 条',
   'unit.itemsShort': '条',
+  'common.copied': '已复制到剪贴板',
+  'common.copyFailed': '复制失败，请手动选择文本复制',
   'unit.readMinutes': '约 {count} 分钟',
   'a11y.skip': '跳到正文',
 
@@ -97,6 +99,27 @@ const zh: Record<string, string> = {
   'header.extraArticles': '文章 · 实战指南与思考沉淀',
   'header.extraLife': '生活胶片（独立入口）',
   'header.rss': 'RSS 订阅',
+
+  // 文章列表页
+  'articles.eyebrow': 'Articles / 文章',
+  'articles.title': '实战指南与思考沉淀',
+  'articles.lead': '能照着复现的做法写进实战指南，把一个具体问题想透的笔记写进思考沉淀。技术之外，也留了儿童教育、乒乓球和写作的位置。',
+  'articles.filterAria': '文章筛选',
+  'articles.listAria': '文章列表',
+  'articles.typeLabel': '类型',
+  'articles.topicLabel': '主题',
+  'articles.typeAll': '全部',
+  'articles.topicAll': '全部主题',
+  'articles.kind.guide': '实战指南',
+  'articles.kind.note': '思考沉淀',
+  'articles.kind.guideShort': '指南',
+  'articles.kind.noteShort': '思考',
+  'articles.free': '免费',
+  'articles.countAll': '共 {count} 篇 / 按发布时间倒序',
+  'articles.countFiltered': '筛选后 {shown} 篇 / 共 {total} 篇',
+  'articles.emptyTitle': '这个组合下暂时没有文章',
+  'articles.emptyDesc': '换一个类型或主题试试，或者点「全部」重置筛选。',
+  'articles.reset': '重置筛选',
 
   // 首页
   'home.kickerRole': '个人空间',
@@ -203,6 +226,12 @@ const zh: Record<string, string> = {
   'footer.rights': '保留所有权利',
   'footer.rss': 'RSS 订阅',
 
+  // 生活胶片灯箱
+  'life.lightboxAria': '图片放大预览',
+  'life.lightboxClose': '关闭预览',
+  'life.lightboxPrev': '上一张',
+  'life.lightboxNext': '下一张',
+
   // 搜索弹窗
   'search.title': '全站搜索',
   'search.placeholder': '搜索文章、模板、生活记录…',
@@ -261,6 +290,8 @@ const en: Record<string, string> = {
 
   'unit.itemsCount': '{count} items',
   'unit.itemsShort': 'items',
+  'common.copied': 'Copied to clipboard',
+  'common.copyFailed': 'Copy failed. Please select the text and copy it manually.',
   'unit.readMinutes': '{count} min read',
   'a11y.skip': 'Skip to content',
 
@@ -331,6 +362,26 @@ const en: Record<string, string> = {
   'header.extraArticles': 'Articles · Field guides & essays',
   'header.extraLife': 'Life Film (standalone)',
   'header.rss': 'RSS Feed',
+
+  'articles.eyebrow': 'Articles',
+  'articles.title': 'Field Guides & Thought Notes',
+  'articles.lead': 'Reproducible practices become field guides; notes that think a question through become thought notes. Beyond tech, there are also Kids & Education, table tennis, and writing.',
+  'articles.filterAria': 'Filter articles',
+  'articles.listAria': 'Article list',
+  'articles.typeLabel': 'Type',
+  'articles.topicLabel': 'Topic',
+  'articles.typeAll': 'All',
+  'articles.topicAll': 'All Topics',
+  'articles.kind.guide': 'Field Guides',
+  'articles.kind.note': 'Thought Notes',
+  'articles.kind.guideShort': 'Guide',
+  'articles.kind.noteShort': 'Notes',
+  'articles.free': 'Free',
+  'articles.countAll': '{count} articles / newest first',
+  'articles.countFiltered': '{shown} of {total} articles',
+  'articles.emptyTitle': 'No articles match this combination yet',
+  'articles.emptyDesc': 'Try another type or topic, or click All to reset the filters.',
+  'articles.reset': 'Reset filters',
 
   'home.kickerRole': 'Personal Space',
   'home.lead': "Between AI, engineering, and life — field notes on what I've built and what I'm still working through, written so you can take them and put them to work.",
@@ -431,6 +482,11 @@ const en: Record<string, string> = {
   'footer.wechat': 'WeChat “Loong\'s Field Notes”',
   'footer.rights': 'All rights reserved',
   'footer.rss': 'RSS Feed',
+
+  'life.lightboxAria': 'Image preview',
+  'life.lightboxClose': 'Close preview',
+  'life.lightboxPrev': 'Previous image',
+  'life.lightboxNext': 'Next image',
 
   'search.title': 'Site Search',
   'search.placeholder': 'Search articles, templates, life notes…',

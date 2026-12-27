@@ -173,10 +173,16 @@
         .map((d) => {
           const title = escapeHtml(d.meta.title || d.sub_results?.[0]?.title || d.url);
           const url = escapeHtml(d.url);
+          let displayUrl: string;
+          try {
+            displayUrl = escapeHtml(decodeURIComponent(d.url));
+          } catch {
+            displayUrl = url;
+          }
           return `<a class="search-result" href="${url}" data-search-result>
             <div class="text-[0.95rem] font-semibold text-ink">${title}</div>
             <p class="mt-0.5 line-clamp-2 text-[0.83rem] leading-relaxed text-ink2">${d.excerpt}</p>
-            <div class="mt-1 font-mono text-[0.68rem] text-ink3">${decodeURIComponent(url)}</div>
+            <div class="mt-1 font-mono text-[0.68rem] text-ink3">${displayUrl}</div>
           </a>`;
         })
         .join('');
@@ -187,8 +193,33 @@
     }
   }
 
+  /** 除搜索自身外是否仍有打开的弹层；有则保持页面滚动锁 */
+  function hasOtherOpenOverlay() {
+    return !!document.querySelector(
+      '#lightbox:not(.hidden), #life-lightbox:not(.hidden), [data-lightbox-open]:not(.hidden), #tpl-detail-pane.is-open, body.tpl-open, #mobile-menu:not(.hidden)',
+    );
+  }
+
+  /** 搜索打开前先关闭已打开的灯箱，避免两层遮罩叠加 */
+  function closeOpenLightboxes() {
+    const boxes = document.querySelectorAll<HTMLElement>(
+      '#lightbox:not(.hidden), #life-lightbox:not(.hidden), [data-lightbox-open]:not(.hidden)',
+    );
+    boxes.forEach((box) => {
+      const closeBtn =
+        box.querySelector<HTMLElement>('button[data-lb-close]') ?? box.querySelector<HTMLElement>('[data-lb-close]');
+      if (closeBtn) {
+        closeBtn.click();
+      } else {
+        box.classList.add('hidden');
+        box.removeAttribute('data-lightbox-open');
+      }
+    });
+  }
+
   function openSearch() {
     if (!modal || !modal.classList.contains('hidden')) return;
+    closeOpenLightboxes();
     lastFocused = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     modal.classList.remove('hidden');
     document.body.style.overflow = 'hidden';
@@ -200,7 +231,7 @@
   function closeSearch() {
     if (!modal || modal.classList.contains('hidden')) return;
     modal.classList.add('hidden');
-    document.body.style.overflow = '';
+    if (!hasOtherOpenOverlay()) document.body.style.overflow = '';
     // 关闭后把焦点还给打开搜索的按钮，键盘用户不会丢失位置
     if (lastFocused && document.contains(lastFocused)) lastFocused.focus();
     lastFocused = null;

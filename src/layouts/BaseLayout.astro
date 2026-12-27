@@ -148,7 +148,7 @@ const ldList = jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : [];
           }, 2200);
         };
 
-        const copy = async (text: string, okMsg = '已复制到剪贴板') => {
+        const copy = async (text: string, okMsg = t('common.copied')) => {
           let ok = false;
           try {
             if (navigator.clipboard && window.isSecureContext) {
@@ -173,7 +173,7 @@ const ldList = jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : [];
               ok = false;
             }
           }
-          toast(ok ? `✓ ${okMsg}` : '复制失败，请手动选择文本复制');
+          toast(ok ? `✓ ${okMsg}` : t('common.copyFailed'));
           return ok;
         };
 

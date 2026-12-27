@@ -4,7 +4,8 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
 import { SITE, ARTICLE_KINDS } from '../../lib/site';
 import { getPublishedArticles, getTopics, readingMinutes, articleBadge } from '../../lib/content';
 import { formatDate, isoDate } from '../../lib/format';
-import { canonicalTopicLabel, topicHref } from '../../lib/topics';
+import { canonicalTopicLabel, topicHref, topicSlug } from '../../lib/topics';
+import { translations } from '../../lib/i18n';
 
 const articles = await getPublishedArticles();
 const allTopics = await getTopics();
@@ -12,6 +13,12 @@ const articleTopics = allTopics.filter((t) => t.counts.article > 0);
 
 const guideCount = articles.filter((a) => a.data.kind === 'guide').length;
 const noteCount = articles.filter((a) => a.data.kind === 'note').length;
+
+/** 已知主题映射到全站双语词条，动态新增主题保留原文 */
+const topicI18nKey = (rawTopic: string): string | null => {
+  const key = `sub.${topicSlug(rawTopic)}`;
+  return key in translations.zh ? key : null;
+};
 
 const jsonLd = {
   '@context': 'https://schema.org',
@@ -32,38 +39,41 @@ const jsonLd = {
 >
   <TopicLayout>
     <header class="page-head">
-      <p class="eyebrow">Articles / 文章</p>
-      <h1 class="page-title">实战指南与思考沉淀</h1>
-      <p class="page-lead">能照着复现的做法写进实战指南，把一个具体问题想透的笔记写进思考沉淀。技术之外，也留了儿童教育、乒乓球和写作的位置。</p>
+      <p class="eyebrow" data-i18n="articles.eyebrow">Articles / 文章</p>
+      <h1 class="page-title" data-i18n="articles.title">实战指南与思考沉淀</h1>
+      <p class="page-lead" data-i18n="articles.lead">能照着复现的做法写进实战指南，把一个具体问题想透的笔记写进思考沉淀。技术之外，也留了儿童教育、乒乓球和写作的位置。</p>
     </header>
 
     <!-- 筛选区 -->
-    <section class="paper-panel px-4 py-4 sm:px-5" aria-label="文章筛选" data-pagefind-ignore>
+    <section class="paper-panel px-4 py-4 sm:px-5" aria-label="文章筛选" data-i18n-aria="articles.filterAria" data-pagefind-ignore>
       <div class="flex flex-col gap-3.5">
         <div class="flex flex-wrap items-center gap-2">
-          <span class="mr-1 w-14 shrink-0 text-[0.76rem] font-semibold uppercase tracking-[0.12em] text-ink3">类型</span>
-          <button type="button" class="chip" data-filter-kind="all" aria-pressed="true">全部 <span class="chip-count">{articles.length}</span></button>
-          <button type="button" class="chip" data-filter-kind="guide" aria-pressed="false">实战指南 <span class="chip-count">{guideCount}</span></button>
-          <button type="button" class="chip" data-filter-kind="note" aria-pressed="false">思考沉淀 <span class="chip-count">{noteCount}</span></button>
+          <span class="mr-1 w-14 shrink-0 text-[0.76rem] font-semibold uppercase tracking-[0.12em] text-ink3" data-i18n="articles.typeLabel">类型</span>
+          <button type="button" class="chip" data-filter-kind="all" aria-pressed="true"><span data-i18n="articles.typeAll">全部</span> <span class="chip-count">{articles.length}</span></button>
+          <button type="button" class="chip" data-filter-kind="guide" aria-pressed="false"><span data-i18n="articles.kind.guide">实战指南</span> <span class="chip-count">{guideCount}</span></button>
+          <button type="button" class="chip" data-filter-kind="note" aria-pressed="false"><span data-i18n="articles.kind.note">思考沉淀</span> <span class="chip-count">{noteCount}</span></button>
         </div>
         <div class="flex flex-wrap items-center gap-2">
-          <span class="mr-1 w-14 shrink-0 text-[0.76rem] font-semibold uppercase tracking-[0.12em] text-ink3">主题</span>
-          <button type="button" class="chip" data-filter-topic="all" aria-pressed="true">全部主题</button>
+          <span class="mr-1 w-14 shrink-0 text-[0.76rem] font-semibold uppercase tracking-[0.12em] text-ink3" data-i18n="articles.topicLabel">主题</span>
+          <button type="button" class="chip" data-filter-topic="all" aria-pressed="true"><span data-i18n="articles.topicAll">全部主题</span></button>
           {
-            articleTopics.map((t) => (
-              <button type="button" class="chip" data-filter-topic={t.label} aria-pressed="false">
-                {t.label} <span class="chip-count">{t.counts.article}</span>
-              </button>
-            ))
+            articleTopics.map((t) => {
+              const key = topicI18nKey(t.label);
+              return (
+                <button type="button" class="chip" data-filter-topic={t.label} aria-pressed="false">
+                  {key ? <span data-i18n={key}>{t.label}</span> : <span>{t.label}</span>} <span class="chip-count">{t.counts.article}</span>
+                </button>
+              );
+            })
           }
         </div>
       </div>
     </section>
 
-    <p class="mt-5 text-[0.8rem] text-ink3" id="article-count" aria-live="polite">共 {articles.length} 篇 / 按发布时间倒序</p>
+    <p class="mt-5 text-[0.8rem] text-ink3" id="article-count" aria-live="polite" data-i18n="articles.countAll" data-count={articles.length}>共 {articles.length} 篇 / 按发布时间倒序</p>
 
     <!-- 文章列表 -->
-    <section class="mt-4 space-y-4" id="article-list" aria-label="文章列表">
+    <section class="mt-4 space-y-4" id="article-list" aria-label="文章列表" data-i18n-aria="articles.listAria">
       {
         articles.map((article) => {
           const minutes = readingMinutes(article.body);
@@ -90,14 +100,17 @@ const jsonLd = {
                 )}
                 <div class="order-2 flex min-w-0 flex-1 flex-col sm:order-1">
                   <div class="flex flex-wrap items-center gap-1.5">
-                    <span class:list={['badge', article.data.kind === 'guide' ? 'badge-guide' : 'badge-note']}>{articleBadge(article.data.kind)}</span>
+                    <span class:list={['badge', article.data.kind === 'guide' ? 'badge-guide' : 'badge-note']} data-i18n={article.data.kind === 'guide' ? 'articles.kind.guide' : 'articles.kind.note'}>{articleBadge(article.data.kind)}</span>
                     {isPro ? (
                       <span class="badge badge-pro">✦ Pro</span>
                     ) : (
-                      <span class="badge badge-free">免费</span>
+                      <span class="badge badge-free" data-i18n="articles.free">免费</span>
                     )}
                     <a href={topicHref(article.data.topic)} class="badge-topic relative z-10 hover:border-amber hover:bg-amber-bg">
-                      {article.data.topic}
+                      {(() => {
+                        const key = topicI18nKey(article.data.topic);
+                        return key ? <span data-i18n={key}>{article.data.topic}</span> : article.data.topic;
+                      })()}
                     </a>
                   </div>
                   <h2 class="mt-3 font-display text-[1.28rem] font-bold leading-snug tracking-tight sm:text-[1.38rem]">
@@ -108,8 +121,8 @@ const jsonLd = {
                   <p class="mt-2 line-clamp-2 text-[0.92rem] leading-relaxed text-ink2">{article.data.description}</p>
                   <div class="mt-auto flex flex-wrap items-center gap-x-4 gap-y-1 pt-4 font-mono text-[0.72rem] text-ink3">
                     <time datetime={isoDate(article.data.date)}>{formatDate(article.data.date)}</time>
-                    <span>约 {minutes} 分钟</span>
-                    <span class="hidden sm:inline">{ARTICLE_KINDS[article.data.kind].short}</span>
+                    <span data-i18n-count="unit.readMinutes" data-count={minutes}>约 {minutes} 分钟</span>
+                    <span class="hidden sm:inline" data-i18n={article.data.kind === 'guide' ? 'articles.kind.guideShort' : 'articles.kind.noteShort'}>{ARTICLE_KINDS[article.data.kind].short}</span>
                   </div>
                 </div>
               </div>
@@ -118,15 +131,17 @@ const jsonLd = {
         })
       }
       <div id="article-empty" class="card hidden px-6 py-14 text-center">
-        <p class="font-display text-lg font-bold">这个组合下暂时没有文章</p>
-        <p class="mt-1.5 text-sm text-ink2">换一个类型或主题试试，或者点「全部」重置筛选。</p>
-        <button type="button" class="btn btn-sm mt-5" id="article-reset">重置筛选</button>
+        <p class="font-display text-lg font-bold" data-i18n="articles.emptyTitle">这个组合下暂时没有文章</p>
+        <p class="mt-1.5 text-sm text-ink2" data-i18n="articles.emptyDesc">换一个类型或主题试试，或者点「全部」重置筛选。</p>
+        <button type="button" class="btn btn-sm mt-5" id="article-reset" data-i18n="articles.reset">重置筛选</button>
       </div>
     </section>
   </TopicLayout>
 </BaseLayout>
 
 <script>
+  import { t } from '../../lib/i18n';
+
   const state: { kind: string; topic: string } = { kind: 'all', topic: 'all' };
   const cards = [...document.querySelectorAll<HTMLElement>('.article-card')];
   const kindBtns = [...document.querySelectorAll<HTMLButtonElement>('[data-filter-kind]')];
@@ -150,7 +165,12 @@ const jsonLd = {
     kindBtns.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.filterKind === state.kind)));
     topicBtns.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.filterTopic === state.topic)));
     if (countEl) {
-      countEl.textContent = visible === cards.length ? `共 ${cards.length} 篇 / 按发布时间倒序` : `筛选后 ${visible} 篇 / 共 ${cards.length} 篇`;
+      const all = visible === cards.length;
+      countEl.dataset.i18n = all ? 'articles.countAll' : 'articles.countFiltered';
+      countEl.dataset.count = String(all ? cards.length : visible);
+      countEl.textContent = all
+        ? t('articles.countAll', { count: cards.length })
+        : t('articles.countFiltered', { shown: visible, total: cards.length });
     }
     emptyEl?.classList.toggle('hidden', visible !== 0);
     if (push) {
@@ -179,6 +199,9 @@ const jsonLd = {
     state.topic = 'all';
     apply();
   });
+
+  // 切换语言后按当前筛选结果重新渲染计数（applyI18n 不处理 {shown}/{total} 双变量）
+  document.addEventListener('oil:lang', () => apply(false));
 
   apply(false);
 </script>

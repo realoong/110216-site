@@ -87,16 +87,16 @@ const rendered = await Promise.all(
 </div>
 
 <!-- 灯箱：外层 z-[100]；.overlay 在下层（z-0）；舞台内容在上层（z-10，自身不拦截事件以放行空白点击） -->
-<div id="lightbox" class="lightbox fixed inset-0 z-[100] hidden" role="dialog" aria-modal="true" aria-label="图片放大预览" data-pagefind-ignore>
+<div id="lightbox" class="lightbox fixed inset-0 z-[100] hidden" role="dialog" aria-modal="true" aria-label="图片放大预览" data-i18n-aria="life.lightboxAria" data-pagefind-ignore>
   <div class="overlay" data-lb-close></div>
   <div class="lightbox-stage relative z-10 flex h-full flex-col items-center justify-center gap-4 px-4 py-14">
-    <button type="button" class="icon-btn pointer-events-auto absolute right-4 top-4 border-white/25 bg-black/30 text-white hover:border-white hover:bg-black/50" data-lb-close aria-label="关闭预览">
+    <button type="button" class="icon-btn pointer-events-auto absolute right-4 top-4 border-white/25 bg-black/30 text-white hover:border-white hover:bg-black/50" data-lb-close aria-label="关闭预览" data-i18n-aria="life.lightboxClose">
       <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg>
     </button>
-    <button type="button" class="icon-btn pointer-events-auto absolute left-3 top-1/2 hidden -translate-y-1/2 border-white/25 bg-black/30 text-white hover:border-white hover:bg-black/50 sm:inline-flex" data-lb-prev aria-label="上一张">
+    <button type="button" class="icon-btn pointer-events-auto absolute left-3 top-1/2 hidden -translate-y-1/2 border-white/25 bg-black/30 text-white hover:border-white hover:bg-black/50 sm:inline-flex" data-lb-prev aria-label="上一张" data-i18n-aria="life.lightboxPrev">
       <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"></path></svg>
     </button>
-    <button type="button" class="icon-btn pointer-events-auto absolute right-3 top-1/2 hidden -translate-y-1/2 border-white/25 bg-black/30 text-white hover:border-white hover:bg-black/50 sm:inline-flex" data-lb-next aria-label="下一张">
+    <button type="button" class="icon-btn pointer-events-auto absolute right-3 top-1/2 hidden -translate-y-1/2 border-white/25 bg-black/30 text-white hover:border-white hover:bg-black/50 sm:inline-flex" data-lb-next aria-label="下一张" data-i18n-aria="life.lightboxNext">
       <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg>
     </button>
     <img id="lightbox-img" src="" alt="" class="lightbox-img" />
@@ -172,7 +172,10 @@ const rendered = await Promise.all(
   function closeLightbox() {
     if (!box || box.classList.contains('hidden')) return;
     box.classList.add('hidden');
-    document.body.style.overflow = '';
+    const otherOverlayOpen = !!document.querySelector(
+      '#search-modal:not(.hidden), #tpl-detail-pane.is-open, body.tpl-open, #mobile-menu:not(.hidden)',
+    );
+    if (!otherOverlayOpen) document.body.style.overflow = '';
     lastTrigger?.focus();
     lastTrigger = null;
   }
