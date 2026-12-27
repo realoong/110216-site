@@ -51,11 +51,12 @@ async function loadPublishedExpectations() {
       if (data.status !== 'published') continue;
       const date = data.date instanceof Date ? data.date : new Date(String(data.date));
       if (Number.isNaN(date.valueOf())) continue;
+      const topic = typeof data.topic === 'string' ? data.topic.trim() : '';
       items.push({
         type,
         date,
         tier: data.tier === 'pro' ? 'pro' : 'free',
-        topic: typeof data.topic === 'string' ? data.topic.trim() : '',
+        topic: topic || (type === 'life' ? '生活随拍' : ''),
       });
     }
   }
@@ -68,6 +69,7 @@ async function loadPublishedExpectations() {
     timelineTotal: items.length,
     topics: [...new Set(items.map((i) => i.topic).filter(Boolean))],
     months: [...new Set(items.map((i) => monthKey(i.date)))],
+    types: [...new Set(items.map((i) => i.type))].sort(),
     proBadges: items.filter((i) => i.tier === 'pro').length,
   };
 }
@@ -442,7 +444,11 @@ async function main() {
       `items=${items} expected=${expectedSite.timelineTotal} months=${monthItemTotal} thumbs=${heroState.thumbs}`,
     );
     const types = await page.locator('.timeline-item').evaluateAll((els) => [...new Set(els.map((e) => e.getAttribute('data-type')))].sort().join(','));
-    expect('时间线包含 article / template / life 三类', types === 'article,life,template', types);
+    expect(
+      `时间线包含已发布内容类型（${expectedSite.types.join(' / ')}）`,
+      types === expectedSite.types.join(','),
+      `actual=${types} expected=${expectedSite.types.join(',')}`,
+    );
     const proBadges = await page.locator('.timeline-item .badge-pro').count();
     expect(
       '时间线展示的 ✦ Pro 徽标数与已发布 Pro 内容一致',

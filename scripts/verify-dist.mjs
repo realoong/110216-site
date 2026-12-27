@@ -157,12 +157,15 @@ function lockedSentences(inside) {
       l = l.replace(/^\[[ xX]\]\s*/, '');
     }
     if (/^\|?[\s:|-]+\|?$/.test(l)) continue;
-    l = norm(
-      l
-        .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
-        .replace(/[*_`]/g, '')
-        .replace(/\|/g, ' '),
-    );
+    // 围栏代码块内保留原始字符（尤其下划线 _），不做 Markdown 斜体/链接/表格清洗，避免探针与原文不一致
+    l = fence
+      ? norm(l)
+      : norm(
+          l
+            .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
+            .replace(/[*_`]/g, '')
+            .replace(/\|/g, ' '),
+        );
     // 代码块内只保留有辨识度的内容行：跳过过短的纯路径 / 文件名单词（避免与 URL 等公共文本撞车）
     if (l.length < 12 || !/[\p{L}\p{N}]/u.test(l)) continue;
     if (fence && (l.length < 16 || /^[\w./-]+$/.test(l))) continue;
@@ -171,18 +174,14 @@ function lockedSentences(inside) {
   return lines;
 }
 
-/** 提取固定窗口子串探针：覆盖单行长 Prompt 的任意局部截断泄露（首段 / 中段 / 尾前段 + 滑窗） */
-function windowProbes(text, size = 18, stride = 4) {
+/** 提取固定窗口子串探针：长度 ≥ 12 的连续文本按 12 字符窗口 / 步长 4 滑窗，覆盖任意局部截断泄露 */
+function windowProbes(text, size = 12, stride = 4) {
   const s = norm(text);
   const length = s.length;
-  if (length < 24) return [];
+  if (length < size) return [];
   const probes = new Set();
-  probes.add(s.slice(0, size));
-  const mid = Math.floor((length - size) / 2);
-  probes.add(s.slice(mid, mid + size));
-  // 尾前段：即便末尾被截掉 10 个字符仍落在泄露片段内
-  probes.add(s.slice(Math.max(0, length - 12 - size), length - 12));
   for (let i = 0; i + size <= length; i += stride) probes.add(s.slice(i, i + size));
+  // 末尾补齐窗口，覆盖长度不足一个步长的尾段
   probes.add(s.slice(length - size));
   return [...probes].map(norm).filter((p) => p.length >= size);
 }

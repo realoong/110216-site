@@ -23,6 +23,8 @@ const SENTENCE = '这是锁定正文唯一句子 SELFTEST-SENTENCE-6A1C 不应�
 const LOCKED_LIST = '锁定编号列表口令 LIST-7C3K-QINGDAN 不得公开。';
 const LOCKED_QUOTE = '锁定引用口令 QUOTE-5N8R-YINYONG 不得公开。';
 const LOCKED_CODE = 'code: LOCKED-CODE-4W9M-CODE 片段不得公开';
+const CODE_WITH_UNDERSCORE = 'const guard = foo_bar_baz;';
+const PROMPT_SHORT_23 = 'SHORT_23_TOKEN_ABCDEFGH';
 
 const failures = [];
 function expect(name, ok, detail = '') {
@@ -70,13 +72,15 @@ async function main() {
       'topics/index.html': htmlPage,
       'templates/secret/index.html': '<!doctype html><html><body><div data-pro-lock="secret">锁卡</div></body></html>',
       'templates/oneliner/index.html': '<!doctype html><html><body><div data-pro-lock="oneliner">锁卡</div></body></html>',
+      'templates/short23/index.html': '<!doctype html><html><body><div data-pro-lock="short23">锁卡</div></body></html>',
       'articles/secret-guide/index.html':
         `<!doctype html><html><body><main><a class="toc-link is-locked" href="#article-paywall">${HEADING}</a><section id="article-paywall"><p>解锁卡片</p></section><footer class="mt-10">footer</footer></main></body></html>`,
     };
     const cleanContent = {
       'templates/secret.mdx': `---\ntitle: '夹具 Pro 模板'\nstatus: published\ntier: pro\nprompt: |-\n  ${PROMPT_A}\n  ${PROMPT_B}\n---\n\n公开说明\n`,
       'templates/oneliner.mdx': `---\ntitle: '夹具单行 Pro 模板'\nstatus: published\ntier: pro\nprompt: '${PROMPT_ONE_LINE}'\n---\n\n公开说明\n`,
-      'articles/secret-guide.mdx': `---\ntitle: '夹具 Pro 文章'\nstatus: published\ntier: pro\n---\n\n免费试读段落。\n\n<Paywall previewPercent={50}>\n\n## ${HEADING}\n\n${SENTENCE}\n\n1. ${LOCKED_LIST}\n\n> ${LOCKED_QUOTE}\n\n\`\`\`text\n${LOCKED_CODE}\n\`\`\`\n\n</Paywall>\n`,
+      'templates/short23.mdx': `---\ntitle: '夹具短 Prompt Pro 模板'\nstatus: published\ntier: pro\nprompt: '${PROMPT_SHORT_23}'\n---\n\n公开说明\n`,
+      'articles/secret-guide.mdx': `---\ntitle: '夹具 Pro 文章'\nstatus: published\ntier: pro\n---\n\n免费试读段落。\n\n<Paywall previewPercent={50}>\n\n## ${HEADING}\n\n${SENTENCE}\n\n1. ${LOCKED_LIST}\n\n> ${LOCKED_QUOTE}\n\n\`\`\`text\n${LOCKED_CODE}\n${CODE_WITH_UNDERSCORE}\n\`\`\`\n\n</Paywall>\n`,
     };
     await writeTree(dist, cleanDist);
     await writeTree(content, cleanContent);
@@ -158,6 +162,52 @@ async function main() {
       );
       await rm(leakPath, { force: true });
     }
+
+    // 3d. 23 字符短 Prompt 截掉末尾 10 个字符（剩 13 字符）→ 必须被拦截
+    const shortLeakPath = path.join(dist, 'short23-leak.json');
+    await writeFile(shortLeakPath, JSON.stringify({ excerpt: PROMPT_SHORT_23.slice(0, -10) }));
+    const shortLeak = runVerify(dist, content);
+    expect(
+      '23 字符 Pro Prompt 截掉末尾 10 字符泄露被拦截',
+      shortLeak.status === 1 &&
+        shortLeak.stderr.includes('Pro 模板') &&
+        shortLeak.stderr.includes('short23-leak.json'),
+      (shortLeak.stderr || shortLeak.stdout || '').trim().slice(0, 500),
+    );
+    await rm(shortLeakPath, { force: true });
+
+    // 3e. 长 Prompt 从第 2 个字符起截取 18 字符片段 → 必须被滑窗探针拦截
+    const longOffsetLeakPath = path.join(dist, 'long-offset-leak.json');
+    await writeFile(longOffsetLeakPath, JSON.stringify({ excerpt: PROMPT_ONE_LINE.slice(2, 20) }));
+    const longOffsetLeak = runVerify(dist, content);
+    expect(
+      '长 Pro Prompt 偏移 2 字符截取 18 字符泄露被拦截',
+      longOffsetLeak.status === 1 &&
+        longOffsetLeak.stderr.includes('Pro 模板') &&
+        longOffsetLeak.stderr.includes('long-offset-leak.json'),
+      (longOffsetLeak.stderr || longOffsetLeak.stdout || '').trim().slice(0, 500),
+    );
+    await rm(longOffsetLeakPath, { force: true });
+
+    // 3f. 围栏代码块内下划线原文泄露必须拦截，且不得把下划线清洗成空格而误报
+    const underscoreLeakPath = path.join(dist, 'code-underscore-leak.json');
+    await writeFile(underscoreLeakPath, JSON.stringify({ excerpt: CODE_WITH_UNDERSCORE }));
+    const underscoreLeak = runVerify(dist, content);
+    expect(
+      '代码块下划线原文泄露被拦截',
+      underscoreLeak.status === 1 &&
+        underscoreLeak.stderr.includes('锁定正文') &&
+        underscoreLeak.stderr.includes('code-underscore-leak.json'),
+      (underscoreLeak.stderr || underscoreLeak.stdout || '').trim().slice(0, 500),
+    );
+    await writeFile(underscoreLeakPath, JSON.stringify({ excerpt: 'const guard = foo bar baz;' }));
+    const underscoreNoFalsePositive = runVerify(dist, content);
+    expect(
+      '代码块下划线保留原始字符，不误报空格替换文本 foo bar baz',
+      underscoreNoFalsePositive.status === 0,
+      (underscoreNoFalsePositive.stderr || underscoreNoFalsePositive.stdout || '').trim().split('\n').slice(-1)[0],
+    );
+    await rm(underscoreLeakPath, { force: true });
 
     // 4. Pro 文章锁定正文泄露进非 HTML 产物（JSON）→ 必须被拦截
     const jsonLeakFile = path.join(dist, 'leak.json');
