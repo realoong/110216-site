@@ -83,12 +83,13 @@ const ldList = jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : [];
     <meta name="twitter:description" content={description} />
     <meta name="twitter:image" content={ogImageAbs} />
 
-    <!-- 主题初始化：必须在首屏绘制前执行，避免明暗闪烁；默认亮色，仅记忆用户手动选择 -->
+    <!-- 主题与左栏折叠状态初始化：必须在首屏绘制前执行，避免明暗/侧栏闪烁 -->
     <script is:inline>
       (function () {
         try {
           var t = localStorage.getItem('oil-theme');
           if (t === 'dark') document.documentElement.classList.add('dark');
+          if (localStorage.getItem('oil-rail') === 'collapsed') document.documentElement.dataset.rail = 'collapsed';
         } catch (e) {}
       })();
     </script>
@@ -101,8 +102,10 @@ const ldList = jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : [];
       class="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[200] focus:rounded-full focus:bg-ink focus:px-4 focus:py-2 focus:text-sm focus:text-paper"
       >跳到正文</a
     >
+    <!-- 暖纸方格底纹 + 顶部暖金光晕：全屏固定、不拦截交互 -->
+    <div class="paper-bg" aria-hidden="true" data-paper-bg></div>
     <Header current={navKey} />
-    <main id="main" class="pt-16" data-pagefind-body>
+    <main id="main" class="relative z-[1] pt-16" data-pagefind-body>
       <slot />
     </main>
     <Footer />

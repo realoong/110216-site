@@ -27,6 +27,11 @@
   --c-rgb-shadow: 38 36 33;
   --c-glass: 250 248 244;
 
+  /* 暖纸方格底纹 + 顶部暖金光晕（暖纸编年史质感） */
+  --c-grid-line: rgba(38, 36, 33, 0.032);
+  --c-top-glow: radial-gradient(80% 50% at 50% -10%, rgba(242, 196, 90, 0.11), transparent 70%);
+  --c-dot-glow: rgba(242, 196, 90, 0.28);
+
   --font-sans:
     -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Hiragino Sans GB',
     'Noto Sans SC', 'Microsoft YaHei', 'Segoe UI', system-ui, sans-serif;
@@ -60,6 +65,11 @@ html.dark {
   --c-ok-bg: #1e2c22;
   --c-rgb-shadow: 0 0 0;
   --c-glass: 23 22 20;
+
+  /* 暗色：暖炭纸上的极淡浅暖方格与极淡顶光 */
+  --c-grid-line: rgba(242, 239, 233, 0.035);
+  --c-top-glow: radial-gradient(75% 45% at 50% -10%, rgba(234, 185, 73, 0.07), transparent 70%);
+  --c-dot-glow: rgba(234, 185, 73, 0.24);
 }
 
 @theme inline {
@@ -182,6 +192,31 @@ html.dark {
     .wrap {
       padding-inline: 32px;
     }
+  }
+
+  /* ---------- 暖纸方格底纹 + 顶部暖金光晕 ----------
+     全屏固定、不拦截交互；页面内容层（main / footer）抬到 z-index: 1。
+     32px × 32px 细方格线 + 顶部柔和暖金光晕，只做氛围，不抢正文。 */
+  .paper-bg {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    background-color: var(--c-paper);
+    background-image:
+      var(--c-top-glow),
+      linear-gradient(to right, var(--c-grid-line) 1px, transparent 1px),
+      linear-gradient(to bottom, var(--c-grid-line) 1px, transparent 1px);
+    background-size:
+      100% 100%,
+      32px 32px,
+      32px 32px;
+    background-position:
+      0 0,
+      -1px -1px,
+      -1px -1px;
+    background-repeat: no-repeat, repeat, repeat;
+    transition: background-color 0.25s ease;
   }
 
   /* ---------- 按钮 ---------- */
@@ -1492,6 +1527,9 @@ body.tpl-open {
 }
 
 .timeline-date {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   padding-top: 0.14rem;
   font-family: var(--font-mono);
   font-size: 0.74rem;
@@ -1499,6 +1537,17 @@ body.tpl-open {
   letter-spacing: 0.02em;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
+}
+
+/* 时间线日期旁唯一的暖金微点：呼应暖纸编年史质感 */
+.timeline-dot {
+  flex: none;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--c-amber);
+  box-shadow: 0 0 0 2px var(--c-dot-glow);
+  opacity: 0.8;
 }
 
 .timeline-main {
