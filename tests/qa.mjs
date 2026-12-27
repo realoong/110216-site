@@ -580,6 +580,54 @@ async function main() {
     expect('⌘K 打开搜索弹窗', await page.locator('#search-modal').isVisible());
     expect('搜索输入框自动聚焦', await page.evaluate(() => document.activeElement?.id === 'search-input'));
 
+    // 层叠回归断言：搜索卡片必须在遮罩之上，输入框中心点 elementFromPoint 命中输入框自身
+    await page.waitForTimeout(220);
+    const searchHit = await page.evaluate(() => {
+      const input = document.getElementById('search-input');
+      const overlay = document.querySelector('#search-modal .overlay');
+      const cardWrap = input?.closest('.modal-pop')?.parentElement ?? null;
+      if (!input || !overlay || !cardWrap) return null;
+      const r = input.getBoundingClientRect();
+      const cx = r.left + r.width / 2;
+      const cy = r.top + r.height / 2;
+      const hit = document.elementFromPoint(cx, cy);
+      const overlayCs = getComputedStyle(overlay);
+      const wrapCs = getComputedStyle(cardWrap);
+      return {
+        w: Math.round(r.width),
+        h: Math.round(r.height),
+        hitIsInput: hit === input || (!!hit && input.contains(hit)),
+        hitDesc: hit ? `${hit.tagName}#${hit.id || ''}.${String(hit.className || '').split(' ')[0]}` : 'null',
+        overlayZ: overlayCs.zIndex,
+        overlayPos: overlayCs.position,
+        cardZ: wrapCs.zIndex,
+        cardPos: wrapCs.position,
+      };
+    });
+    expect(
+      '搜索弹窗层叠：遮罩在下层（z-0）、卡片在上层（z-10），输入框中心 elementFromPoint 命中输入框自身',
+      !!searchHit &&
+        searchHit.w > 200 &&
+        searchHit.h > 20 &&
+        searchHit.hitIsInput &&
+        searchHit.overlayZ === '0' &&
+        searchHit.cardZ === '10' &&
+        searchHit.cardPos === 'relative',
+      JSON.stringify(searchHit),
+    );
+    await page.screenshot({ path: path.join(SHOTS, 'v5-desktop-search-open.png'), fullPage: false });
+
+    // 点击空白遮罩（卡片外）可关闭搜索，且恢复滚动
+    await page.mouse.click(12, 12);
+    await page.waitForFunction(() => document.getElementById('search-modal')?.classList.contains('hidden'), undefined, { timeout: 3000 });
+    const overlayClose = await page.evaluate(() => ({
+      hidden: document.getElementById('search-modal')?.classList.contains('hidden') ?? false,
+      overflow: document.body.style.overflow,
+    }));
+    expect('搜索弹窗：点击空白遮罩关闭并恢复页面滚动', overlayClose.hidden && overlayClose.overflow === '', JSON.stringify(overlayClose));
+    await page.keyboard.press('Meta+K');
+    await page.waitForSelector('#search-modal:not(.hidden)', { timeout: 3000 });
+
     await searchFor(page, '多 Agent');
     await page.waitForSelector('#search-results .search-result', { timeout: 6000 });
     const res1 = await page.locator('#search-results .search-result').evaluateAll((els) => els.map((e) => e.getAttribute('href')));
@@ -2096,6 +2144,352 @@ async function main() {
     );
     expect('移动端 v5 交互 0 console/page error', errors.length === 0, errors.join(' | ').slice(0, 300));
     await ctx.close();
+  }
+
+  // =====================================================================
+  group('十、中 / EN 双语切换（零闪烁 / 持久化 / 全站界面文案）');
+  // =====================================================================
+  {
+    const ctx = await browser.newContext({ viewport: DESKTOP });
+    const page = await ctx.newPage();
+    const errors = [];
+    page.on('console', (m) => {
+      if (m.type() === 'error') errors.push(m.text());
+    });
+    page.on('pageerror', (e) => errors.push(e.message));
+    await page.goto(`${base}/`, { waitUntil: 'networkidle' });
+    await page.waitForTimeout(260);
+
+    const zhInit = await page.evaluate(() => {
+      const toggle = document.querySelector('[data-lang-toggle]');
+      const theme = document.querySelector('[data-theme-toggle]');
+      const tr = toggle?.getBoundingClientRect();
+      const th = theme?.getBoundingClientRect();
+      return {
+        lang: document.documentElement.lang,
+        dataLang: document.documentElement.dataset.lang,
+        stored: localStorage.getItem('oil-lang'),
+        toggleText: (toggle?.textContent ?? '').trim(),
+        toggleAria: toggle?.getAttribute('aria-label') ?? '',
+        toggleVisible: !!toggle?.offsetParent,
+        toggleLeftOfTheme: !!tr && !!th && tr.right <= th.left + 8 && Math.abs(tr.top + tr.height / 2 - (th.top + th.height / 2)) <= 2,
+        themeAria: theme?.getAttribute('aria-label') ?? '',
+        rail: [...document.querySelectorAll('.app-rail .rail-dim-link .rail-label')].map((e) => e.textContent.trim()).join(','),
+        homeLead: (document.querySelector('.hero-lead')?.textContent ?? '').trim(),
+      };
+    });
+    expect(
+      '默认中文：html[lang=zh-CN][data-lang=zh]，语言按钮在暗黑按钮左侧且显示 EN（aria=Switch to English）',
+      zhInit.lang === 'zh-CN' &&
+        zhInit.dataLang === 'zh' &&
+        zhInit.stored === null &&
+        zhInit.toggleVisible &&
+        zhInit.toggleText === 'EN' &&
+        zhInit.toggleAria === 'Switch to English' &&
+        zhInit.toggleLeftOfTheme &&
+        zhInit.themeAria === '切换到暗黑模式' &&
+        zhInit.rail === '杠杆,财富,健康,关系' &&
+        zhInit.homeLead.includes('在 AI、工程与生活之间'),
+      JSON.stringify(zhInit),
+    );
+
+    // 切为英文
+    await page.click('[data-lang-toggle]');
+    await page.waitForTimeout(240);
+    const enState = await page.evaluate(() => {
+      const q = (sel) => (document.querySelector(sel)?.textContent ?? '').replace(/\s+/g, ' ').trim();
+      const toggle = document.querySelector('[data-lang-toggle]');
+      const theme = document.querySelector('[data-theme-toggle]');
+      const railDims = [...document.querySelectorAll('.app-rail .rail-dim')].map((li) => ({
+        label: li.querySelector('.rail-dim-link .rail-label')?.textContent?.trim() ?? '',
+        subs: [...li.querySelectorAll('.rail-sub-label')].map((e) => e.textContent.trim()).join(', '),
+      }));
+      return {
+        lang: document.documentElement.lang,
+        dataLang: document.documentElement.dataset.lang,
+        stored: localStorage.getItem('oil-lang'),
+        toggleText: (toggle?.textContent ?? '').trim(),
+        toggleAria: toggle?.getAttribute('aria-label') ?? '',
+        themeAria: theme?.getAttribute('aria-label') ?? '',
+        searchTrigger: q('.search-trigger-text'),
+        railHome: q('.app-rail .rail-home .rail-label'),
+        railDims,
+        railPersonal: [...document.querySelectorAll('.app-rail .rail-personal .rail-label')].map((e) => e.textContent.trim()).join(','),
+        railToggle: q('.app-rail .rail-toggle-label'),
+        heroLead: q('.hero-lead'),
+        heroButtons: [...document.querySelectorAll('.hero-actions .btn')].map((e) => e.textContent.trim()).join('|'),
+        navalNames: [...document.querySelectorAll('.naval-name')].map((e) => e.textContent.trim()).join(','),
+        navalBlurbs: [...document.querySelectorAll('.naval-blurb')].map((e) => e.textContent.trim()).join(' | '),
+        sourceChips: [...document.querySelectorAll('.source-chip')].map((e) => (e.childNodes[0]?.textContent ?? '').trim()).join(','),
+        latest: q('#timeline-title'),
+        byMonth: q('.timeline-head-tools > span:last-child'),
+        skip: q('a[href="#main"]'),
+      };
+    });
+    expect(
+      '点击语言按钮 → <html lang="en" data-lang="en">、localStorage=oil-lang:en、按钮变为 中文（aria=切换为中文）',
+      enState.lang === 'en' &&
+        enState.dataLang === 'en' &&
+        enState.stored === 'en' &&
+        enState.toggleText === '中文' &&
+        enState.toggleAria === '切换为中文' &&
+        enState.themeAria === 'Switch to dark mode',
+      JSON.stringify({ lang: enState.lang, dataLang: enState.dataLang, stored: enState.stored, toggleText: enState.toggleText, toggleAria: enState.toggleAria, themeAria: enState.themeAria }),
+    );
+    expect(
+      '顶栏搜索触发条与左侧 AppRail 全部导航变英文（Home / Naval 四维 / 9 子类 / AI Templates / Tools & Picks / About & Life / Collapse）',
+      enState.searchTrigger === 'Search guides, hot topics, AI templates, or tools...' &&
+        enState.railHome === 'Home' &&
+        enState.railDims.map((d) => d?.label ?? '').join(',') === 'Leverage,Wealth,Health,Relationships' &&
+        enState.railDims.map((d) => d?.subs ?? '').join(' | ') ===
+          'Code & AI, Media & Creation, Knowledge Systems | Projects & Products, Business & Cognition | Sports & Table Tennis, Energy & Habits | Family & Parenting, People & Collaboration, Life Snapshots' &&
+        enState.railPersonal === 'AI Templates,Tools & Picks,About & Life' &&
+        enState.railToggle === 'Collapse',
+      JSON.stringify(enState.railDims) + ' | ' + enState.railPersonal + ' | ' + enState.railToggle,
+    );
+    expect(
+      '首页 Hero 副标 / 双按钮 / 四列纳瓦尔定位栏 / 形态筛选胶囊 / Latest Updates / By Month 变英文',
+      enState.heroLead.startsWith('Between AI, engineering, and life') &&
+        enState.heroButtons === 'Browse AI Templates|Explore Tools & Picks' &&
+        enState.navalNames === 'Leverage,Wealth,Health,Relationships' &&
+        enState.navalBlurbs ===
+          'Code, AI, and compounding personal knowledge | Projects, products, and business sense | Exercise habits and energy rhythms | Parenting and human collaboration' &&
+        enState.sourceChips === 'All,Original,Curated,AI Templates' &&
+        enState.latest === 'Latest Updates' &&
+        enState.byMonth === 'By Month' &&
+        enState.skip === 'Skip to content',
+      JSON.stringify({ heroButtons: enState.heroButtons, naval: enState.navalNames, chips: enState.sourceChips, latest: enState.latest, byMonth: enState.byMonth, skip: enState.skip }),
+    );
+    await page.screenshot({ path: path.join(SHOTS, 'v5-desktop-home-en.png'), fullPage: false });
+
+    // 英文态下搜索弹窗占位符 / 状态提示 / 快捷入口 / 底栏提示
+    await page.keyboard.press('Meta+K');
+    await page.waitForSelector('#search-modal:not(.hidden)', { timeout: 3000 });
+    await page.waitForTimeout(200);
+    const enSearch = await page.evaluate(() => ({
+      placeholder: document.getElementById('search-input')?.getAttribute('placeholder') ?? '',
+      status: (document.getElementById('search-status')?.textContent ?? '').trim(),
+      quickHeading: (document.querySelector('#search-idle p')?.textContent ?? '').trim(),
+      quickFirst: (document.querySelector('#search-idle a')?.textContent ?? '').replace(/\s+/g, ' ').trim(),
+      closeAria: document.querySelector('#search-modal [data-search-close].icon-btn')?.getAttribute('aria-label') ?? '',
+      footLeft: (document.querySelector('#search-modal .border-t span')?.textContent ?? '').trim(),
+    }));
+    expect(
+      '英文态搜索弹窗：占位符 / 状态提示 / 快捷入口 / 关闭按钮 aria / 底栏提示全部为英文',
+      enSearch.placeholder === 'Search articles, templates, life notes…' &&
+        enSearch.status === 'Type to search / ↑↓ to select / ↵ to open / Esc to close' &&
+        enSearch.quickHeading === 'Quick Links' &&
+        enSearch.quickFirst === 'Articles / Field notes & essays' &&
+        enSearch.closeAria === 'Close search' &&
+        enSearch.footLeft === 'Pagefind static full-text index / published content only',
+      JSON.stringify(enSearch),
+    );
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(150);
+
+    // 刷新后保持英文（首屏前同步 html 属性）
+    await page.reload({ waitUntil: 'networkidle' });
+    await page.waitForTimeout(240);
+    const enReload = await page.evaluate(() => ({
+      lang: document.documentElement.lang,
+      dataLang: document.documentElement.dataset.lang,
+      toggleText: (document.querySelector('[data-lang-toggle]')?.textContent ?? '').trim(),
+      railHome: (document.querySelector('.app-rail .rail-home .rail-label')?.textContent ?? '').trim(),
+      heroLead: (document.querySelector('.hero-lead')?.textContent ?? '').trim(),
+      footerCols: [...document.querySelectorAll('footer h2')].map((e) => e.textContent.trim()).join(','),
+      footerRights: [...document.querySelectorAll('footer span')].map((e) => e.textContent.trim()).includes('All rights reserved'),
+    }));
+    expect(
+      '刷新后保持英文：html[lang=en][data-lang=en]、按钮仍为 中文、左栏与首页文案保持英文、Footer 栏目/版权变英文',
+      enReload.lang === 'en' &&
+        enReload.dataLang === 'en' &&
+        enReload.toggleText === '中文' &&
+        enReload.railHome === 'Home' &&
+        enReload.heroLead.startsWith('Between AI, engineering, and life') &&
+        enReload.footerCols === 'Sections,Subscribe & Contact' &&
+        enReload.footerRights,
+      JSON.stringify(enReload),
+    );
+
+    // 模板画廊（含详情标签 / 复制按钮）
+    await page.goto(`${base}/templates`, { waitUntil: 'networkidle' });
+    await page.waitForTimeout(260);
+    const enTpl = await page.evaluate(() => ({
+      title: (document.querySelector('main h1')?.textContent ?? '').trim(),
+      chips: [...document.querySelectorAll('[data-tpl-kind]')].map((b) => (b.querySelector('span[data-i18n]')?.textContent ?? '').trim()).join(','),
+      placeholder: document.getElementById('tpl-search')?.getAttribute('placeholder') ?? '',
+    }));
+    expect(
+      '英文态 AI 模板画廊：标题 AI Templates / 筛选 All,Text,Image / 搜索框占位符英文',
+      enTpl.title === 'AI Templates' && enTpl.chips.startsWith('All,Text,Image') && enTpl.placeholder === 'Search templates or keywords',
+      JSON.stringify(enTpl),
+    );
+    await page.click('.tpl-card[data-template-id="mono-cover"]');
+    await page.waitForTimeout(360);
+    const enTplDetail = await page.evaluate(() => ({
+      detailLabel: (document.querySelector('#tpl-detail-pane .tpl-pane-head span')?.textContent ?? '').trim(),
+      back: (document.querySelector('#tpl-detail-pane [data-tpl-close]')?.textContent ?? '').trim(),
+      copyPrompt: (document.querySelector('#tpl-detail-content [data-copy-prompt]')?.textContent ?? '').trim(),
+      label: (document.querySelector('#tpl-detail-content .tpl-label')?.textContent ?? '').trim(),
+      freeBadge: (document.querySelector('#tpl-detail-content .badge-free')?.textContent ?? '').trim(),
+    }));
+    expect(
+      '英文态模板详情：模板详情 / ← Back to list / Copy Prompt / Use Case / Free 标签均为英文',
+      enTplDetail.detailLabel === 'Template Details' &&
+        enTplDetail.back === '← Back to list' &&
+        enTplDetail.copyPrompt === 'Copy Prompt' &&
+        enTplDetail.label === 'Use Case' &&
+        enTplDetail.freeBadge === 'Free',
+      JSON.stringify(enTplDetail),
+    );
+
+    // 工具与好物
+    await page.goto(`${base}/picks`, { waitUntil: 'networkidle' });
+    await page.waitForTimeout(240);
+    const enPicks = await page.evaluate(() => ({
+      title: (document.querySelector('main h1')?.textContent ?? '').trim(),
+      lead: (document.querySelector('.page-lead')?.textContent ?? '').trim(),
+      cats: [...document.querySelectorAll('[data-pick-cat]')].map((b) => (b.querySelector('span[data-i18n]')?.textContent ?? '').trim()).join(','),
+      count: (document.getElementById('picks-count')?.textContent ?? '').trim(),
+    }));
+    expect(
+      '英文态工具与好物：Practical Toolkit / 英文副标 / 分类 All,Web & Dev,AI & Productivity / 计数英文',
+      enPicks.title === 'Practical Toolkit' &&
+        enPicks.lead.startsWith('Only things I actually use') &&
+        enPicks.cats === 'All,Web & Dev,AI & Productivity' &&
+        enPicks.count === 'All 6 / 6 tools · official links',
+      JSON.stringify(enPicks),
+    );
+
+    // 关于与生活
+    await page.goto(`${base}/about`, { waitUntil: 'networkidle' });
+    await page.waitForTimeout(240);
+    const enAbout = await page.evaluate(() => ({
+      title: (document.querySelector('main h1')?.textContent ?? '').replace(/\s+/g, ' ').trim(),
+      eyebrow: (document.querySelector('.page-head .eyebrow')?.textContent ?? '').trim(),
+      projects: (document.getElementById('projects-title')?.textContent ?? '').trim(),
+      life: (document.getElementById('life-title')?.textContent ?? '').trim(),
+      lifeEyebrow: (document.querySelector('#life .eyebrow')?.textContent ?? '').trim(),
+    }));
+    expect(
+      '英文态关于与生活：框架标题（About & Life / Between AI, Engineering & Life / Three Things I Keep Building / A Roll of Daily Film）变英文',
+      enAbout.title === 'Loong / Between AI, Engineering & Life' &&
+        enAbout.eyebrow === 'About & Life' &&
+        enAbout.projects === 'Three Things I Keep Building' &&
+        enAbout.life === 'A Roll of Daily Film' &&
+        enAbout.lifeEyebrow === 'Life / Daily Film',
+      JSON.stringify(enAbout),
+    );
+
+    // 文章阅读器：英文态顶部轻提示（正文保持中文）
+    await page.goto(`${base}/articles/personal-ai-workflow`, { waitUntil: 'networkidle' });
+    await page.waitForTimeout(240);
+    const enArticle = await page.evaluate(() => {
+      const notice = document.querySelector('.reader-lang-notice');
+      const cs = notice ? getComputedStyle(notice) : null;
+      return {
+        exists: !!notice,
+        text: (notice?.textContent ?? '').trim(),
+        visible: !!notice && cs.display !== 'none' && (notice.getBoundingClientRect().height ?? 0) > 0,
+        bodyText: (document.querySelector('.prose-oil')?.textContent ?? '').slice(0, 120),
+        copyMd: (document.querySelector('[data-copy-md]')?.textContent ?? '').trim(),
+        toolbarAria: document.querySelector('.reader-toolbar')?.getAttribute('aria-label') ?? '',
+      };
+    });
+    expect(
+      '英文态文章阅读器顶部显示克制轻提示 Original article in Chinese，正文保持中文原语言，工具栏文案英文',
+      enArticle.exists &&
+        enArticle.text === 'Original article in Chinese' &&
+        enArticle.visible &&
+        /[\u4e00-\u9fff]/.test(enArticle.bodyText) &&
+        enArticle.copyMd === 'Copy Markdown' &&
+        enArticle.toolbarAria === 'Reading settings',
+      JSON.stringify(enArticle),
+    );
+
+    // 切回中文：按钮再点一次 → 恢复中文 + localStorage 更新；英文轻提示在中文态隐藏
+    await page.click('[data-lang-toggle]');
+    await page.waitForTimeout(220);
+    const zhArticleNotice = await page.evaluate(() => {
+      const n = document.querySelector('.reader-lang-notice');
+      return {
+        dataLang: document.documentElement.dataset.lang,
+        display: n ? getComputedStyle(n).display : 'missing',
+        copyMd: (document.querySelector('[data-copy-md]')?.textContent ?? '').trim(),
+      };
+    });
+    expect(
+      '中文态下文章阅读器英文轻提示隐藏（display:none）且工具栏恢复中文',
+      zhArticleNotice.dataLang === 'zh' && zhArticleNotice.display === 'none' && zhArticleNotice.copyMd === '复制 Markdown',
+      JSON.stringify(zhArticleNotice),
+    );
+    await page.goto(`${base}/`, { waitUntil: 'networkidle' });
+    await page.waitForTimeout(240);
+    const backZh = await page.evaluate(() => ({
+      lang: document.documentElement.lang,
+      dataLang: document.documentElement.dataset.lang,
+      stored: localStorage.getItem('oil-lang'),
+      toggleText: (document.querySelector('[data-lang-toggle]')?.textContent ?? '').trim(),
+      toggleAria: document.querySelector('[data-lang-toggle]')?.getAttribute('aria-label') ?? '',
+      railHome: (document.querySelector('.app-rail .rail-home .rail-label')?.textContent ?? '').trim(),
+      railDims: [...document.querySelectorAll('.app-rail .rail-dim-link .rail-label')].map((e) => e.textContent.trim()).join(','),
+      heroLead: (document.querySelector('.hero-lead')?.textContent ?? '').trim(),
+      sourceChips: [...document.querySelectorAll('.source-chip')].map((e) => (e.childNodes[0]?.textContent ?? '').trim()).join(','),
+    }));
+    expect(
+      '再点一次切回中文：html[lang=zh-CN][data-lang=zh]、按钮恢复 EN（aria=Switch to English）、左栏与首页文案恢复中文',
+      backZh.lang === 'zh-CN' &&
+        backZh.dataLang === 'zh' &&
+        backZh.stored === 'zh' &&
+        backZh.toggleText === 'EN' &&
+        backZh.toggleAria === 'Switch to English' &&
+        backZh.railHome === '首页' &&
+        backZh.railDims === '杠杆,财富,健康,关系' &&
+        backZh.heroLead.includes('在 AI、工程与生活之间') &&
+        backZh.sourceChips === '全部,原创实战,热点转化,AI 模板',
+      JSON.stringify(backZh),
+    );
+    expect('桌面 v5 双语流程 0 console/page error', errors.length === 0, errors.join(' | ').slice(0, 300));
+    await ctx.close();
+
+    // 移动端：语言按钮与暗黑按钮相邻且均可见，点击可切换
+    const mctx = await browser.newContext({ viewport: MOBILE, deviceScaleFactor: 1, hasTouch: true, isMobile: true });
+    const mpage = await mctx.newPage();
+    await mpage.goto(`${base}/`, { waitUntil: 'networkidle' });
+    await mpage.waitForTimeout(240);
+    const mMobile = await mpage.evaluate(() => {
+      const toggle = document.querySelector('[data-lang-toggle]');
+      const theme = document.querySelector('[data-theme-toggle]');
+      const tr = toggle?.getBoundingClientRect();
+      const th = theme?.getBoundingClientRect();
+      return {
+        visible: !!toggle?.offsetParent,
+        text: (toggle?.textContent ?? '').trim(),
+        leftOfTheme: !!tr && !!th && tr.right <= th.left + 8 && Math.abs(tr.top + tr.height / 2 - (th.top + th.height / 2)) <= 2,
+        inViewport: !!tr && tr.right <= window.innerWidth && tr.left >= 0,
+      };
+    });
+    expect('移动端顶栏：语言按钮可见、位于暗黑按钮左侧且在视口内', mMobile.visible && mMobile.text === 'EN' && mMobile.leftOfTheme && mMobile.inViewport, JSON.stringify(mMobile));
+    await mpage.click('[data-lang-toggle]');
+    await mpage.waitForTimeout(200);
+    const mMobileEn = await mpage.evaluate(() => ({
+      dataLang: document.documentElement.dataset.lang,
+      toggleText: (document.querySelector('[data-lang-toggle]')?.textContent ?? '').trim(),
+      menuLabel: document.querySelector('.drawer-label')?.textContent ?? '',
+      drawerDims: [...document.querySelectorAll('.drawer-dim-link .font-display')].map((e) => e.textContent.trim()).join(','),
+      drawerSubs: [...document.querySelectorAll('.drawer-sub span[data-i18n]')].map((e) => e.textContent.trim()).join(','),
+    }));
+    expect(
+      '移动端切英文后抽屉文案同步英文（Naval 四维 / 四维名称 / 9 子类）',
+      mMobileEn.dataLang === 'en' &&
+        mMobileEn.toggleText === '中文' &&
+        mMobileEn.menuLabel === "NAVAL'S FOUR DIMENSIONS" &&
+        mMobileEn.drawerDims === 'Leverage,Wealth,Health,Relationships' &&
+        mMobileEn.drawerSubs.includes('Code & AI') &&
+        mMobileEn.drawerSubs.includes('Life Snapshots'),
+      JSON.stringify(mMobileEn),
+    );
+    await mctx.close();
   }
 
   await browser.close();

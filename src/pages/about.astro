@@ -99,12 +99,12 @@ const jsonLd = [
 >
   <!-- 上半部：精炼个人简介 -->
   <header class="page-head pb-6">
-    <p class="eyebrow">About &amp; Life / 关于与生活</p>
-    <h1 class="page-title">Loong <span class="font-normal text-ink3">/</span> 在 AI、工程与生活之间</h1>
+    <p class="eyebrow" data-i18n="about.eyebrow">About &amp; Life / 关于与生活</p>
+    <h1 class="page-title">Loong <span class="font-normal text-ink3">/</span> <span data-i18n="about.titleTail">在 AI、工程与生活之间</span></h1>
   </header>
 
-  <section class="about-profile" aria-label="作者简介">
-    <a href="#life" class="about-avatar" aria-label="跳到日常胶片" data-about-avatar>
+  <section class="about-profile" aria-label="作者简介" data-i18n-aria="about.profileAria">
+    <a href="#life" class="about-avatar" aria-label="跳到日常胶片" data-i18n-aria="about.avatarAria" data-about-avatar>
       <img src="/images/avatar.png" alt="Loong 的头像" width="72" height="72" fetchpriority="high" />
     </a>
     <div class="min-w-0">
@@ -126,9 +126,9 @@ const jsonLd = [
   </section>
 
   <!-- 联系方式 + 实践项目（精炼索引） -->
-  <section id="contact" class="about-contact scroll-mt-24" aria-label="联系方式与在做的项目">
+  <section id="contact" class="about-contact scroll-mt-24" aria-label="联系方式与在做的项目" data-i18n-aria="about.contactAria">
     <div class="min-w-0">
-      <p class="eyebrow">Contact / 找到我</p>
+      <p class="eyebrow" data-i18n="about.contactEyebrow">Contact / 找到我</p>
       <p class="mt-2 text-[0.9rem] leading-relaxed text-ink2">
         {SITE.wechat}。长文会同步发在公众号；Pro 指南与模板的单篇解锁、永久 Pro 买断咨询，请在公众号后台回复「<strong class="font-semibold text-ink">解锁</strong>」，或通过公众号留言联系我。
       </p>
@@ -146,7 +146,7 @@ const jsonLd = [
 
   <section id="projects" class="scroll-mt-24 pt-8" aria-labelledby="projects-title">
     <div class="flex items-baseline justify-between gap-3 border-b border-line pb-3">
-      <h2 id="projects-title" class="font-display text-[1.2rem] font-bold tracking-tight">长期在做的三件事</h2>
+      <h2 id="projects-title" class="font-display text-[1.2rem] font-bold tracking-tight" data-i18n="about.projectsTitle">长期在做的三件事</h2>
       <span class="font-mono text-[0.68rem] tracking-[0.08em] text-ink3">PROJECTS</span>
     </div>
     <div class="mt-4 grid gap-4 sm:grid-cols-3">
@@ -171,13 +171,13 @@ const jsonLd = [
   <section id="life" class="scroll-mt-24 pt-12" aria-labelledby="life-title">
     <div class="flex flex-wrap items-end justify-between gap-3 border-b border-line pb-4">
       <div>
-        <p class="eyebrow">Life / 日常胶片</p>
-        <h2 id="life-title" class="mt-1.5 font-display text-[1.6rem] font-bold tracking-tight sm:text-[1.8rem]">一卷日常胶片</h2>
-        <p class="mt-2 max-w-[52ch] text-[0.92rem] leading-relaxed text-ink2">
+        <p class="eyebrow" data-i18n="about.lifeEyebrow">Life / 日常胶片</p>
+        <h2 id="life-title" class="mt-1.5 font-display text-[1.6rem] font-bold tracking-tight sm:text-[1.8rem]" data-i18n="about.lifeTitle">一卷日常胶片</h2>
+        <p class="mt-2 max-w-[52ch] text-[0.92rem] leading-relaxed text-ink2" data-i18n="about.lifeDesc">
           几张随拍、一段短片、一些当时没来得及说完的话。按时间倒序，点照片可以放大看。
         </p>
       </div>
-      <a href="/life" class="more-link text-[0.82rem] text-ink3 hover:text-ink">独立入口 /life →</a>
+      <a href="/life" class="more-link text-[0.82rem] text-ink3 hover:text-ink" data-i18n="about.lifeMore">独立入口 /life →</a>
     </div>
     <div class="mt-6">
       <LifeFilm />

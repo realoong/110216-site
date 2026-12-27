@@ -112,20 +112,20 @@ const jsonLd = {
   jsonLd={jsonLd}
 >
   <header class="page-head pb-6">
-    <p class="eyebrow">Picks / 工具与好物</p>
-    <h1 class="page-title">实践工具箱</h1>
-    <p class="page-lead">
+    <p class="eyebrow" data-i18n="picks.eyebrow">Picks / 工具与好物</p>
+    <h1 class="page-title" data-i18n="picks.title">实践工具箱</h1>
+    <p class="page-lead" data-i18n="picks.lead">
       只放真正在用的东西，每件配一句大实话式的推荐理由和官网外链。工具会换，判断标准不变：能离线、能导出、出了问题知道去哪儿找。
     </p>
   </header>
 
-  <section aria-label="工具与好物" data-picks>
+  <section aria-label="工具与好物" data-i18n-aria="picks.sectionAria" data-picks>
     <div class="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-4">
-      <div class="flex flex-wrap items-center gap-2" role="group" aria-label="按分类筛选工具" data-pagefind-ignore>
+      <div class="flex flex-wrap items-center gap-2" role="group" aria-label="按分类筛选工具" data-i18n-aria="picks.filterAria" data-pagefind-ignore>
         {
           categories.map((c) => (
-            <button type="button" class="chip" data-pick-cat={c.key} aria-pressed={c.key === 'all' ? 'true' : 'false'}>
-              {c.label} <span class="chip-count">{counts[c.key]}</span>
+            <button type="button" class="chip" data-pick-cat={c.key} aria-pressed={c.key === 'all' ? 'true' : 'false'}
+            ><span data-i18n={`picks.cat.${c.key}`}>{c.label}</span> <span class="chip-count">{counts[c.key]}</span>
             </button>
           ))
         }
@@ -164,14 +164,13 @@ const jsonLd = {
     </div>
 
     <div id="picks-empty" class="hidden rounded-[16px] border border-dashed border-line-strong px-6 py-12 text-center">
-      <p class="font-display text-[1.1rem] font-bold">这个分类下暂时没有收录</p>
-      <button type="button" class="btn btn-sm mt-4" id="picks-reset">看全部工具</button>
+      <p class="font-display text-[1.1rem] font-bold" data-i18n="picks.emptyTitle">这个分类下暂时没有收录</p>
+      <button type="button" class="btn btn-sm mt-4" id="picks-reset" data-i18n="picks.emptyReset">看全部工具</button>
     </div>
 
     <p class="mt-8 max-w-[64ch] text-[0.86rem] leading-relaxed text-ink2">
-      清单会随实际工作流更新；没有付费推广，也不放邀请码。想补充某个具体场景下的用法，欢迎从
-      <a href="/about/#contact" class="link">关于与生活</a>
-      找到我。
+      <span data-i18n="picks.outroPrefix">清单会随实际工作流更新；没有付费推广，也不放邀请码。想补充某个具体场景下的用法，欢迎从</span>
+      <a href="/about/#contact" class="link" data-i18n="picks.outroLink">关于与生活</a><span data-i18n="picks.outroSuffix">找到我。</span>
     </p>
   </section>
 </BaseLayout>
@@ -315,11 +314,13 @@ const jsonLd = {
 </style>
 
 <script>
+  import { t } from '../lib/i18n';
   const cards = [...document.querySelectorAll<HTMLAnchorElement>('.pick-card')];
   const chips = [...document.querySelectorAll<HTMLButtonElement>('[data-pick-cat]')];
   const countEl = document.getElementById('picks-count');
   const emptyEl = document.getElementById('picks-empty');
   const resetBtn = document.getElementById('picks-reset');
+  const hasCat = (key: string) => ['all', 'build', 'ai'].includes(key);
 
   let active = 'all';
   function apply(cat: string) {
@@ -332,8 +333,8 @@ const jsonLd = {
     });
     chips.forEach((chip) => chip.setAttribute('aria-pressed', String(chip.dataset.pickCat === cat)));
     if (countEl) {
-      const label = cat === 'all' ? '全部' : (chips.find((c) => c.dataset.pickCat === cat)?.textContent ?? '').trim().split(/\s+/)[0];
-      countEl.textContent = `${label} ${visible} / ${cards.length} 件 · 外部官网直链`;
+      const label = t(`picks.cat.${hasCat(cat) ? cat : 'all'}`);
+      countEl.textContent = t('picks.countCat', { label, shown: visible, total: cards.length });
     }
     emptyEl?.classList.toggle('hidden', visible !== 0);
   }
@@ -341,4 +342,5 @@ const jsonLd = {
   chips.forEach((chip) => chip.addEventListener('click', () => apply(chip.dataset.pickCat ?? 'all')));
   resetBtn?.addEventListener('click', () => apply('all'));
   apply(active);
+  document.addEventListener('oil:lang', () => apply(active));
 </script>

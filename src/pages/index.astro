@@ -50,20 +50,20 @@ const jsonLd = [
   <TopicLayout>
     <!-- 开篇：宽广聚焦的单行大标题 + 克制双按钮 + 纳瓦尔四维定位栏 -->
     <section class="hero-masthead pt-7 sm:pt-10 lg:pt-12" aria-labelledby="intro-title" data-hero>
-      <p class="hero-kicker">Loong <span aria-hidden="true">/</span> 个人空间</p>
+      <p class="hero-kicker">Loong <span aria-hidden="true">/</span> <span data-i18n="home.kickerRole">个人空间</span></p>
       <h1 id="intro-title" class="hero-title">
         AI × Engineering <span class="hero-title-tail">× Life</span>
       </h1>
-      <p class="hero-lead mt-4">
+      <p class="hero-lead mt-4" data-i18n="home.lead">
         在 AI、工程与生活之间，把做过的事和正在想的问题，写成一份可以直接拿走复用的实战笔记。
       </p>
       <div class="hero-actions mt-6 flex flex-wrap items-center gap-3">
-        <a href="/templates" class="btn btn-primary btn-sm">逛 AI 模板</a>
-        <a href="/picks" class="btn btn-sm">看工具好物</a>
+        <a href="/templates" class="btn btn-primary btn-sm" data-i18n="home.ctaTemplates">逛 AI 模板</a>
+        <a href="/picks" class="btn btn-sm" data-i18n="home.ctaPicks">看工具好物</a>
       </div>
 
       <!-- 纳瓦尔四维定位栏：4 列细竖线，点击即时筛选下方时间线 -->
-      <nav class="naval-strip" aria-label="纳瓦尔四维定位">
+      <nav class="naval-strip" aria-label="纳瓦尔四维定位" data-i18n-aria="home.navalAria">
         {
           dimensions.map((dim) => (
             <a
@@ -72,13 +72,15 @@ const jsonLd = [
               data-rail-filter={dim.key}
               data-dim-cell={dim.key}
               aria-label={`${dim.label}：${dim.blurb}，共 ${dim.count} 条`}
+              data-i18n-aria={`dim.${dim.key}.aria`}
+              data-count={dim.count}
             >
               <span class="naval-top">
-                <span class="naval-name">{dim.label}</span>
+                <span class="naval-name" data-i18n={`dim.${dim.key}`}>{dim.label}</span>
                 <span class="naval-en" aria-hidden="true">{dim.en}</span>
                 <span class="naval-count">{String(dim.count).padStart(2, '0')}</span>
               </span>
-              <span class="naval-blurb">{dim.blurb}</span>
+              <span class="naval-blurb" data-i18n={`dim.${dim.key}.blurb`}>{dim.blurb}</span>
             </a>
           ))
         }
@@ -88,18 +90,18 @@ const jsonLd = [
     <!-- 内容形态筛选 + 按月翻卷时间线 -->
     <section class="mt-12 sm:mt-14" aria-labelledby="timeline-title" id="timeline">
       <div class="timeline-head">
-        <h2 id="timeline-title" class="section-heading">最近更新</h2>
+        <h2 id="timeline-title" class="section-heading" data-i18n="home.latest">最近更新</h2>
         <div class="timeline-head-tools">
           <span class="timeline-filter" data-timeline-filter hidden aria-live="polite">
-            <span>只看「<span data-filter-name></span>」</span>
-            <span class="timeline-filter-count"><span data-filter-count></span> 条</span>
-            <button type="button" class="timeline-filter-reset" data-filter-reset>显示全部</button>
+            <span><span data-i18n="home.filterPrefix">只看「</span><span data-filter-name></span><span data-i18n="home.filterSuffix">」</span></span>
+            <span class="timeline-filter-count"><span data-filter-count></span> <span data-i18n="unit.itemsShort">条</span></span>
+            <button type="button" class="timeline-filter-reset" data-filter-reset data-i18n="home.showAll">显示全部</button>
           </span>
-          <span class="font-mono text-[0.68rem] tracking-[0.12em] text-ink3">按月翻卷</span>
+          <span class="font-mono text-[0.68rem] tracking-[0.12em] text-ink3" data-i18n="home.byMonth">按月翻卷</span>
         </div>
       </div>
 
-      <div class="source-bar" role="group" aria-label="按内容形态筛选" data-source-bar data-pagefind-ignore>
+      <div class="source-bar" role="group" aria-label="按内容形态筛选" data-i18n-aria="home.sourceBarAria" data-source-bar data-pagefind-ignore>
         {
           SOURCE_FILTERS.map((s) => (
             <button
@@ -107,8 +109,7 @@ const jsonLd = [
               class="source-chip"
               data-source-filter={s.key}
               aria-pressed={s.key === 'all' ? 'true' : 'false'}
-            >
-              {s.label}
+            ><span data-i18n={`source.${s.key}`}>{s.label}</span>
               <span class="source-count">{sourceCounts[s.key] ?? 0}</span>
             </button>
           ))
@@ -120,7 +121,7 @@ const jsonLd = [
           <div class="mt-9 sm:mt-10" data-month={month.key}>
             <div class="flex items-baseline gap-3">
               <h3 class="month-heading">{month.label}</h3>
-              <span class="ml-auto font-mono text-[0.7rem] tabular-nums tracking-[0.02em] text-ink3" data-month-count>
+              <span class="ml-auto font-mono text-[0.7rem] tabular-nums tracking-[0.02em] text-ink3" data-month-count data-i18n-count="unit.itemsCount" data-count={month.items.length}>
                 {String(month.items.length).padStart(2, '0')} 条
               </span>
             </div>
@@ -143,7 +144,7 @@ const jsonLd = [
                       <div class="timeline-meta">
                         <span class="timeline-kind">{item.badge}</span>
                         {item.tier === 'pro' && <span class="badge badge-pro">✦ Pro</span>}
-                        {item.readingMinutes && <span class="timeline-read">约 {item.readingMinutes} 分钟</span>}
+                        {item.readingMinutes && <span class="timeline-read" data-i18n-count="unit.readMinutes" data-count={item.readingMinutes}>约 {item.readingMinutes} 分钟</span>}
                       </div>
                       <h4 class="timeline-title">
                         <a href={item.href}>{item.title}</a>
@@ -164,14 +165,14 @@ const jsonLd = [
       }
 
       <div class="timeline-empty hidden" data-timeline-empty>
-        <p class="timeline-empty-title" data-empty-title>这个筛选下暂时还没有内容</p>
-        <p class="timeline-empty-desc" data-empty-desc>换一个维度或内容形态看看，或者点「显示全部」复位时间线。</p>
-        <button type="button" class="btn btn-sm mt-4" data-filter-reset>显示全部</button>
+        <p class="timeline-empty-title" data-empty-title data-i18n="home.emptyTitle">这个筛选下暂时还没有内容</p>
+        <p class="timeline-empty-desc" data-empty-desc data-i18n="home.emptyDesc">换一个维度或内容形态看看，或者点「显示全部」复位时间线。</p>
+        <button type="button" class="btn btn-sm mt-4" data-filter-reset data-i18n="home.showAll">显示全部</button>
       </div>
 
       <div class="mt-10">
         <a href="/articles" class="more-link">
-          查看全部文章 <span aria-hidden="true">→</span>
+          <span data-i18n="home.moreArticles">查看全部文章</span> <span aria-hidden="true">→</span>
         </a>
       </div>
     </section>
@@ -510,12 +511,17 @@ const jsonLd = [
 </style>
 
 <script>
+  import { t } from '../lib/i18n';
   /* ---------- 首页：纳瓦尔四维 × 内容形态 双条件联动筛选（无刷新） ---------- */
   const items = [...document.querySelectorAll<HTMLElement>('.timeline-item')];
   const dimLinks = [...document.querySelectorAll<HTMLAnchorElement>('[data-rail-filter]')];
   const sourceChips = [...document.querySelectorAll<HTMLButtonElement>('[data-source-filter]')];
-  const dimNames: Record<string, string> = { leverage: '杠杆', wealth: '财富', health: '健康', relation: '关系' };
-  const sourceNames: Record<string, string> = { all: '全部', original: '原创实战', curated: '热点转化', template: 'AI 模板' };
+  const dimKeys = ['leverage', 'wealth', 'health', 'relation'];
+  const sourceKeys = ['all', 'original', 'curated', 'template'];
+  const hasDim = (key: string) => dimKeys.includes(key);
+  const hasSource = (key: string) => sourceKeys.includes(key);
+  const dimName = (key: string) => t(`dim.${key}`);
+  const sourceName = (key: string) => t(`source.${key}`);
   const isHomeFilter = items.length > 0;
 
   if (isHomeFilter) {
@@ -533,8 +539,8 @@ const jsonLd = [
     const apply = (next: Partial<typeof state>, push = true) => {
       if (next.dim !== undefined) state.dim = next.dim;
       if (next.source !== undefined) state.source = next.source;
-      if (state.dim !== 'all' && !Object.hasOwn(dimNames, state.dim)) state.dim = 'all';
-      if (state.source !== 'all' && !Object.hasOwn(sourceNames, state.source)) state.source = 'all';
+      if (state.dim !== 'all' && !hasDim(state.dim)) state.dim = 'all';
+      if (state.source !== 'all' && !hasSource(state.source)) state.source = 'all';
 
       const filtered = state.dim !== 'all' || state.source !== 'all';
       let visible = 0;
@@ -550,7 +556,10 @@ const jsonLd = [
         const n = month.querySelectorAll('.timeline-item:not(.is-filter-hidden)').length;
         month.classList.toggle('is-filter-hidden', n === 0);
         const counter = month.querySelector<HTMLElement>('[data-month-count]');
-        if (counter) counter.textContent = `${String(n).padStart(2, '0')} 条`;
+        if (counter) {
+          const pad = String(n).padStart(2, '0');
+          counter.textContent = `${pad} ${t('unit.itemsShort')}`;
+        }
       });
       dimLinks.forEach((link) => {
         const on = (link.dataset.railFilter ?? 'all') === state.dim;
@@ -567,17 +576,17 @@ const jsonLd = [
       if (bar) {
         bar.hidden = !filtered;
         const parts: string[] = [];
-        if (state.dim !== 'all') parts.push(dimNames[state.dim] ?? state.dim);
-        if (state.source !== 'all') parts.push(sourceNames[state.source] ?? state.source);
+        if (state.dim !== 'all') parts.push(hasDim(state.dim) ? dimName(state.dim) : state.dim);
+        if (state.source !== 'all') parts.push(hasSource(state.source) ? sourceName(state.source) : state.source);
         if (barName) barName.textContent = parts.join(' · ');
         if (barCount) barCount.textContent = `${visible} / ${items.length}`;
       }
       emptyEl?.classList.toggle('hidden', visible !== 0);
       if (visible === 0) {
-        if (emptyTitle) emptyTitle.textContent = '这个筛选组合下暂时还没有内容';
+        if (emptyTitle) emptyTitle.textContent = t('home.emptyTitleCombo');
         if (emptyDesc) {
-          const bits = [state.dim !== 'all' ? `「${dimNames[state.dim]}」` : '', state.source !== 'all' ? `「${sourceNames[state.source]}」` : ''].filter(Boolean);
-          emptyDesc.textContent = `${bits.join(' + ')} 目前还没有已发布内容，换一个维度或内容形态看看，或者点「显示全部」复位。`;
+          const bits = [state.dim !== 'all' ? `「${dimName(state.dim)}」` : '', state.source !== 'all' ? `「${sourceName(state.source)}」` : ''].filter(Boolean);
+          emptyDesc.textContent = bits.length ? t('home.emptyDescCombo', { bits: bits.join(' + ') }) : t('home.emptyDescComboAlt');
         }
       }
       if (push) {
@@ -606,5 +615,8 @@ const jsonLd = [
 
     const params = new URLSearchParams(location.search);
     apply({ dim: params.get('dim') ?? 'all', source: params.get('source') ?? 'all' }, false);
+
+    // 界面语言切换后刷新动态文案（月份计数、筛选态、空态），不改变 URL 与筛选状态
+    document.addEventListener('oil:lang', () => apply({}, false));
   }
 </script>

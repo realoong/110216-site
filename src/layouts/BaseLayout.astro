@@ -45,7 +45,7 @@ const ldList = jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : [];
 ---
 
 <!doctype html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-lang="zh">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
@@ -91,6 +91,13 @@ const ldList = jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : [];
           var t = localStorage.getItem('oil-theme');
           if (t === 'dark') document.documentElement.classList.add('dark');
           if (localStorage.getItem('oil-rail') === 'collapsed') document.documentElement.dataset.rail = 'collapsed';
+          var l = localStorage.getItem('oil-lang');
+          if (l === 'en') {
+            document.documentElement.lang = 'en';
+            document.documentElement.dataset.lang = 'en';
+          } else {
+            document.documentElement.dataset.lang = 'zh';
+          }
         } catch (e) {}
       })();
     </script>
@@ -100,6 +107,7 @@ const ldList = jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : [];
   <body data-page={navKey ?? ''}>
     <a
       href="#main"
+      data-i18n="a11y.skip"
       class="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[200] focus:rounded-full focus:bg-ink focus:px-4 focus:py-2 focus:text-sm focus:text-paper"
       >跳到正文</a
     >
@@ -117,6 +125,7 @@ const ldList = jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : [];
     <div id="toast-host" aria-live="polite" aria-atomic="true"></div>
 
     <script>
+      import { initI18n, t } from '../lib/i18n';
       // 全站通用客户端工具：主题切换、Toast、复制、搜索入口
       type OilGlobal = {
         toast: (msg: string) => void;
@@ -175,17 +184,22 @@ const ldList = jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : [];
         };
       }
 
-      // 明暗主题切换（手动 + localStorage 记忆）
+      // 双语初始化（读取 html[data-lang] 并刷新 data-i18n 文案 / 绑定语言切换按钮）
+      initI18n();
+
+      // 明暗主题切换（手动 + localStorage 记忆；按钮文案跟随当前界面语言）
       const root = document.documentElement;
       const syncThemeButtons = () => {
         const dark = root.classList.contains('dark');
+        const label = t(dark ? 'header.themeToLight' : 'header.themeToDark');
         document.querySelectorAll<HTMLButtonElement>('[data-theme-toggle]').forEach((btn) => {
-          btn.setAttribute('aria-label', dark ? '切换到亮色模式' : '切换到暗黑模式');
+          btn.setAttribute('aria-label', label);
           btn.setAttribute('aria-pressed', String(dark));
-          btn.setAttribute('title', dark ? '切换到亮色模式' : '切换到暗黑模式');
+          btn.setAttribute('title', label);
         });
       };
       syncThemeButtons();
+      document.addEventListener('oil:lang', syncThemeButtons);
       document.addEventListener('click', (event) => {
         const target = event.target as Element | null;
         const btn = target?.closest<HTMLButtonElement>('[data-theme-toggle]');

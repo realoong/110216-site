@@ -81,20 +81,20 @@ const jsonLd = initialTemplate
 <BaseLayout title={pageTitle} description={pageDesc} navKey="templates" ogImage={ogImage} jsonLd={jsonLd}>
   <TopicLayout>
     <header class="page-head">
-      <p class="eyebrow">AI Templates / 精选画廊</p>
-      <h1 class="page-title">AI 模板</h1>
+      <p class="eyebrow" data-i18n="tpl.eyebrow">AI Templates / 精选画廊</p>
+      <h1 class="page-title" data-i18n="tpl.title">AI 模板</h1>
     </header>
 
     <div id="tpl-workbench" data-initial={initialSlug} class="grid items-start gap-6">
       <!-- 左：筛选 + 列表 -->
-      <section id="tpl-list-pane" aria-label="模板列表" class="min-w-0">
+      <section id="tpl-list-pane" aria-label="模板列表" data-i18n-aria="tpl.listAria" class="min-w-0">
         <div class="tpl-toolbar flex flex-col gap-3 md:flex-row md:items-center md:gap-4" data-pagefind-ignore>
           <div class="tpl-kinds flex min-w-0 flex-wrap items-center gap-1.5">
-            <button type="button" class="chip" data-tpl-kind="all" aria-pressed="true">全部 <span class="chip-count">{templates.length}</span></button>
+            <button type="button" class="chip" data-tpl-kind="all" aria-pressed="true"><span data-i18n="tpl.filterAll">全部</span> <span class="chip-count">{templates.length}</span></button>
             {
               visibleKinds.map((k) => (
                 <button type="button" class="chip" data-tpl-kind={k} aria-pressed="false">
-                  {TEMPLATE_KINDS[k].label}
+                  <span data-i18n={`tpl.kind.${k}`}>{TEMPLATE_KINDS[k].label}</span>
                   <span class="chip-count">{countOf(k)}</span>
                 </button>
               ))
@@ -109,8 +109,10 @@ const jsonLd = initialTemplate
               type="search"
               class="input pl-9"
               placeholder="搜索模板或关键词"
+              data-i18n-placeholder="tpl.searchPlaceholder"
               autocomplete="off"
               aria-label="按关键词过滤模板"
+              data-i18n-aria="tpl.searchAria"
             />
           </div>
           <p class="sr-only" id="tpl-count" aria-live="polite">
@@ -137,7 +139,7 @@ const jsonLd = initialTemplate
                   <span class="tpl-cover">
                     <img src={d.cover} alt={d.coverAlt} width="1152" height="864" loading="lazy" class="tpl-cover-img" />
                     <span class="tpl-tag">
-                      <span>{meta.label}</span>
+                      <span data-i18n={`tpl.kind.${d.kind}`}>{meta.label}</span>
                       {d.tier === 'pro' && <span class="tpl-tag-pro">✦ Pro</span>}
                     </span>
                   </span>
@@ -151,19 +153,20 @@ const jsonLd = initialTemplate
             })
           }
           <div id="tpl-empty" class="card hidden px-5 py-12 text-center sm:col-span-2">
-            <p class="font-display text-lg font-bold">没有找到匹配的模板</p>
-            <p class="mt-1.5 text-sm text-ink2">试试更短的关键词，或者切回「全部」分类。</p>
-            <button type="button" class="btn btn-sm mt-4" id="tpl-reset">重置筛选</button>
+            <p class="font-display text-lg font-bold" data-i18n="tpl.emptyTitle">没有找到匹配的模板</p>
+            <p class="mt-1.5 text-sm text-ink2" data-i18n="tpl.emptyDesc">试试更短的关键词，或者切回「全部」分类。</p>
+            <button type="button" class="btn btn-sm mt-4" id="tpl-reset" data-i18n="tpl.reset">重置筛选</button>
           </div>
         </div>
       </section>
 
       <!-- 右：分栏抽屉（桌面粘性 / 移动端全屏） -->
-      <aside id="tpl-detail-pane" class:list={['tpl-pane', initialSlug && 'is-open']} aria-label="模板详情">
+      <!-- 移动端整屏抽屉：外层 .tpl-pane.is-open 自带 fixed + z-index:70，主体 .tpl-pane-inner 明确 z-10 -->
+      <aside id="tpl-detail-pane" class:list={['tpl-pane', initialSlug && 'is-open']} aria-label="模板详情" data-i18n-aria="tpl.paneAria">
         <div class="tpl-pane-inner">
           <div class="tpl-pane-head sticky top-0 z-10 mb-4 flex items-center justify-between gap-3 bg-paper py-2 lg:bg-card">
-            <span class="font-mono text-[0.68rem] font-semibold uppercase tracking-[0.16em] text-ink3">模板详情</span>
-            <button type="button" class="tool-btn" data-tpl-close aria-label="返回模板列表">← 返回列表</button>
+            <span class="font-mono text-[0.68rem] font-semibold uppercase tracking-[0.16em] text-ink3" data-i18n="tpl.detailLabel">模板详情</span>
+            <button type="button" class="tool-btn" data-tpl-close aria-label="返回模板列表" data-i18n-aria="tpl.backAria"><span data-i18n="tpl.backToList">← 返回列表</span></button>
           </div>
           <div id="tpl-detail-content">
             {
@@ -199,6 +202,7 @@ const jsonLd = initialTemplate
 </BaseLayout>
 
 <script>
+  import { applyI18n, t } from '../lib/i18n';
   type Oil = { toast: (msg: string) => void; copy: (text: string, okMsg?: string) => Promise<boolean> };
   const oil = (window as unknown as { oil: Oil }).oil;
 
@@ -286,8 +290,7 @@ const jsonLd = initialTemplate
       if (show) visible += 1;
     });
     if (countEl) {
-      countEl.textContent =
-        visible === total ? `显示 ${total} / ${total} 条，点击卡片查看详情` : `筛选后 ${visible} / ${total} 条，点击卡片查看详情`;
+      countEl.textContent = visible === total ? t('tpl.countAll', { total }) : t('tpl.countFiltered', { shown: visible, total });
     }
     emptyEl?.classList.toggle('hidden', visible !== 0);
   }
@@ -304,6 +307,7 @@ const jsonLd = initialTemplate
     const tpl = document.querySelector<HTMLTemplateElement>(`template[data-tpl-detail="${CSS.escape(id)}"]`);
     if (!tpl || !pane || !content) return false;
     content.innerHTML = tpl.innerHTML;
+    applyI18n(content);
     currentId = id;
     pane.classList.add('is-open');
     syncCardState();
@@ -358,7 +362,7 @@ const jsonLd = initialTemplate
       const promptEl = content?.querySelector<HTMLElement>(`[data-detail-id="${CSS.escape(id)}"] [data-prompt-text]`);
       const text = promptEl?.textContent?.trim() ?? '';
       if (!text) return;
-      void oil.copy(text, '已复制 Prompt 到剪贴板').then((ok) => {
+      void oil.copy(text, t('tpl.copyDone')).then((ok) => {
         if (!ok) return;
         // 首次点击时缓存原始按钮结构；连续点击只重置同一枚定时器，最终一定回到原始内容
         if (!copyBtn.dataset.origHtml) copyBtn.dataset.origHtml = copyBtn.innerHTML;
@@ -366,11 +370,12 @@ const jsonLd = initialTemplate
         const pending = copyTimers.get(copyBtn);
         if (pending) window.clearTimeout(pending);
         copyBtn.classList.add('is-copied');
-        copyBtn.textContent = '✓ 已复制';
+        copyBtn.textContent = t('tpl.copied');
         const timer = window.setTimeout(() => {
           copyTimers.delete(copyBtn);
           copyBtn.classList.remove('is-copied');
           copyBtn.innerHTML = copyBtn.dataset.origHtml ?? originalHtml;
+          applyI18n(copyBtn);
         }, 1600);
         copyTimers.set(copyBtn, timer);
       });
@@ -446,4 +451,9 @@ const jsonLd = initialTemplate
     syncBackgroundInert();
   }
   applyFilter();
+  // 界面语言切换后同步计数 / 空态 / 当前详情文案
+  document.addEventListener('oil:lang', () => {
+    applyFilter();
+    if (content) applyI18n(content);
+  });
 </script>

@@ -1,56 +1,59 @@
+<!-- 弹窗外层自带层级 z-[90]；内部 .overlay 固定在下层（z-0），搜索卡片主体明确在上层（z-10） -->
 <div id="search-modal" class="fixed inset-0 z-[90] hidden" role="dialog" aria-modal="true" aria-labelledby="search-title" data-pagefind-ignore>
   <div class="overlay" data-search-close></div>
-  <div class="relative mx-auto mt-[9vh] w-[min(680px,calc(100vw-24px))]">
+  <div class="relative z-10 mx-auto mt-[9vh] w-[min(680px,calc(100vw-24px))]">
     <div class="modal-pop card overflow-hidden shadow-lift">
       <div class="flex items-center gap-3 border-b border-line px-4 py-3">
         <svg class="h-4 w-4 shrink-0 text-ink3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
           <circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path>
         </svg>
-        <h2 id="search-title" class="sr-only">全站搜索</h2>
+        <h2 id="search-title" class="sr-only" data-i18n="search.title">全站搜索</h2>
         <input
           id="search-input"
           type="search"
           class="h-9 w-full bg-transparent text-[1rem] text-ink outline-none placeholder:text-ink3"
           placeholder="搜索文章、模板、生活记录…"
+          data-i18n-placeholder="search.placeholder"
           autocomplete="off"
           spellcheck="false"
           aria-controls="search-results"
           aria-describedby="search-status"
         />
-        <button type="button" class="icon-btn h-7 w-7 shrink-0" data-search-close aria-label="关闭搜索">
+        <button type="button" class="icon-btn h-7 w-7 shrink-0" data-search-close aria-label="关闭搜索" data-i18n-aria="search.closeAria">
           <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg>
         </button>
       </div>
 
       <div class="max-h-[62vh] overflow-y-auto px-2.5 py-3" id="search-panel">
-        <p id="search-status" class="px-2.5 pb-1 text-[0.76rem] text-ink3" aria-live="polite">输入关键词开始搜索 / ↑↓ 选择 / ↵ 打开 / Esc 关闭</p>
+        <p id="search-status" class="px-2.5 pb-1 text-[0.76rem] text-ink3" aria-live="polite" data-i18n="search.idleStatus">输入关键词开始搜索 / ↑↓ 选择 / ↵ 打开 / Esc 关闭</p>
         <div id="search-results" class="mt-1 space-y-0.5"></div>
         <div id="search-empty" class="hidden px-2.5 py-6 text-center">
-          <p class="text-sm text-ink2">没有找到匹配的内容，换个更短的关键词试试。</p>
+          <p class="text-sm text-ink2" data-i18n="search.emptyHint">没有找到匹配的内容，换个更短的关键词试试。</p>
         </div>
         <div id="search-idle" class="px-1">
-          <p class="px-1.5 pb-2 text-[0.76rem] text-ink3">快捷入口</p>
+          <p class="px-1.5 pb-2 text-[0.76rem] text-ink3" data-i18n="search.quickHeading">快捷入口</p>
           <div class="grid grid-cols-2 gap-1.5 sm:grid-cols-3">
-            <a class="rounded-xl border border-line bg-paper px-3 py-2.5 text-sm text-ink2 transition-colors hover:border-amber hover:bg-amber-bg hover:text-ink" href="/articles">文章 <span class="text-ink3">/ 实战与思考</span></a>
-            <a class="rounded-xl border border-line bg-paper px-3 py-2.5 text-sm text-ink2 transition-colors hover:border-amber hover:bg-amber-bg hover:text-ink" href="/templates">AI 模板 <span class="text-ink3">/ 可直接复制</span></a>
-            <a class="rounded-xl border border-line bg-paper px-3 py-2.5 text-sm text-ink2 transition-colors hover:border-amber hover:bg-amber-bg hover:text-ink" href="/picks">工具与好物 <span class="text-ink3">/ 实践工具箱</span></a>
-            <a class="rounded-xl border border-line bg-paper px-3 py-2.5 text-sm text-ink2 transition-colors hover:border-amber hover:bg-amber-bg hover:text-ink" href="/about">关于与生活 <span class="text-ink3">/ 简介与日常胶片</span></a>
-            <a class="rounded-xl border border-line bg-paper px-3 py-2.5 text-sm text-ink2 transition-colors hover:border-amber hover:bg-amber-bg hover:text-ink" href="/topics">主题宇宙 <span class="text-ink3">/ 按兴趣聚合</span></a>
-            <a class="rounded-xl border border-line bg-paper px-3 py-2.5 text-sm text-ink2 transition-colors hover:border-amber hover:bg-amber-bg hover:text-ink" href="/life">生活胶片 <span class="text-ink3">/ 随拍时间线</span></a>
-            <a class="rounded-xl border border-line bg-paper px-3 py-2.5 text-sm text-ink2 transition-colors hover:border-amber hover:bg-amber-bg hover:text-ink" href="/rss.xml">RSS <span class="text-ink3">/ 订阅更新</span></a>
+            <a class="rounded-xl border border-line bg-paper px-3 py-2.5 text-sm text-ink2 transition-colors hover:border-amber hover:bg-amber-bg hover:text-ink" href="/articles"><span data-i18n="search.quick.articles">文章</span> <span class="text-ink3" data-i18n="search.quick.articlesSub">/ 实战与思考</span></a>
+            <a class="rounded-xl border border-line bg-paper px-3 py-2.5 text-sm text-ink2 transition-colors hover:border-amber hover:bg-amber-bg hover:text-ink" href="/templates"><span data-i18n="search.quick.templates">AI 模板</span> <span class="text-ink3" data-i18n="search.quick.templatesSub">/ 可直接复制</span></a>
+            <a class="rounded-xl border border-line bg-paper px-3 py-2.5 text-sm text-ink2 transition-colors hover:border-amber hover:bg-amber-bg hover:text-ink" href="/picks"><span data-i18n="search.quick.picks">工具与好物</span> <span class="text-ink3" data-i18n="search.quick.picksSub">/ 实践工具箱</span></a>
+            <a class="rounded-xl border border-line bg-paper px-3 py-2.5 text-sm text-ink2 transition-colors hover:border-amber hover:bg-amber-bg hover:text-ink" href="/about"><span data-i18n="search.quick.about">关于与生活</span> <span class="text-ink3" data-i18n="search.quick.aboutSub">/ 简介与日常胶片</span></a>
+            <a class="rounded-xl border border-line bg-paper px-3 py-2.5 text-sm text-ink2 transition-colors hover:border-amber hover:bg-amber-bg hover:text-ink" href="/topics"><span data-i18n="search.quick.topics">主题宇宙</span> <span class="text-ink3" data-i18n="search.quick.topicsSub">/ 按兴趣聚合</span></a>
+            <a class="rounded-xl border border-line bg-paper px-3 py-2.5 text-sm text-ink2 transition-colors hover:border-amber hover:bg-amber-bg hover:text-ink" href="/life"><span data-i18n="search.quick.life">生活胶片</span> <span class="text-ink3" data-i18n="search.quick.lifeSub">/ 随拍时间线</span></a>
+            <a class="rounded-xl border border-line bg-paper px-3 py-2.5 text-sm text-ink2 transition-colors hover:border-amber hover:bg-amber-bg hover:text-ink" href="/rss.xml"><span data-i18n="search.quick.rss">RSS</span> <span class="text-ink3" data-i18n="search.quick.rssSub">/ 订阅更新</span></a>
           </div>
         </div>
       </div>
 
       <div class="flex items-center justify-between border-t border-line bg-paper2 px-4 py-2 font-mono text-[0.68rem] text-ink3">
-        <span>Pagefind 静态全文索引 / 仅收录已发布内容</span>
-        <span class="hidden sm:inline">⌘K 打开 / 关闭</span>
+        <span data-i18n="search.footLeft">Pagefind 静态全文索引 / 仅收录已发布内容</span>
+        <span class="hidden sm:inline" data-i18n="search.footRight">⌘K 打开 / 关闭</span>
       </div>
     </div>
   </div>
 </div>
 
 <script>
+  import { t } from '../lib/i18n';
   type PagefindResultData = { url: string; excerpt: string; meta: { title?: string }; sub_results?: { title: string }[] };
   type PagefindModule = {
     options: (opts: Record<string, unknown>) => Promise<void>;
@@ -71,6 +74,7 @@
   let activeIndex = -1;
   let timer = 0;
   let lastFocused: HTMLElement | null = null;
+  let statusState: { key: string; vars: Record<string, string | number>; more?: boolean } = { key: 'search.idleStatus', vars: {} };
 
   const escapeHtml = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 
@@ -97,6 +101,22 @@
     if (statusEl) statusEl.textContent = text;
   }
 
+  const renderStatus = () => {
+    if (!statusEl) return;
+    let text = t(statusState.key, statusState.vars);
+    if (statusState.more) text += t('search.foundMore');
+    statusEl.dataset.i18n = statusState.key;
+    statusEl.textContent = text;
+  };
+
+  /** 动态状态提示：记录 key + 变量，切换界面语言时可按当前语言重译 */
+  function setStatusKey(key: string, vars: Record<string, string | number> = {}, more = false) {
+    statusState = { key, vars, more };
+    renderStatus();
+  }
+
+  document.addEventListener('oil:lang', renderStatus);
+
   function setActive(index: number) {
     const items = [...(resultsEl?.querySelectorAll<HTMLAnchorElement>('.search-result') ?? [])];
     if (!items.length) return;
@@ -112,7 +132,7 @@
     resultsEl!.innerHTML = '';
     idleEl?.classList.remove('hidden');
     emptyEl?.classList.add('hidden');
-    setStatus('输入关键词开始搜索 / ↑↓ 选择 / ↵ 打开 / Esc 关闭');
+    setStatusKey('search.idleStatus');
   }
 
   async function runSearch(raw: string) {
@@ -125,13 +145,13 @@
     }
     idleEl?.classList.add('hidden');
     emptyEl?.classList.add('hidden');
-    setStatus('正在检索…');
+    setStatusKey('search.searching');
 
     const pf = await ensurePagefind();
     if (mySeq !== seq) return;
     if (!pf) {
       resultsEl!.innerHTML = '';
-      setStatus('搜索索引不可用：请先运行 npm run build 生成 Pagefind 索引（开发模式 / 未构建产物下无法搜索）。');
+      setStatusKey('search.indexUnavailable');
       return;
     }
 
@@ -145,7 +165,7 @@
       if (!data.length) {
         resultsEl!.innerHTML = '';
         emptyEl?.classList.remove('hidden');
-        setStatus(`没有找到与「${q}」相关的内容`);
+        setStatusKey('search.noResults', { q });
         return;
       }
 
@@ -160,10 +180,10 @@
           </a>`;
         })
         .join('');
-      setStatus(`找到 ${search.results.length} 条结果${search.results.length > 8 ? '，显示前 8 条' : ''}`);
+      setStatusKey('search.found', { count: search.results.length }, search.results.length > 8);
     } catch (err) {
       console.warn('[search] 检索失败', err);
-      setStatus('检索出错，请稍后重试。');
+      setStatusKey('search.error');
     }
   }
 

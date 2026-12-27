@@ -22,8 +22,8 @@ const isPersonalActive = (href: string) => {
 };
 ---
 
-<aside class="app-rail" id="app-rail" aria-label="全站快捷导航" data-app-rail data-pagefind-ignore>
-  <a href="/" class="rail-brand" aria-label="Loong 110216.xyz 首页">
+<aside class="app-rail" id="app-rail" aria-label="全站快捷导航" data-i18n-aria="nav.siteAria" data-app-rail data-pagefind-ignore>
+  <a href="/" class="rail-brand" aria-label="Loong 110216.xyz 首页" data-i18n-aria="nav.brandAria">
     <img class="rail-avatar" src="/images/avatar.png" alt="" width="32" height="32" />
     <span class="rail-brand-text">
       <span class="rail-brand-name">Loong</span>
@@ -31,23 +31,25 @@ const isPersonalActive = (href: string) => {
     </span>
   </a>
 
-  <nav class="rail-scroll" aria-label="纳瓦尔四维与全站入口">
+  <nav class="rail-scroll" aria-label="纳瓦尔四维与全站入口" data-i18n-aria="nav.navAria">
     <a
       href="/"
       class:list={['rail-item', 'rail-home', isHomeAll && 'is-active']}
       data-rail-filter="all"
       aria-current={isHomeAll ? 'page' : undefined}
       aria-label={`首页，全部内容共 ${totalCount} 条`}
+      data-i18n-aria="rail.homeAria"
+      data-count={totalCount}
     >
       <span class="rail-icon" aria-hidden="true">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" set:html={ALL_ICON} />
       </span>
-      <span class="rail-label">首页</span>
+      <span class="rail-label" data-i18n="nav.home">首页</span>
       <span class="rail-count">{String(totalCount).padStart(2, '0')}</span>
-      <span class="rail-tip" aria-hidden="true">首页 · 全部 {totalCount} 条</span>
+      <span class="rail-tip" aria-hidden="true" data-i18n="rail.tipHome" data-count={totalCount}>首页 · 全部 {totalCount} 条</span>
     </a>
 
-    <p class="rail-section-label">纳瓦尔四维</p>
+    <p class="rail-section-label" data-i18n="nav.navalLabel">纳瓦尔四维</p>
     <ul class="rail-dims">
       {
         dimensions.map((dim) => (
@@ -58,17 +60,19 @@ const isPersonalActive = (href: string) => {
               data-rail-filter={dim.key}
               aria-current={activeDim === dim.key ? 'true' : undefined}
               aria-label={`${dim.label}：${dim.blurb}，共 ${dim.count} 条`}
+              data-i18n-aria={`dim.${dim.key}.aria`}
+              data-count={dim.count}
             >
               <span class="rail-icon" aria-hidden="true">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" set:html={dim.icon} />
               </span>
-              <span class="rail-label">{dim.label}</span>
+              <span class="rail-label" data-i18n={`dim.${dim.key}`}>{dim.label}</span>
               <span class="rail-count">{String(dim.count).padStart(2, '0')}</span>
-              <span class="rail-tip" aria-hidden="true">
+              <span class="rail-tip" aria-hidden="true" data-i18n={`dim.${dim.key}.tip`}>
                 {dim.label} · {dim.blurb}
               </span>
             </a>
-            <ul class="rail-subs" aria-label={`${dim.label}维度子类`}>
+            <ul class="rail-subs" aria-label={`${dim.label}维度子类`} data-i18n-aria={`dim.${dim.key}.subsAria`}>
               {dim.subs.map((sub) => (
                 <li>
                   <a
@@ -77,7 +81,7 @@ const isPersonalActive = (href: string) => {
                     data-topic={sub.slug}
                     aria-current={topicSlug === sub.slug ? 'page' : undefined}
                   >
-                    <span class="rail-sub-label">{sub.label}</span>
+                    <span class="rail-sub-label" data-i18n={`sub.${sub.slug}`}>{sub.label}</span>
                     <span class="rail-sub-count">{String(sub.count).padStart(2, '0')}</span>
                   </a>
                 </li>
@@ -88,7 +92,7 @@ const isPersonalActive = (href: string) => {
       }
     </ul>
 
-    <p class="rail-section-label">精选与个人</p>
+    <p class="rail-section-label" data-i18n="nav.personalLabel">精选与个人</p>
     <ul class="rail-personal">
       {
         RAIL_PERSONAL.map((item) => (
@@ -98,12 +102,13 @@ const isPersonalActive = (href: string) => {
               class:list={['rail-item', 'rail-personal-link', isPersonalActive(item.href) && 'is-active']}
               aria-current={isPersonalActive(item.href) ? 'page' : undefined}
               aria-label={item.label}
+              data-i18n-aria={item.href === '/templates' ? 'nav.templates' : item.href === '/picks' ? 'nav.picks' : 'nav.about'}
             >
               <span class="rail-icon" aria-hidden="true">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" set:html={item.icon} />
               </span>
-              <span class="rail-label">{item.label}</span>
-              <span class="rail-tip" aria-hidden="true">
+              <span class="rail-label" data-i18n={item.href === '/templates' ? 'nav.templates' : item.href === '/picks' ? 'nav.picks' : 'nav.about'}>{item.label}</span>
+              <span class="rail-tip" aria-hidden="true" data-i18n={item.href === '/templates' ? 'nav.templates' : item.href === '/picks' ? 'nav.picks' : 'nav.about'}>
                 {item.label}
               </span>
             </a>
@@ -124,8 +129,8 @@ const isPersonalActive = (href: string) => {
       title="收起快捷侧栏"
     >
       <span class="rail-toggle-glyph" aria-hidden="true">◧</span>
-      <span class="rail-label rail-toggle-label">收起</span>
-      <span class="rail-tip" aria-hidden="true">收起 / 展开侧栏</span>
+      <span class="rail-label rail-toggle-label" data-i18n="rail.collapse">收起</span>
+      <span class="rail-tip" aria-hidden="true" data-i18n="rail.tipToggle">收起 / 展开侧栏</span>
     </button>
   </div>
 </aside>
@@ -522,17 +527,22 @@ const isPersonalActive = (href: string) => {
 </style>
 
 <script>
+  import { t } from '../lib/i18n';
   const root = document.documentElement;
   const toggle = document.querySelector<HTMLButtonElement>('[data-rail-toggle]');
+  const toggleLabel = toggle?.querySelector<HTMLElement>('.rail-toggle-label');
 
   const syncToggle = () => {
     if (!toggle) return;
     const collapsed = root.dataset.rail === 'collapsed';
+    const label = t(collapsed ? 'rail.expandAria' : 'rail.collapseAria');
     toggle.setAttribute('aria-expanded', String(!collapsed));
-    toggle.setAttribute('aria-label', collapsed ? '展开快捷侧栏' : '收起快捷侧栏');
-    toggle.setAttribute('title', collapsed ? '展开快捷侧栏' : '收起快捷侧栏');
+    toggle.setAttribute('aria-label', label);
+    toggle.setAttribute('title', label);
+    if (toggleLabel) toggleLabel.textContent = t(collapsed ? 'rail.expand' : 'rail.collapse');
   };
   syncToggle();
+  document.addEventListener('oil:lang', syncToggle);
 
   toggle?.addEventListener('click', () => {
     const collapsed = root.dataset.rail === 'collapsed';

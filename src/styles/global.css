@@ -1212,6 +1212,7 @@ html.dark .prose-oil .astro-code span {
 }
 
 @media (max-width: 1023px) {
+  /* 移动端模板详情为整屏不透明抽屉：外层自带 z-index: 70，主体内容层见 .tpl-pane-inner（relative z-10） */
   .tpl-pane.is-open {
     display: block;
     position: fixed;
@@ -1226,6 +1227,11 @@ html.dark .prose-oil .astro-code span {
 
 body.tpl-open {
   overflow: hidden;
+}
+
+.tpl-pane-inner {
+  position: relative;
+  z-index: 10;
 }
 
 .tpl-detail-enter {
@@ -1402,10 +1408,14 @@ body.tpl-open {
 /* ==========================================================================
    搜索弹窗 / 灯箱 / Toast / 移动端菜单
    ========================================================================== */
+/* 全站弹窗层叠规范（唯一真源）：
+   1) 每个弹窗的外层容器自带定位与层级（如 .fixed.inset-0.z-[90] / #lightbox.z-[100] / 移动抽屉容器）；
+   2) 内部 .overlay 一律绝对定位填满外层，并固定在 z-index: 0（只做背景遮罩，永不盖住弹窗主体）；
+   3) 弹窗主体内容层明确提升到上层（如 relative z-10），禁止依赖未定位的 auto 层级与遮罩比大小。 */
 .overlay {
-  position: fixed;
+  position: absolute;
   inset: 0;
-  z-index: 80;
+  z-index: 0;
   background: rgb(23 22 20 / 0.48);
   backdrop-filter: blur(4px);
   -webkit-backdrop-filter: blur(4px);
@@ -1512,6 +1522,28 @@ body.tpl-open {
 
 .life-prose .prose-oil p {
   margin-block: 0.9em;
+}
+
+/* 文章阅读器：英文界面下的克制轻提示（正文保持原语言） */
+.reader-lang-notice {
+  display: none;
+}
+
+html[data-lang='en'] .reader-lang-notice {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  width: fit-content;
+  margin-bottom: 0.9rem;
+  padding: 5px 10px;
+  border: 1px solid var(--c-line);
+  border-radius: 8px;
+  background: var(--c-paper-2);
+  color: var(--c-ink-3);
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  letter-spacing: 0.04em;
+  line-height: 1.4;
 }
 
 /* 灯箱 */

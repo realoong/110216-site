@@ -147,6 +147,8 @@ const jsonLd = [
 
       <!-- 中栏：max-w-[780px] 正文 -->
       <article class="min-w-0">
+        <!-- 英文界面轻提示：正文保持中文原语言，不破坏阅读排版 -->
+        <p class="reader-lang-notice" data-article-lang-notice data-i18n="reader.notice">Original article in Chinese</p>
         <header>
           <div class="flex flex-wrap items-center gap-1.5">
             <span class:list={['badge', article.data.kind === 'guide' ? 'badge-guide' : 'badge-note']}>{articleBadge(article.data.kind)}</span>
@@ -202,31 +204,32 @@ const jsonLd = [
           class="reader-toolbar sticky top-[68px] z-30 mt-5 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-2xl border border-line bg-card/92 px-3 py-2 shadow-paper backdrop-blur-md"
           role="toolbar"
           aria-label="阅读设置"
+          data-i18n-aria="reader.toolbarAria"
           data-pagefind-ignore
         >
           <div class="flex items-center gap-1.5">
-            <span class="hidden text-[0.7rem] font-semibold uppercase tracking-[0.1em] text-ink3 sm:inline">字体</span>
-            <div class="seg" role="group" aria-label="正文字体">
-              <button type="button" class="tool-btn" data-font-set="sans" aria-pressed="true">无衬线</button>
-              <button type="button" class="tool-btn font-serif" data-font-set="serif" aria-pressed="false">衬线</button>
+            <span class="hidden text-[0.7rem] font-semibold uppercase tracking-[0.1em] text-ink3 sm:inline" data-i18n="reader.font">字体</span>
+            <div class="seg" role="group" aria-label="正文字体" data-i18n-aria="reader.fontAria">
+              <button type="button" class="tool-btn" data-font-set="sans" aria-pressed="true" data-i18n="reader.sans">无衬线</button>
+              <button type="button" class="tool-btn font-serif" data-font-set="serif" aria-pressed="false" data-i18n="reader.serif">衬线</button>
             </div>
           </div>
           <div class="flex items-center gap-1.5">
-            <span class="hidden text-[0.7rem] font-semibold uppercase tracking-[0.1em] text-ink3 sm:inline">字号</span>
-            <div class="seg" role="group" aria-label="正文字号">
-              <button type="button" class="tool-btn" data-size-set="sm" aria-pressed="false">小</button>
-              <button type="button" class="tool-btn" data-size-set="md" aria-pressed="true">标准</button>
-              <button type="button" class="tool-btn" data-size-set="lg" aria-pressed="false">大</button>
+            <span class="hidden text-[0.7rem] font-semibold uppercase tracking-[0.1em] text-ink3 sm:inline" data-i18n="reader.size">字号</span>
+            <div class="seg" role="group" aria-label="正文字号" data-i18n-aria="reader.sizeAria">
+              <button type="button" class="tool-btn" data-size-set="sm" aria-pressed="false" data-i18n="reader.small">小</button>
+              <button type="button" class="tool-btn" data-size-set="md" aria-pressed="true" data-i18n="reader.medium">标准</button>
+              <button type="button" class="tool-btn" data-size-set="lg" aria-pressed="false" data-i18n="reader.large">大</button>
             </div>
           </div>
           <div class="ml-auto flex items-center gap-1.5">
             <button type="button" class="tool-btn" data-copy-md>
               <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"></rect><path d="M5 15V5a2 2 0 0 1 2-2h10"></path></svg>
-              复制 Markdown
+              <span data-i18n="reader.copyMd">复制 Markdown</span>
             </button>
             <button type="button" class="tool-btn" data-share>
               <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.1 0l2-2a5 5 0 0 0-7.1-7.1l-1 1"></path><path d="M14 11a5 5 0 0 0-7.1 0l-2 2a5 5 0 0 0 7.1 7.1l1-1"></path></svg>
-              分享链接
+              <span data-i18n="reader.share">分享链接</span>
             </button>
           </div>
         </div>
@@ -297,6 +300,7 @@ const jsonLd = [
 </BaseLayout>
 
 <script>
+  import { t } from '../../lib/i18n';
   type Oil = { toast: (msg: string) => void; copy: (text: string, okMsg?: string) => Promise<boolean> };
   const oil = (window as unknown as { oil: Oil }).oil;
   const body = document.getElementById('reader-body');
@@ -337,7 +341,7 @@ const jsonLd = [
   fontBtns.forEach((btn) =>
     btn.addEventListener('click', () => {
       applyReader(btn.dataset.fontSet ?? 'sans', body?.dataset.size ?? 'md');
-      oil?.toast(btn.dataset.fontSet === 'serif' ? '已切换为衬线字体' : '已切换为无衬线字体');
+      oil?.toast(t(btn.dataset.fontSet === 'serif' ? 'reader.toastSerif' : 'reader.toastSans'));
     }),
   );
   sizeBtns.forEach((btn) =>
@@ -355,12 +359,12 @@ const jsonLd = [
     } catch {
       /* 保留原文 */
     }
-    await oil.copy(text, '已复制 Markdown 到剪贴板');
+    await oil.copy(text, t('reader.toastCopyMd'));
   });
 
   document.querySelector('[data-share]')?.addEventListener('click', async () => {
     const url = `${location.origin}${location.pathname}`;
-    await oil.copy(url, '分享链接已复制，去分享吧');
+    await oil.copy(url, t('reader.toastShare'));
   });
 
   // ---------- 阅读进度 + 目录高亮 ----------

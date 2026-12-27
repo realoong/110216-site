@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-27T05:43:22.594Z",
-  "base": "http://127.0.0.1:57333",
+  "generatedAt": "2026-12-27T05:59:59.117Z",
+  "base": "http://127.0.0.1:60284",
   "browser": "147.0.7727.15",
   "viewport": {
     "desktop": {
@@ -13,8 +13,8 @@
     }
   },
   "summary": {
-    "total": 312,
-    "passed": 312,
+    "total": 330,
+    "passed": 330,
     "failed": 0
   },
   "results": [
@@ -40,7 +40,7 @@
       "group": "一、dist 静态产物与发布闸口（哨兵草稿隔离）",
       "name": "dist 全文（HTML/RSS/Sitemap/Pagefind 索引）不含哨兵特征词",
       "ok": true,
-      "detail": "已扫描 89 个文件"
+      "detail": "已扫描 97 个文件"
     },
     {
       "group": "一、dist 静态产物与发布闸口（哨兵草稿隔离）",
@@ -946,7 +946,7 @@
       "group": "三、首页内容与视觉结构",
       "name": "时间线条目可点击跳转详情",
       "ok": true,
-      "detail": "http://127.0.0.1:57333/articles/personal-ai-workflow"
+      "detail": "http://127.0.0.1:60284/articles/personal-ai-workflow"
     },
     {
       "group": "四、⌘K 搜索（Pagefind）与哨兵检索",
@@ -959,6 +959,18 @@
       "name": "搜索输入框自动聚焦",
       "ok": true,
       "detail": ""
+    },
+    {
+      "group": "四、⌘K 搜索（Pagefind）与哨兵检索",
+      "name": "搜索弹窗层叠：遮罩在下层（z-0）、卡片在上层（z-10），输入框中心 elementFromPoint 命中输入框自身",
+      "ok": true,
+      "detail": "{\"w\":578,\"h\":36,\"hitIsInput\":true,\"hitDesc\":\"INPUT#search-input.h-9\",\"overlayZ\":\"0\",\"overlayPos\":\"absolute\",\"cardZ\":\"10\",\"cardPos\":\"relative\"}"
+    },
+    {
+      "group": "四、⌘K 搜索（Pagefind）与哨兵检索",
+      "name": "搜索弹窗：点击空白遮罩关闭并恢复页面滚动",
+      "ok": true,
+      "detail": "{\"hidden\":true,\"overflow\":\"\"}"
     },
     {
       "group": "四、⌘K 搜索（Pagefind）与哨兵检索",
@@ -1000,7 +1012,7 @@
       "group": "四、⌘K 搜索（Pagefind）与哨兵检索",
       "name": "↑↓ + Enter 可打开当前选中的搜索结果",
       "ok": true,
-      "detail": "url=http://127.0.0.1:57333/topics/table-tennis/ expected=http://127.0.0.1:57333/topics/table-tennis/"
+      "detail": "url=http://127.0.0.1:60284/topics/table-tennis/ expected=http://127.0.0.1:60284/topics/table-tennis/"
     },
     {
       "group": "四、⌘K 搜索（Pagefind）与哨兵检索",
@@ -1078,7 +1090,7 @@
       "group": "五、AI 模板工作台（筛选 / 无刷新抽屉 / 复制 Prompt）",
       "name": "点击卡片 URL 同步为 /templates/handoff",
       "ok": true,
-      "detail": "http://127.0.0.1:57333/templates/handoff"
+      "detail": "http://127.0.0.1:60284/templates/handoff"
     },
     {
       "group": "五、AI 模板工作台（筛选 / 无刷新抽屉 / 复制 Prompt）",
@@ -1120,7 +1132,7 @@
       "group": "五、AI 模板工作台（筛选 / 无刷新抽屉 / 复制 Prompt）",
       "name": "可继续点击其他卡片切换详情（未刷新）",
       "ok": true,
-      "detail": "http://127.0.0.1:57333/templates/mono-cover"
+      "detail": "http://127.0.0.1:60284/templates/mono-cover"
     },
     {
       "group": "五、AI 模板工作台（筛选 / 无刷新抽屉 / 复制 Prompt）",
@@ -1150,13 +1162,13 @@
       "group": "五、AI 模板工作台（筛选 / 无刷新抽屉 / 复制 Prompt）",
       "name": "关闭抽屉：URL 回到 /templates 且收起面板",
       "ok": true,
-      "detail": "http://127.0.0.1:57333/templates"
+      "detail": "http://127.0.0.1:60284/templates"
     },
     {
       "group": "五、AI 模板工作台（筛选 / 无刷新抽屉 / 复制 Prompt）",
       "name": "浏览器后退可恢复详情（popstate）",
       "ok": true,
-      "detail": "http://127.0.0.1:57333/templates/mono-cover"
+      "detail": "http://127.0.0.1:60284/templates/mono-cover"
     },
     {
       "group": "五、AI 模板工作台（筛选 / 无刷新抽屉 / 复制 Prompt）",
@@ -1246,7 +1258,7 @@
       "group": "六、Pro 指南阅读器（TOC / 字体 / 字号 / 复制 / 分享 / 暗黑）",
       "name": "分享链接 → Toast 提示且剪贴板为当前 URL",
       "ok": true,
-      "detail": "http://127.0.0.1:57333/articles/personal-ai-workflow"
+      "detail": "http://127.0.0.1:60284/articles/personal-ai-workflow"
     },
     {
       "group": "六、Pro 指南阅读器（TOC / 字体 / 字号 / 复制 / 分享 / 暗黑）",
@@ -1312,7 +1324,7 @@
       "group": "七、移动端交互（390×844）",
       "name": "移动端抽屉可直达 /picks 工具与好物",
       "ok": true,
-      "detail": "http://127.0.0.1:57333/picks"
+      "detail": "http://127.0.0.1:60284/picks"
     },
     {
       "group": "七、移动端交互（390×844）",
@@ -1354,7 +1366,7 @@
       "group": "七、移动端交互（390×844）",
       "name": "移动端点击模板 → 全屏详情抽屉 + URL 同步",
       "ok": true,
-      "detail": "{\"paneBox\":{\"x\":0,\"y\":0,\"width\":390,\"height\":844},\"paneState\":{\"open\":true,\"bodyLocked\":true,\"position\":\"fixed\"},\"url\":\"http://127.0.0.1:57333/templates/mono-cover\"}"
+      "detail": "{\"paneBox\":{\"x\":0,\"y\":0,\"width\":390,\"height\":844},\"paneState\":{\"open\":true,\"bodyLocked\":true,\"position\":\"fixed\"},\"url\":\"http://127.0.0.1:60284/templates/mono-cover\"}"
     },
     {
       "group": "七、移动端交互（390×844）",
@@ -1456,7 +1468,7 @@
       "group": "八、文章列表筛选 / 主题聚合 / 生活 / 关于 / 404",
       "name": "切换「实战指南」→ 2 篇",
       "ok": true,
-      "detail": "count=2 url=http://127.0.0.1:57333/articles?kind=guide"
+      "detail": "count=2 url=http://127.0.0.1:60284/articles?kind=guide"
     },
     {
       "group": "八、文章列表筛选 / 主题聚合 / 生活 / 关于 / 404",
@@ -1706,7 +1718,7 @@
     },
     {
       "group": "九、v5 全宽 App Shell × 纳瓦尔 4 维 9 子类 × 工具好物 × 关于生活合并",
-      "name": "?dim=relation 筛选命中 4 条（生活随拍 3 + 家庭与育儿 1）且每条都归属关系维度",
+      "name": "?dim=relation 筛选命中 4 条（生活随拍 + 家庭与育儿）且每条都归属关系维度",
       "ok": true,
       "detail": "{\"visible\":4,\"expected\":4,\"relationOnlyMatch\":true,\"railActive\":[\"relation\"],\"cellActive\":[\"relation\"]}"
     },
@@ -1889,6 +1901,102 @@
       "name": "移动端 v5 交互 0 console/page error",
       "ok": true,
       "detail": ""
+    },
+    {
+      "group": "十、中 / EN 双语切换（零闪烁 / 持久化 / 全站界面文案）",
+      "name": "默认中文：html[lang=zh-CN][data-lang=zh]，语言按钮在暗黑按钮左侧且显示 EN（aria=Switch to English）",
+      "ok": true,
+      "detail": "{\"lang\":\"zh-CN\",\"dataLang\":\"zh\",\"stored\":null,\"toggleText\":\"EN\",\"toggleAria\":\"Switch to English\",\"toggleVisible\":true,\"toggleLeftOfTheme\":true,\"themeAria\":\"切换到暗黑模式\",\"rail\":\"杠杆,财富,健康,关系\",\"homeLead\":\"在 AI、工程与生活之间，把做过的事和正在想的问题，写成一份可以直接拿走复用的实战笔记。\"}"
+    },
+    {
+      "group": "十、中 / EN 双语切换（零闪烁 / 持久化 / 全站界面文案）",
+      "name": "点击语言按钮 → <html lang=\"en\" data-lang=\"en\">、localStorage=oil-lang:en、按钮变为 中文（aria=切换为中文）",
+      "ok": true,
+      "detail": "{\"lang\":\"en\",\"dataLang\":\"en\",\"stored\":\"en\",\"toggleText\":\"中文\",\"toggleAria\":\"切换为中文\",\"themeAria\":\"Switch to dark mode\"}"
+    },
+    {
+      "group": "十、中 / EN 双语切换（零闪烁 / 持久化 / 全站界面文案）",
+      "name": "顶栏搜索触发条与左侧 AppRail 全部导航变英文（Home / Naval 四维 / 9 子类 / AI Templates / Tools & Picks / About & Life / Collapse）",
+      "ok": true,
+      "detail": "[{\"label\":\"Leverage\",\"subs\":\"Code & AI, Media & Creation, Knowledge Systems\"},{\"label\":\"Wealth\",\"subs\":\"Projects & Products, Business & Cognition\"},{\"label\":\"Health\",\"subs\":\"Sports & Table Tennis, Energy & Habits\"},{\"label\":\"Relationships\",\"subs\":\"Family & Parenting, People & Collaboration, Life Snapshots\"}] | AI Templates,Tools & Picks,About & Life | Collapse"
+    },
+    {
+      "group": "十、中 / EN 双语切换（零闪烁 / 持久化 / 全站界面文案）",
+      "name": "首页 Hero 副标 / 双按钮 / 四列纳瓦尔定位栏 / 形态筛选胶囊 / Latest Updates / By Month 变英文",
+      "ok": true,
+      "detail": "{\"heroButtons\":\"Browse AI Templates|Explore Tools & Picks\",\"naval\":\"Leverage,Wealth,Health,Relationships\",\"chips\":\"All,Original,Curated,AI Templates\",\"latest\":\"Latest Updates\",\"byMonth\":\"By Month\",\"skip\":\"Skip to content\"}"
+    },
+    {
+      "group": "十、中 / EN 双语切换（零闪烁 / 持久化 / 全站界面文案）",
+      "name": "英文态搜索弹窗：占位符 / 状态提示 / 快捷入口 / 关闭按钮 aria / 底栏提示全部为英文",
+      "ok": true,
+      "detail": "{\"placeholder\":\"Search articles, templates, life notes…\",\"status\":\"Type to search / ↑↓ to select / ↵ to open / Esc to close\",\"quickHeading\":\"Quick Links\",\"quickFirst\":\"Articles / Field notes & essays\",\"closeAria\":\"Close search\",\"footLeft\":\"Pagefind static full-text index / published content only\"}"
+    },
+    {
+      "group": "十、中 / EN 双语切换（零闪烁 / 持久化 / 全站界面文案）",
+      "name": "刷新后保持英文：html[lang=en][data-lang=en]、按钮仍为 中文、左栏与首页文案保持英文、Footer 栏目/版权变英文",
+      "ok": true,
+      "detail": "{\"lang\":\"en\",\"dataLang\":\"en\",\"toggleText\":\"中文\",\"railHome\":\"Home\",\"heroLead\":\"Between AI, engineering, and life — field notes on what I've built and what I'm still working through, written so you can take them and put them to work.\",\"footerCols\":\"Sections,Subscribe & Contact\",\"footerRights\":true}"
+    },
+    {
+      "group": "十、中 / EN 双语切换（零闪烁 / 持久化 / 全站界面文案）",
+      "name": "英文态 AI 模板画廊：标题 AI Templates / 筛选 All,Text,Image / 搜索框占位符英文",
+      "ok": true,
+      "detail": "{\"title\":\"AI Templates\",\"chips\":\"All,Text,Image,Video\",\"placeholder\":\"Search templates or keywords\"}"
+    },
+    {
+      "group": "十、中 / EN 双语切换（零闪烁 / 持久化 / 全站界面文案）",
+      "name": "英文态模板详情：模板详情 / ← Back to list / Copy Prompt / Use Case / Free 标签均为英文",
+      "ok": true,
+      "detail": "{\"detailLabel\":\"Template Details\",\"back\":\"← Back to list\",\"copyPrompt\":\"Copy Prompt\",\"label\":\"Use Case\",\"freeBadge\":\"Free\"}"
+    },
+    {
+      "group": "十、中 / EN 双语切换（零闪烁 / 持久化 / 全站界面文案）",
+      "name": "英文态工具与好物：Practical Toolkit / 英文副标 / 分类 All,Web & Dev,AI & Productivity / 计数英文",
+      "ok": true,
+      "detail": "{\"title\":\"Practical Toolkit\",\"lead\":\"Only things I actually use, each with an honest one-line reason and a link to the official site. Tools change; the standard stays: works offline, exports cleanly, and you know where to look when it breaks.\",\"cats\":\"All,Web & Dev,AI & Productivity\",\"count\":\"All 6 / 6 tools · official links\"}"
+    },
+    {
+      "group": "十、中 / EN 双语切换（零闪烁 / 持久化 / 全站界面文案）",
+      "name": "英文态关于与生活：框架标题（About & Life / Between AI, Engineering & Life / Three Things I Keep Building / A Roll of Daily Film）变英文",
+      "ok": true,
+      "detail": "{\"title\":\"Loong / Between AI, Engineering & Life\",\"eyebrow\":\"About & Life\",\"projects\":\"Three Things I Keep Building\",\"life\":\"A Roll of Daily Film\",\"lifeEyebrow\":\"Life / Daily Film\"}"
+    },
+    {
+      "group": "十、中 / EN 双语切换（零闪烁 / 持久化 / 全站界面文案）",
+      "name": "英文态文章阅读器顶部显示克制轻提示 Original article in Chinese，正文保持中文原语言，工具栏文案英文",
+      "ok": true,
+      "detail": "{\"exists\":true,\"text\":\"Original article in Chinese\",\"visible\":true,\"bodyText\":\" 过去一年，我反复踩过同一个坑：把「更长的提示词」当成「更好的工作流」。提示词写到三千字，模型单次输出确实漂亮了，但只要任务跨过一天、跨过两个工具、或者需要第二个人接手，结果就开始漂移——没人说得清哪一步真的执行过，也没人知道失败后该从哪里\",\"copyMd\":\"Copy Markdown\",\"toolbarAria\":\"Reading settings\"}"
+    },
+    {
+      "group": "十、中 / EN 双语切换（零闪烁 / 持久化 / 全站界面文案）",
+      "name": "中文态下文章阅读器英文轻提示隐藏（display:none）且工具栏恢复中文",
+      "ok": true,
+      "detail": "{\"dataLang\":\"zh\",\"display\":\"none\",\"copyMd\":\"复制 Markdown\"}"
+    },
+    {
+      "group": "十、中 / EN 双语切换（零闪烁 / 持久化 / 全站界面文案）",
+      "name": "再点一次切回中文：html[lang=zh-CN][data-lang=zh]、按钮恢复 EN（aria=Switch to English）、左栏与首页文案恢复中文",
+      "ok": true,
+      "detail": "{\"lang\":\"zh-CN\",\"dataLang\":\"zh\",\"stored\":\"zh\",\"toggleText\":\"EN\",\"toggleAria\":\"Switch to English\",\"railHome\":\"首页\",\"railDims\":\"杠杆,财富,健康,关系\",\"heroLead\":\"在 AI、工程与生活之间，把做过的事和正在想的问题，写成一份可以直接拿走复用的实战笔记。\",\"sourceChips\":\"全部,原创实战,热点转化,AI 模板\"}"
+    },
+    {
+      "group": "十、中 / EN 双语切换（零闪烁 / 持久化 / 全站界面文案）",
+      "name": "桌面 v5 双语流程 0 console/page error",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "group": "十、中 / EN 双语切换（零闪烁 / 持久化 / 全站界面文案）",
+      "name": "移动端顶栏：语言按钮可见、位于暗黑按钮左侧且在视口内",
+      "ok": true,
+      "detail": "{\"visible\":true,\"text\":\"EN\",\"leftOfTheme\":true,\"inViewport\":true}"
+    },
+    {
+      "group": "十、中 / EN 双语切换（零闪烁 / 持久化 / 全站界面文案）",
+      "name": "移动端切英文后抽屉文案同步英文（Naval 四维 / 四维名称 / 9 子类）",
+      "ok": true,
+      "detail": "{\"dataLang\":\"en\",\"toggleText\":\"中文\",\"menuLabel\":\"NAVAL'S FOUR DIMENSIONS\",\"drawerDims\":\"Leverage,Wealth,Health,Relationships\",\"drawerSubs\":\"Code & AI,Media & Creation,Knowledge Systems,Projects & Products,Business & Cognition,Sports & Table Tennis,Energy & Habits,Family & Parenting,People & Collaboration,Life Snapshots\"}"
     }
   ]
 }
