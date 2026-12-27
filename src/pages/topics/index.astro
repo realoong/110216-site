@@ -35,39 +35,52 @@ const jsonLd = {
 >
   <div class="wrap">
     <header class="page-head">
-      <p class="eyebrow">Topics · 主题宇宙</p>
+      <p class="eyebrow">Topics / 主题宇宙</p>
       <h1 class="page-title">按兴趣，把全站重新读一遍</h1>
       <p class="page-lead">
         这里不需要手动维护：每个主题页都由已发布内容的 <code class="rounded bg-paper2 px-1.5 py-0.5 font-mono text-[0.85em]">topic</code> 字段自动聚合，目前共 {topics.length} 个主题、{totalCount} 条内容。以后新增「摄影」「播客」之类的标签，也会自动出现在这里。
       </p>
     </header>
 
-    <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+    <div class="grid gap-x-8 gap-y-9 sm:grid-cols-2 lg:grid-cols-3">
       {
         topics.map((t, i) => (
-          <article class="card card-hover group relative flex flex-col p-5">
-            <div class="flex items-center justify-between">
-              <span class="font-mono text-[0.7rem] font-semibold tracking-[0.16em] text-amber-ink">TOPIC {String(i + 1).padStart(2, '0')}</span>
-              <span class="font-mono text-[0.72rem] text-ink3">{t.count} 条</span>
+          <article class="card topic-card group relative flex flex-col">
+            <div class="flex items-baseline justify-between gap-3">
+              <span class="font-mono text-[0.68rem] font-medium tracking-[0.16em] text-ink3">{String(i + 1).padStart(2, '0')}</span>
+              <span class="font-mono text-[0.7rem] tabular-nums text-ink3">{t.count} 条</span>
             </div>
-            <h2 class="mt-3 font-display text-[1.3rem] font-bold leading-snug tracking-tight">
+            <h2 class="mt-2.5 font-display text-[1.35rem] font-bold leading-snug tracking-tight">
               <a href={topicHref(t.label)} class="transition-colors after:absolute after:inset-0 after:content-[''] group-hover:text-amber-ink">{t.label}</a>
             </h2>
-            <p class="mt-2 text-[0.82rem] text-ink3">
-              {[t.counts.article ? `文章 ${t.counts.article}` : '', t.counts.template ? `模板 ${t.counts.template}` : '', t.counts.life ? `生活 ${t.counts.life}` : ''].filter(Boolean).join(' · ')}
+            <p class="mt-1.5 text-[0.74rem] leading-relaxed text-ink3">
+              {[t.counts.article ? `文章 ${t.counts.article}` : '', t.counts.template ? `模板 ${t.counts.template}` : '', t.counts.life ? `生活 ${t.counts.life}` : ''].filter(Boolean).join(' / ')}
             </p>
-            <ul class="mt-4 space-y-1.5 border-t border-line pt-3.5 text-[0.86rem] text-ink2">
+            <ul class="mt-4 space-y-1.5 text-[0.86rem] leading-relaxed text-ink2">
               {[...t.articles.map((a) => a.data.title), ...t.templates.map((x) => x.data.title), ...t.life.map((l) => l.data.title)].slice(0, 3).map((title) => (
-                <li class="flex items-start gap-2">
-                  <span class="mt-[3px] text-[0.6rem] text-amber-ink" aria-hidden="true">◆</span>
-                  <span class="line-clamp-1">{title}</span>
-                </li>
+                <li class="line-clamp-1">{title}</li>
               ))}
             </ul>
-            <span class="mt-auto pt-4 text-[0.82rem] font-medium text-amber-ink">进入主题 →</span>
+            <span class="mt-auto pt-4 text-[0.8rem] font-medium text-ink3 transition-colors group-hover:text-amber-ink">进入主题 →</span>
           </article>
         ))
       }
     </div>
   </div>
 </BaseLayout>
+
+<style>
+  .topic-card {
+    padding: 18px 2px 2px;
+    border: 0;
+    border-top: 1px solid var(--c-line);
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    transition: border-color 0.2s ease-out;
+  }
+
+  .topic-card:hover {
+    border-top-color: var(--c-ink-3);
+  }
+</style>

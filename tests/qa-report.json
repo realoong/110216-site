@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-27T01:33:44.215Z",
-  "base": "http://127.0.0.1:55425",
+  "generatedAt": "2026-12-27T01:47:19.444Z",
+  "base": "http://127.0.0.1:57354",
   "browser": "147.0.7727.15",
   "viewport": {
     "desktop": {
@@ -250,7 +250,7 @@
       "group": "二、双端页面巡检（1366×768 / 390×844）",
       "name": "mobile /articles/personal-ai-workflow · 0 横向溢出",
       "ok": true,
-      "detail": "scrollWidth=390/390 innerWidth=390 offenders=div.pointer-events-none"
+      "detail": "scrollWidth=390/390 innerWidth=390"
     },
     {
       "group": "二、双端页面巡检（1366×768 / 390×844）",
@@ -778,7 +778,7 @@
       "group": "三、首页内容与视觉结构",
       "name": "时间线条目可点击跳转详情",
       "ok": true,
-      "detail": "http://127.0.0.1:55425/articles/personal-ai-workflow"
+      "detail": "http://127.0.0.1:57354/articles/personal-ai-workflow"
     },
     {
       "group": "四、⌘K 搜索（Pagefind）与哨兵检索",
@@ -832,7 +832,7 @@
       "group": "四、⌘K 搜索（Pagefind）与哨兵检索",
       "name": "↑↓ + Enter 可打开当前选中的搜索结果",
       "ok": true,
-      "detail": "url=http://127.0.0.1:55425/topics/table-tennis/ expected=http://127.0.0.1:55425/topics/table-tennis/"
+      "detail": "url=http://127.0.0.1:57354/topics/table-tennis/ expected=http://127.0.0.1:57354/topics/table-tennis/"
     },
     {
       "group": "四、⌘K 搜索（Pagefind）与哨兵检索",
@@ -910,7 +910,7 @@
       "group": "五、AI 模板工作台（筛选 / 无刷新抽屉 / 复制 Prompt）",
       "name": "点击卡片 URL 同步为 /templates/handoff",
       "ok": true,
-      "detail": "http://127.0.0.1:55425/templates/handoff"
+      "detail": "http://127.0.0.1:57354/templates/handoff"
     },
     {
       "group": "五、AI 模板工作台（筛选 / 无刷新抽屉 / 复制 Prompt）",
@@ -928,7 +928,7 @@
       "group": "五、AI 模板工作台（筛选 / 无刷新抽屉 / 复制 Prompt）",
       "name": "Pro 模板展示 ✦ Pro 徽标与锁卡，完整 Prompt / 复制按钮不渲染",
       "ok": true,
-      "detail": "✎ 文字 ✦ Pro AI 与 Agent 工程 2026.12.19 把零散记录变成工程交接  分清已完成、已验证和待确认的事项。  适用"
+      "detail": "文字 ✦ Pro AI 与 Agent 工程 2026.12.19 把零散记录变成工程交接  分清已完成、已验证和待确认的事项。  适用场景"
     },
     {
       "group": "五、AI 模板工作台（筛选 / 无刷新抽屉 / 复制 Prompt）",
@@ -940,7 +940,7 @@
       "group": "五、AI 模板工作台（筛选 / 无刷新抽屉 / 复制 Prompt）",
       "name": "可继续点击其他卡片切换详情（未刷新）",
       "ok": true,
-      "detail": "http://127.0.0.1:55425/templates/mono-cover"
+      "detail": "http://127.0.0.1:57354/templates/mono-cover"
     },
     {
       "group": "五、AI 模板工作台（筛选 / 无刷新抽屉 / 复制 Prompt）",
@@ -964,13 +964,13 @@
       "group": "五、AI 模板工作台（筛选 / 无刷新抽屉 / 复制 Prompt）",
       "name": "关闭抽屉：URL 回到 /templates 且收起面板",
       "ok": true,
-      "detail": "http://127.0.0.1:55425/templates"
+      "detail": "http://127.0.0.1:57354/templates"
     },
     {
       "group": "五、AI 模板工作台（筛选 / 无刷新抽屉 / 复制 Prompt）",
       "name": "浏览器后退可恢复详情（popstate）",
       "ok": true,
-      "detail": "http://127.0.0.1:55425/templates/mono-cover"
+      "detail": "http://127.0.0.1:57354/templates/mono-cover"
     },
     {
       "group": "五、AI 模板工作台（筛选 / 无刷新抽屉 / 复制 Prompt）",
@@ -988,7 +988,7 @@
       "group": "六、Pro 指南阅读器（TOC / 字体 / 字号 / 复制 / 分享 / 暗黑）",
       "name": "桌面三栏：左 228px 粘性目录 + 中 780px 正文",
       "ok": true,
-      "detail": "{\"asideW\":228,\"asideLeft\":125,\"articleLeft\":393,\"articleW\":780,\"proseW\":780,\"sticky\":\"sticky\"}"
+      "detail": "{\"asideW\":228,\"asideLeft\":125,\"articleLeft\":393,\"articleW\":780,\"proseW\":696,\"sticky\":\"sticky\"}"
     },
     {
       "group": "六、Pro 指南阅读器（TOC / 字体 / 字号 / 复制 / 分享 / 暗黑）",
@@ -1018,7 +1018,7 @@
       "group": "六、Pro 指南阅读器（TOC / 字体 / 字号 / 复制 / 分享 / 暗黑）",
       "name": "解锁卡片含单篇 / 永久 Pro 说明且无假支付",
       "ok": true,
-      "detail": "🔒  PRO · 后半段解锁   免费试读到这里，正文还有约 45% 的干货  后面 4 个小节包含完整的角色提示词、可落地的配置与代码、验收清单和踩坑复盘—"
+      "detail": "Pro  PRO / 后半段解锁  免费试读到这里， 正文还有约 45% 的干货  后面 4 个小节包含完整的角色提示词、可落地的配置与代码、验收清单和踩坑复盘"
     },
     {
       "group": "六、Pro 指南阅读器（TOC / 字体 / 字号 / 复制 / 分享 / 暗黑）",
@@ -1060,7 +1060,7 @@
       "group": "六、Pro 指南阅读器（TOC / 字体 / 字号 / 复制 / 分享 / 暗黑）",
       "name": "分享链接 → Toast 提示且剪贴板为当前 URL",
       "ok": true,
-      "detail": "http://127.0.0.1:55425/articles/personal-ai-workflow"
+      "detail": "http://127.0.0.1:57354/articles/personal-ai-workflow"
     },
     {
       "group": "六、Pro 指南阅读器（TOC / 字体 / 字号 / 复制 / 分享 / 暗黑）",
@@ -1126,7 +1126,7 @@
       "group": "七、移动端交互（390×844）",
       "name": "移动端菜单可跳转到 /articles",
       "ok": true,
-      "detail": "http://127.0.0.1:55425/articles"
+      "detail": "http://127.0.0.1:57354/articles"
     },
     {
       "group": "七、移动端交互（390×844）",
@@ -1168,7 +1168,7 @@
       "group": "七、移动端交互（390×844）",
       "name": "移动端点击模板 → 全屏详情抽屉 + URL 同步",
       "ok": true,
-      "detail": "{\"paneBox\":{\"x\":0,\"y\":0,\"width\":390,\"height\":844},\"paneState\":{\"open\":true,\"bodyLocked\":true,\"position\":\"fixed\"},\"url\":\"http://127.0.0.1:55425/templates/mono-cover\"}"
+      "detail": "{\"paneBox\":{\"x\":0,\"y\":0,\"width\":390,\"height\":844},\"paneState\":{\"open\":true,\"bodyLocked\":true,\"position\":\"fixed\"},\"url\":\"http://127.0.0.1:57354/templates/mono-cover\"}"
     },
     {
       "group": "七、移动端交互（390×844）",
@@ -1216,7 +1216,7 @@
       "group": "七、移动端交互（390×844）",
       "name": "关于页：自然比例肖像 + Now + 3 组工具 + 3 个项目 + 联系",
       "ok": true,
-      "detail": "{\"portrait\":{\"w\":348,\"h\":232},\"projects\":3,\"toolGroups\":3,\"hasNow\":true,\"contact\":true}"
+      "detail": "{\"portrait\":{\"w\":340,\"h\":227},\"projects\":3,\"toolGroups\":3,\"hasNow\":true,\"contact\":true}"
     },
     {
       "group": "七、移动端交互（390×844）",
@@ -1234,7 +1234,7 @@
       "group": "八、文章列表筛选 / 主题聚合 / 生活 / 关于 / 404",
       "name": "切换「实战指南」→ 2 篇",
       "ok": true,
-      "detail": "count=2 url=http://127.0.0.1:55425/articles?kind=guide"
+      "detail": "count=2 url=http://127.0.0.1:57354/articles?kind=guide"
     },
     {
       "group": "八、文章列表筛选 / 主题聚合 / 生活 / 关于 / 404",

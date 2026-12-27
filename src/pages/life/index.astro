@@ -40,7 +40,7 @@ const jsonLd = {
 >
   <div class="wrap">
     <header class="page-head">
-      <p class="eyebrow">Life · 生活</p>
+      <p class="eyebrow">Life / 生活</p>
       <h1 class="page-title">一卷日常胶片</h1>
       <p class="page-lead">这里只放生活本身：几张随拍、一段短片、一些当时没来得及说完的话。按时间倒序，慢慢翻。</p>
     </header>
@@ -57,10 +57,10 @@ const jsonLd = {
                 <p class="font-display text-[2rem] font-bold leading-none tracking-tight text-ink">
                   {String(d.date.getUTCDate()).padStart(2, '0')}
                 </p>
-                <p class="mt-2 font-mono text-[0.74rem] uppercase tracking-[0.12em] text-ink3">
-                  {formatDate(d.date)} · {String(index + 1).padStart(2, '0')} / {String(entries.length).padStart(2, '0')}
+                <p class="mt-2 font-mono text-[0.72rem] uppercase tracking-[0.08em] text-ink3">
+                  {formatDate(d.date)}
                 </p>
-                {d.location && <p class="mt-1.5 text-[0.82rem] text-ink2">📍 {d.location}</p>}
+                {d.location && <p class="mt-1.5 text-[0.82rem] text-ink2">{d.location}</p>}
               </div>
 
               <div class="min-w-0">
@@ -82,11 +82,11 @@ const jsonLd = {
                 )}
 
                 {d.video && (
-                  <figure class="mt-3">
-                    <div class="overflow-hidden rounded-[14px] border border-line bg-paper2">
+                  <figure class="mt-4">
+                    <div class="life-video-frame">
                       <video controls playsinline preload="metadata" poster={d.videoPoster ?? d.images[0]?.src} src={d.video} class="aspect-video w-full" aria-label={`${d.title}，6 秒无声短片`} />
                     </div>
-                    <figcaption class="mt-2 text-center font-mono text-[0.7rem] text-ink3">6 秒 · 无声 · 原创演示剪辑</figcaption>
+                    <figcaption class="mt-2 text-center font-mono text-[0.68rem] tracking-[0.02em] text-ink3">6 秒 / 无声 / 原创演示剪辑</figcaption>
                   </figure>
                 )}
 
@@ -110,8 +110,8 @@ const jsonLd = {
       }
     </div>
 
-    <div class="paper-panel mt-4 flex flex-col items-start gap-3 px-5 py-5 sm:flex-row sm:items-center sm:justify-between">
-      <p class="text-[0.86rem] leading-relaxed text-ink2">
+    <div class="mt-8 flex flex-col items-start gap-3 border-t border-line pt-6 sm:flex-row sm:items-center sm:justify-between">
+      <p class="max-w-[60ch] text-[0.86rem] leading-relaxed text-ink2">
         历史生活记录整理完成后会按同一格式继续并入这条时间线；想先看看别的，可以去读一篇实战指南。
       </p>
       <div class="flex shrink-0 gap-2">
@@ -142,6 +142,20 @@ const jsonLd = {
     </div>
   </div>
 </BaseLayout>
+
+<style>
+  .life-video-frame {
+    padding: 4px;
+    border: 1px solid var(--c-line);
+    border-radius: 14px;
+    background: var(--c-card);
+  }
+
+  .life-video-frame video {
+    display: block;
+    border-radius: 9px;
+  }
+</style>
 
 <script>
   const box = document.getElementById('lightbox');

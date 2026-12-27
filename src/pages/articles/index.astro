@@ -32,7 +32,7 @@ const jsonLd = {
 >
   <TopicLayout>
     <header class="page-head">
-      <p class="eyebrow">Articles · 文章</p>
+      <p class="eyebrow">Articles / 文章</p>
       <h1 class="page-title">实战指南与思考沉淀</h1>
       <p class="page-lead">能照着复现的做法写进实战指南，把一个具体问题想透的笔记写进思考沉淀。技术之外，也留了儿童教育、乒乓球和写作的位置。</p>
     </header>
@@ -60,7 +60,7 @@ const jsonLd = {
       </div>
     </section>
 
-    <p class="mt-5 text-[0.82rem] text-ink3" id="article-count" aria-live="polite">共 {articles.length} 篇 · 按发布时间倒序</p>
+    <p class="mt-5 text-[0.8rem] text-ink3" id="article-count" aria-live="polite">共 {articles.length} 篇 / 按发布时间倒序</p>
 
     <!-- 文章列表 -->
     <section class="mt-4 space-y-4" id="article-list" aria-label="文章列表">
@@ -77,14 +77,14 @@ const jsonLd = {
             >
               <div class="flex flex-col gap-4 p-5 sm:flex-row sm:items-stretch sm:gap-6 sm:p-6">
                 {article.data.cover && (
-                  <div class="order-1 shrink-0 overflow-hidden rounded-[12px] border border-line sm:order-2 sm:w-[200px]">
+                  <div class="order-1 shrink-0 self-start overflow-hidden rounded-[14px] border border-line bg-paper p-1 sm:order-2 sm:w-[208px] sm:self-center">
                     <img
                       src={article.data.cover}
                       alt={article.data.coverAlt ?? ''}
                       width="768"
                       height="512"
                       loading="lazy"
-                      class="h-40 w-full object-cover transition-transform duration-500 group-hover:scale-[1.03] sm:h-full sm:min-h-[150px]"
+                      class="h-40 w-full rounded-[9px] object-cover transition-transform duration-500 group-hover:scale-[1.02] sm:h-[138px]"
                     />
                   </div>
                 )}
@@ -110,9 +110,6 @@ const jsonLd = {
                     <time datetime={isoDate(article.data.date)}>{formatDate(article.data.date)}</time>
                     <span>约 {minutes} 分钟</span>
                     <span class="hidden sm:inline">{ARTICLE_KINDS[article.data.kind].short}</span>
-                    <span class="ml-auto inline-flex items-center gap-1 font-sans text-[0.8rem] font-medium text-amber-ink">
-                      {isPro ? '试读前 55% →' : '阅读全文 →'}
-                    </span>
                   </div>
                 </div>
               </div>
@@ -153,7 +150,7 @@ const jsonLd = {
     kindBtns.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.filterKind === state.kind)));
     topicBtns.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.filterTopic === state.topic)));
     if (countEl) {
-      countEl.textContent = visible === cards.length ? `共 ${cards.length} 篇 · 按发布时间倒序` : `筛选后 ${visible} 篇 / 共 ${cards.length} 篇`;
+      countEl.textContent = visible === cards.length ? `共 ${cards.length} 篇 / 按发布时间倒序` : `筛选后 ${visible} 篇 / 共 ${cards.length} 篇`;
     }
     emptyEl?.classList.toggle('hidden', visible !== 0);
     if (push) {

@@ -108,17 +108,17 @@ const jsonLd = [
     <div class="mt-5 grid gap-8 lg:grid-cols-[228px_minmax(0,1fr)] xl:grid-cols-[228px_minmax(0,780px)_minmax(0,1fr)] xl:gap-10">
       <!-- 左栏：228px 粘性目录 -->
       <aside class="hidden lg:block" aria-label="文章目录" data-pagefind-ignore>
-        <div class="sticky top-24 max-h-[calc(100vh-7.5rem)] overflow-y-auto pb-6 pr-1">
-          <div class="paper-panel px-3.5 py-4">
-            <div class="flex items-center justify-between px-1">
+        <div class="sticky top-24 max-h-[calc(100vh-7.5rem)] overflow-y-auto pb-6 pr-2">
+          <div class="px-1">
+            <div class="flex items-baseline justify-between border-b border-line pb-2.5">
               <p class="font-mono text-[0.68rem] font-semibold uppercase tracking-[0.16em] text-ink3">本卷目录</p>
-              <span class="font-mono text-[0.68rem] text-ink3">{toc.length} 节</span>
+              <span class="font-mono text-[0.66rem] tabular-nums text-ink3">{toc.length} 节</span>
             </div>
-            <div class="mx-1 mt-2.5 h-1 overflow-hidden rounded-full bg-line">
-              <div id="read-progress" class="h-full w-0 rounded-full bg-amber transition-[width] duration-150"></div>
+            <div class="mt-3 h-px overflow-hidden bg-line">
+              <div id="read-progress" class="h-full w-0 bg-amber transition-[width] duration-200 ease-out"></div>
             </div>
-            <p class="mt-1.5 px-1 font-mono text-[0.68rem] text-ink3">
-              已读 <span id="read-percent">0</span>% · 约 {minutes} 分钟
+            <p class="mt-2 font-mono text-[0.66rem] tabular-nums text-ink3">
+              已读 <span id="read-percent">0</span>% / 约 {minutes} 分钟
             </p>
             <nav class="toc-nav mt-3" aria-label="桌面端目录" data-toc="desktop">
               {
@@ -137,9 +137,9 @@ const jsonLd = [
               }
             </nav>
             {isPro && (
-              <div class="mt-3 rounded-xl border border-dashed border-amber/45 bg-amber-bg/60 px-3 py-2.5 text-[0.74rem] leading-relaxed text-amber-ink">
-                前 {freeSections} 节免费试读，后 {lockedSections} 节为 <strong>✦ Pro</strong> 内容。
-              </div>
+              <p class="mt-4 border-l border-line-strong px-1 pl-3 text-[0.72rem] leading-relaxed text-ink3">
+                前 {freeSections} 节免费试读 / 后 {lockedSections} 节为 <strong class="font-semibold text-amber-ink">✦ Pro</strong> 内容。
+              </p>
             )}
           </div>
         </div>
@@ -273,7 +273,7 @@ const jsonLd = [
           {
             related.length > 0 && (
               <section class="mt-9" aria-labelledby="related-title">
-                <h2 id="related-title" class="font-display text-[1.15rem] font-bold tracking-tight">同主题延伸 · {article.data.topic}</h2>
+                <h2 id="related-title" class="font-display text-[1.15rem] font-bold tracking-tight">同主题延伸 / {article.data.topic}</h2>
                 <ul class="mt-3 space-y-2">
                   {related.map((r) => (
                     <li>

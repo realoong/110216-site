@@ -26,9 +26,10 @@ const InitialBody = initialEntry?.Content ?? null;
 
 const kinds = Object.keys(TEMPLATE_KINDS) as TemplateKind[];
 const countOf = (kind: TemplateKind) => templates.filter((t) => t.data.kind === kind).length;
+const visibleKinds = kinds.filter((k) => countOf(k) > 0);
 const proCount = templates.filter((t) => t.data.tier === 'pro').length;
 
-const summary = `${templates.length} 条原创 AI 模板：${kinds.map(k => `${TEMPLATE_KINDS[k].label} ${countOf(k)}`).join('、')}`;
+const summary = `${templates.length} 条原创 AI 模板：${visibleKinds.map(k => `${TEMPLATE_KINDS[k].label} ${countOf(k)}`).join('、')}`;
 const searchText = (t: Template) =>
   [
     t.data.title,
@@ -80,27 +81,26 @@ const jsonLd = initialTemplate
 <BaseLayout title={pageTitle} description={pageDesc} navKey="templates" ogImage={ogImage} jsonLd={jsonLd}>
   <TopicLayout>
     <header class="page-head">
-      <p class="eyebrow">AI Templates · 精选画廊</p>
+      <p class="eyebrow">AI Templates / 精选画廊</p>
       <h1 class="page-title">AI 模板</h1>
     </header>
 
     <div id="tpl-workbench" data-initial={initialSlug} class="grid items-start gap-6">
       <!-- 左：筛选 + 列表 -->
       <section id="tpl-list-pane" aria-label="模板列表" class="min-w-0">
-        <div class="flex flex-wrap items-center justify-between gap-3" data-pagefind-ignore>
-          <div class="flex flex-wrap items-center gap-2">
+        <div class="tpl-toolbar flex flex-col gap-3 md:flex-row md:items-center md:gap-4" data-pagefind-ignore>
+          <div class="tpl-kinds flex min-w-0 flex-wrap items-center gap-1.5">
             <button type="button" class="chip" data-tpl-kind="all" aria-pressed="true">全部 <span class="chip-count">{templates.length}</span></button>
             {
-              kinds.map((k) => (
+              visibleKinds.map((k) => (
                 <button type="button" class="chip" data-tpl-kind={k} aria-pressed="false">
-                  <span aria-hidden="true">{TEMPLATE_KINDS[k].icon}</span>
                   {TEMPLATE_KINDS[k].label}
                   <span class="chip-count">{countOf(k)}</span>
                 </button>
               ))
             }
           </div>
-          <div class="relative min-w-0 grow max-w-full">
+          <div class="tpl-search relative min-w-0 flex-1">
             <svg class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
               <circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path>
             </svg>
@@ -108,17 +108,17 @@ const jsonLd = initialTemplate
               id="tpl-search"
               type="search"
               class="input pl-9"
-              placeholder="搜索模板、场景或关键词"
+              placeholder="搜索模板或关键词"
               autocomplete="off"
               aria-label="按关键词过滤模板"
             />
           </div>
           <p class="sr-only" id="tpl-count" aria-live="polite">
-            显示 {templates.length} / {templates.length} 条 · 其中 {proCount} 条为 ✦ Pro
+            显示 {templates.length} / {templates.length} 条 / 其中 {proCount} 条为 ✦ Pro
           </p>
         </div>
 
-        <div id="tpl-list" class="mt-6 grid gap-5 sm:grid-cols-2" aria-live="polite">
+        <div id="tpl-list" class="mt-5 grid gap-4 sm:grid-cols-2" aria-live="polite">
           {
             rendered.map(({ template: t }) => {
               const d = t.data;
@@ -134,16 +134,17 @@ const jsonLd = initialTemplate
                   aria-current={selected ? 'true' : 'false'}
                   aria-label={`查看模板详情：${d.title}`}
                 >
-                  <span class="relative block overflow-hidden rounded-xl border border-line">
-                    <img src={d.cover} alt={d.coverAlt} width="1152" height="864" class="aspect-[4/3] w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]" />
-                    <span class="absolute right-3 top-3 rounded-full bg-paper/90 px-3 py-1 text-xs font-medium backdrop-blur-sm">
-                      {meta.label}{d.tier === 'pro' && <span class="text-amber-ink"> · ✦ Pro</span>}
+                  <span class="tpl-cover">
+                    <img src={d.cover} alt={d.coverAlt} width="1152" height="864" loading="lazy" class="tpl-cover-img" />
+                    <span class="tpl-tag">
+                      <span>{meta.label}</span>
+                      {d.tier === 'pro' && <span class="tpl-tag-pro">✦ Pro</span>}
                     </span>
                   </span>
-                  <span class="truncate px-1 pt-1 font-display text-lg font-bold group-hover:text-amber-ink">{d.title}</span>
-                  <span class="truncate px-1 text-sm text-ink2">{d.description}</span>
-                  <span class="mx-1 mt-1 flex justify-between border-t border-line pt-3 text-xs text-ink3">
-                    {d.topic}<span class="font-medium text-amber-ink">查看 →</span>
+                  <span class="tpl-body">
+                    <span class="tpl-title">{d.title}</span>
+                    <span class="tpl-desc">{d.description}</span>
+                    <span class="tpl-meta">{d.topic}</span>
                   </span>
                 </button>
               );
@@ -160,8 +161,8 @@ const jsonLd = initialTemplate
       <!-- 右：分栏抽屉（桌面粘性 / 移动端全屏） -->
       <aside id="tpl-detail-pane" class:list={['tpl-pane', initialSlug && 'is-open']} aria-label="模板详情">
         <div class="tpl-pane-inner">
-          <div class="sticky top-0 z-10 mb-3 flex items-center justify-between gap-3 bg-paper py-2 lg:bg-card">
-            <span class="font-mono text-[0.68rem] font-semibold uppercase tracking-[0.16em] text-ink3">模板详情 · Detail</span>
+          <div class="tpl-pane-head sticky top-0 z-10 mb-4 flex items-center justify-between gap-3 bg-paper py-2 lg:bg-card">
+            <span class="font-mono text-[0.68rem] font-semibold uppercase tracking-[0.16em] text-ink3">模板详情</span>
             <button type="button" class="tool-btn" data-tpl-close aria-label="返回模板列表">← 返回列表</button>
           </div>
           <div id="tpl-detail-content">
@@ -229,7 +230,7 @@ const jsonLd = initialTemplate
     });
     if (countEl) {
       countEl.textContent =
-        visible === total ? `显示 ${total} / ${total} 条 · 点击卡片查看详情` : `筛选后 ${visible} / ${total} 条 · 点击卡片查看详情`;
+        visible === total ? `显示 ${total} / ${total} 条，点击卡片查看详情` : `筛选后 ${visible} / ${total} 条，点击卡片查看详情`;
     }
     emptyEl?.classList.toggle('hidden', visible !== 0);
   }

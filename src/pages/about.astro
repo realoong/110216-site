@@ -130,12 +130,12 @@ const jsonLd = [
   <div class="wrap">
     <!-- 作者简介 -->
     <header class="page-head">
-      <p class="eyebrow">About · 关于</p>
-      <h1 class="page-title">Loong <span class="font-normal text-ink3">·</span> 在 AI、工程与生活之间</h1>
+      <p class="eyebrow">About / 关于</p>
+      <h1 class="page-title">Loong <span class="font-normal text-ink3">/</span> 在 AI、工程与生活之间</h1>
     </header>
 
     <section class="grid items-center gap-8 md:grid-cols-[minmax(0,340px)_minmax(0,1fr)] md:gap-12" aria-label="作者简介">
-      <div class="overflow-hidden rounded-[20px] border border-line shadow-paper">
+      <div class="about-portrait">
         <img src="/images/portrait.jpg" alt="Loong 的肖像：黑色外套、白色内搭，站在清水混凝土墙前" width="1100" height="733" class="h-auto w-full object-cover" fetchpriority="high" />
       </div>
       <div>
@@ -166,7 +166,7 @@ const jsonLd = [
     <section id="now" class="scroll-mt-24 pt-12" aria-labelledby="now-title">
       <div class="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <p class="eyebrow">Now · 此刻</p>
+          <p class="eyebrow">Now / 此刻</p>
           <h2 id="now-title" class="mt-1.5 font-display text-[1.7rem] font-bold tracking-tight">我现在在做什么</h2>
         </div>
         <p class="font-mono text-[0.72rem] text-ink3">更新于 {nowUpdated}</p>
@@ -199,7 +199,7 @@ const jsonLd = [
 
     <!-- 工具与 AI 模型 -->
     <section id="tools" class="scroll-mt-24 pt-12" aria-labelledby="tools-title">
-      <p class="eyebrow">Stack · 龙哥推荐清单</p>
+      <p class="eyebrow">Stack / 龙哥推荐清单</p>
       <h2 id="tools-title" class="mt-1.5 font-display text-[1.7rem] font-bold tracking-tight">我在用的工具与 AI 模型</h2>
       <p class="page-lead">只列真正在用的，并写一句大实话式的简评。工具会换，判断标准不变：能离线、能导出、出了问题我知道去哪儿找。</p>
 
@@ -208,7 +208,7 @@ const jsonLd = [
           toolGroups.map((group) => (
             <section class="card p-5" aria-label={group.title}>
               <div class="flex items-center gap-2.5 border-b border-line pb-4">
-                <span class="flex h-9 w-9 items-center justify-center rounded-xl border border-amber/35 bg-amber-bg text-amber-ink" aria-hidden="true">{group.icon}</span>
+                <span class="flex h-8 w-8 items-center justify-center rounded-lg border border-line bg-paper font-mono text-[0.86rem] text-ink2" aria-hidden="true">{group.icon}</span>
                 <div>
                   <h3 class="font-display text-[1.15rem] font-bold leading-tight">{group.title}</h3>
                   <p class="mt-0.5 text-[0.74rem] text-ink3">{group.note}</p>
@@ -219,7 +219,7 @@ const jsonLd = [
                   <li class="py-3.5">
                     <div class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
                       <span class="text-[0.95rem] font-semibold">{item.name}</span>
-                      <span class="font-mono text-[0.68rem] uppercase tracking-wide text-amber-ink">{item.role}</span>
+                      <span class="font-mono text-[0.68rem] uppercase tracking-[0.04em] text-ink3">{item.role}</span>
                     </div>
                     <p class="mt-1.5 text-[0.85rem] leading-relaxed text-ink2">{item.comment}</p>
                   </li>
@@ -235,7 +235,7 @@ const jsonLd = [
 
     <!-- 实践项目 -->
     <section id="projects" class="scroll-mt-24 pt-12" aria-labelledby="projects-title">
-      <p class="eyebrow">Projects · 实践项目</p>
+      <p class="eyebrow">Projects / 实践项目</p>
       <h2 id="projects-title" class="mt-1.5 font-display text-[1.7rem] font-bold tracking-tight">我的实践项目</h2>
       <p class="page-lead">三个长期在做的项目，彼此之间互相喂养：工作流沉淀出指南，知识系统支撑写作，个人站把两者装订成册。</p>
 
@@ -244,7 +244,7 @@ const jsonLd = [
           projects.map((p) => (
             <article id={p.id} class="card card-hover flex scroll-mt-24 flex-col p-6" aria-labelledby={`${p.id}-title`}>
               <div class="flex items-center justify-between">
-                <span class="font-mono text-[0.72rem] font-semibold tracking-[0.18em] text-amber-ink">PROJECT {p.index}</span>
+                <span class="font-mono text-[0.68rem] font-medium tracking-[0.16em] text-ink3">PROJECT {p.index}</span>
                 <span class="badge badge-free">{p.status}</span>
               </div>
               <h3 id={`${p.id}-title`} class="mt-4 font-display text-[1.4rem] font-bold leading-tight tracking-tight">{p.title}</h3>
@@ -259,7 +259,7 @@ const jsonLd = [
                 {p.links.map((link) => (
                   <li>
                     <a href={link.href} class="group flex items-start gap-2 text-[0.86rem] font-medium text-ink transition-colors hover:text-amber-ink">
-                      <span class="mt-[2px] text-amber-ink" aria-hidden="true">→</span>
+                      <span class="mt-[1px] text-ink3 transition-colors group-hover:text-amber-ink" aria-hidden="true">→</span>
                       <span>{link.label}</span>
                     </a>
                   </li>
@@ -275,11 +275,11 @@ const jsonLd = [
 
     <!-- 联系 -->
     <section id="contact" class="scroll-mt-24 pt-12" aria-labelledby="contact-title">
-      <p class="eyebrow">Contact · 联系</p>
+      <p class="eyebrow">Contact / 联系</p>
       <h2 id="contact-title" class="mt-1.5 font-display text-[1.7rem] font-bold tracking-tight">找到我</h2>
       <div class="mt-6 grid gap-4 md:grid-cols-2">
         <div class="paper-panel p-6">
-          <h3 class="font-display text-[1.1rem] font-bold">公众号 · 微信</h3>
+          <h3 class="font-display text-[1.1rem] font-bold">公众号 / 微信</h3>
           <p class="mt-2 text-[0.9rem] leading-relaxed text-ink2">
             {SITE.wechat}。长文会同步发在公众号；Pro 指南与模板的单篇解锁、永久 Pro 买断咨询，请在公众号后台回复「<strong class="font-semibold text-ink">解锁</strong>」，或通过公众号留言联系我。
           </p>
@@ -312,3 +312,18 @@ const jsonLd = [
     </section>
   </div>
 </BaseLayout>
+
+<style>
+  .about-portrait {
+    padding: 4px;
+    border: 1px solid var(--c-line);
+    border-radius: 16px;
+    background: var(--c-card);
+    box-shadow: var(--shadow-paper);
+  }
+
+  .about-portrait img {
+    display: block;
+    border-radius: 11px;
+  }
+</style>
