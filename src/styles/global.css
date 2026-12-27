@@ -1049,15 +1049,22 @@ html.dark .prose-oil .astro-code span {
     gap: 4px;
   }
 
-  /* 展开时筛选条保持一行：净高一致，收起计数与小图标 */
+  /* 展开时筛选条分两行：分类保持整齐单行，搜索框独占第二行全宽，避免占位文字被截断 */
   #tpl-workbench:has(.tpl-pane.is-open) .tpl-toolbar {
-    flex-wrap: nowrap;
+    flex-wrap: wrap;
     gap: 0.5rem;
   }
 
   #tpl-workbench:has(.tpl-pane.is-open) .tpl-kinds {
+    width: 100%;
+    flex: 0 0 100%;
     flex-wrap: nowrap;
     gap: 0.25rem;
+  }
+
+  #tpl-workbench:has(.tpl-pane.is-open) .tpl-toolbar .tpl-search {
+    width: 100%;
+    flex: 0 0 100%;
   }
 
   #tpl-workbench:has(.tpl-pane.is-open) .tpl-toolbar .chip {

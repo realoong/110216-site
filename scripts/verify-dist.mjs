@@ -5,11 +5,15 @@
  * 1. dist/ 全文（HTML、RSS、Sitemap、Pagefind 索引；gzip 分片先解压）不得出现任何哨兵/草稿特征词；
  * 2. 所有 status !== 'published' 的草稿不得生成路由、不得出现在 sitemap / RSS / 页面标题里；
  * 3. Pro 文章：解锁卡片之后不得再渲染任何文本；锁定小节的 h2/h3 不得出现在产物标题里；
- *    锁定正文句子不得出现在产物 HTML 中；页面必须包含 #article-paywall；
- * 4. Pro 模板：完整 Prompt（含多行 YAML 写法）不得出现在 dist/ 的任何模板 HTML 里
- *    （对 HTML 先做实体解码与空白归一化再匹配）；详情页必须包含 data-pro-lock 锁卡；
+ *    锁定正文句子与锁定小节标题不得出现在任何文本产物（包括跨页面 HTML / XML / JSON / JS / TXT 与
+ *    解压后的 Pagefind gzip 分片）中；页面必须包含 #article-paywall；
+ * 4. Pro 模板：完整 Prompt（含多行 YAML 写法）及其片段不得出现在 dist/ 的任何文本产物里
+ *    （HTML 保留源码解码 / 标签换空格 / 标签直删三视图；非 HTML 与解压后的 Pagefind 分片做归一化匹配）；
+ *    详情页必须包含 data-pro-lock 锁卡；
  * 5. 关键产物文件齐全（首页、404、RSS、Sitemap、Pagefind、_redirects、_headers）。
  * 任一不满足直接以非零退出码阻断构建。
+ *
+ * 支持通过 VERIFY_DIST_DIR / VERIFY_CONTENT_DIR 指向临时夹具目录（供 verify-dist.selftest.mjs 使用）。
  */
 import { readFile, readdir, access } from 'node:fs/promises';
 import { gunzipSync } from 'node:zlib';
@@ -19,8 +23,8 @@ import { parse as parseYaml } from 'yaml';
 import { decodeHTML } from 'entities';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const DIST = path.join(ROOT, 'dist');
-const CONTENT_DIR = path.join(ROOT, 'src', 'content');
+const DIST = process.env.VERIFY_DIST_DIR ? path.resolve(process.env.VERIFY_DIST_DIR) : path.join(ROOT, 'dist');
+const CONTENT_DIR = process.env.VERIFY_CONTENT_DIR ? path.resolve(process.env.VERIFY_CONTENT_DIR) : path.join(ROOT, 'src', 'content');
 
 /** 哨兵特征词：草稿哨兵文件里的独有标记 */
 const SENTINEL_TOKENS = ['ZEBRA-SENTINEL-9F3A2C', 'DRAFT-SENTINEL-ONLY', '哨兵草稿泄露检测词', '草稿哨兵泄露', 'draft-sentinel'];
@@ -68,26 +72,60 @@ function parseFile(source, rel) {
   }
 }
 
-function stripTags(html) {
-  return html
-    .replace(/<[^>]+>/g, '')
-    .replace(/&amp;/g, '&')
-    .replace(/&lt;/g, '<')
-    .replace(/&gt;/g, '>')
-    .replace(/&quot;/g, '"')
-    .replace(/&#39;|&#x27;/g, "'")
-    .replace(/\s+/g, ' ')
-    .trim();
-}
-
 /** HTML 实体解码：使用标准 `entities` 库（覆盖全部命名实体与十进制/十六进制数字实体） */
 function decodeEntities(input) {
   return decodeHTML(input);
 }
 
-/** 空白归一化：把换行、多空格、制表符折叠为单个空格，避免块标量 / 折叠样式带来的差异 */
+/**
+ * 空白归一化：把换行、多空格、制表符折叠为单个空格，避免块标量 / 折叠样式带来的差异；
+ * 同时去掉 Pagefind 分词时插入的零宽字符（U+200B 等），防止索引摘要把泄露文本拆散后漏判。
+ */
 function norm(s) {
-  return String(s).replace(/\s+/g, ' ').trim();
+  return String(s)
+    .replace(/[\u200B-\u200D\u2060\uFEFF]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+/** 构造一个文本产物的匹配视图 */
+function buildViews(text, isHtml) {
+  const decodedNorm = norm(decodeEntities(text));
+  if (!isHtml) {
+    return [text, norm(text), decodedNorm];
+  }
+  // HTML 三视图：
+  //  a) 源码视图：HTML 实体解码 + 空白归一化（覆盖 &amp; / &lbrace; 等转义与多行 YAML 的换行差异）
+  //  b) 文本节点视图（标签替换为空格）：覆盖块级标签把内容分隔在不同段落里的情况
+  //  c) 文本节点视图（标签直接删除）：覆盖 <span>{</span> 这类把内容拆进多个内联标签、浏览器仍能完整展示的写法
+  const noScript = text.replace(/<script[\s\S]*?<\/script>/gi, ' ').replace(/<style[\s\S]*?<\/style>/gi, ' ');
+  const textSpaceNorm = norm(decodeEntities(noScript.replace(/<[^>]+>/g, ' ')));
+  const textConcatNorm = norm(decodeEntities(noScript.replace(/<[^>]+>/g, '')));
+  return [decodedNorm, textSpaceNorm, textConcatNorm];
+}
+
+/** 去掉文章页里合法展示的锁定目录链接（TOC 仅显示锁定标题且锚点指向 #article-paywall），再查是否别处泄露标题 */
+function stripTocLinks(html) {
+  return html
+    .replace(/<a\b[^>]*class="[^"]*\btoc-link\b[^"]*"[^>]*>[\s\S]*?<\/a>/gi, ' ')
+    .replace(/<a\b[^>]*data-locked="true"[^>]*>[\s\S]*?<\/a>/gi, ' ');
+}
+
+/** 全产物扫描：任一产物视图命中任一特征串即返回定位信息 */
+function findFirstMatch(artifacts, needles, transformHtml) {
+  const list = needles.map((s) => norm(s)).filter(Boolean);
+  for (const artifact of artifacts) {
+    const views = transformHtml && artifact.isHtml ? buildViews(transformHtml(artifact.raw), true) : artifact.views;
+    for (const needle of list) {
+      // 同时比对“去空白压缩串”：Pagefind 会把中文切词并用「空格 + 零宽字符」连接，
+      // 仅做空白归一化仍会因词间多出的空格漏判；压缩后比对可覆盖这种索引形态。
+      const compactNeedle = needle.replace(/\s+/g, '');
+      if (views.some((view) => view.includes(needle) || view.replace(/\s+/g, '').includes(compactNeedle))) {
+        return { rel: artifact.rel, needle };
+      }
+    }
+  }
+  return null;
 }
 
 /** 去掉围栏代码块（``` / ~~~），避免把代码块里的 ## 当成真实标题 */
@@ -95,7 +133,7 @@ function stripCodeFences(md) {
   return md.replace(/^( {0,3})(`{3,}|~{3,})[^\n]*\n[\s\S]*?^\1\2[ \t]*$/gm, '');
 }
 
-/** 从锁定区域里提取「有辨识度的正文句子」，用于在产物 HTML 中反查是否泄露 */
+/** 从锁定区域里提取「有辨识度的正文句子」，用于在产物中反查是否泄露 */
 function lockedSentences(inside) {
   return stripCodeFences(inside)
     .split(/\n+/)
@@ -148,11 +186,14 @@ const allFiles = await walk(DIST);
 const textFiles = allFiles.filter((f) => !SKIP_EXT.has(path.extname(f).toLowerCase()));
 
 // ---------------------------------------------------------------------------
-// 1. 哨兵特征词全量扫描（含 gzip 解压后的 Pagefind 分片）
+// 1. 哨兵特征词全量扫描 + 构建全产物匹配视图（HTML 与非 HTML、含 gzip 解压后的 Pagefind 分片）
 // ---------------------------------------------------------------------------
 const hits = [];
+const artifacts = [];
 let gunzipped = 0;
 for (const file of textFiles) {
+  const rel = path.relative(DIST, file).split(path.sep).join('/');
+  const ext = path.extname(file).toLowerCase();
   const buf = await readFile(file);
   const variants = [buf];
   const unpacked = tryGunzip(buf);
@@ -168,7 +209,15 @@ for (const file of textFiles) {
       break;
     }
   }
-  if (hit) hits.push(`${path.relative(DIST, file)} → ${hit}`);
+  if (hit) hits.push(`${rel} → ${hit}`);
+
+  const text = buf.toString('utf8');
+  const isHtml = ext === '.html' || ext === '.htm';
+  artifacts.push({ rel, isHtml, raw: text, views: buildViews(text, isHtml) });
+  if (unpacked !== null) {
+    // Pagefind 的 gzip 分片（.pf_fragment / .pf_index / .pf_meta 等）同样纳入全特征扫描
+    artifacts.push({ rel: `${rel}#gunzip`, isHtml: false, raw: unpacked, views: buildViews(unpacked, false) });
+  }
 }
 if (hits.length) fail(`dist 中发现哨兵特征词：${hits.join(' ; ')}`);
 
@@ -220,7 +269,6 @@ for (const collection of ['articles', 'templates', 'life']) {
         continue;
       }
       const html = await readFile(path.join(DIST, relHtml), 'utf8');
-      const htmlNorm = norm(decodeEntities(html));
       if (!html.includes('id="article-paywall"')) fail(`Pro 文章 ${rel} 的产物缺少 #article-paywall 解锁卡片`);
 
       // 3a. 解锁卡片之后不得再渲染任何正文（防止 </Paywall> 之后的游离内容泄露）
@@ -239,7 +287,7 @@ for (const collection of ['articles', 'templates', 'life']) {
         else notes.push(`Pro 文章解锁卡片之后无游离内容：/${id}`);
       }
 
-      // 3b. 锁定区域（按 MDX 语法先剥离围栏代码块）的标题不得成为 h2/h3，正文句子不得出现在产物里
+      // 3b. 锁定区域（按 MDX 语法先剥离围栏代码块）的标题/正文不得出现在任何产物里
       const md = stripCodeFences(body);
       const openIdx = md.search(/<Paywall[\s>]/);
       const closeIdx = md.lastIndexOf('</Paywall>');
@@ -248,14 +296,20 @@ for (const collection of ['articles', 'templates', 'life']) {
       } else {
         const inside = md.slice(openIdx, closeIdx);
         const lockedHeadings = [...inside.matchAll(/^#{2,3}\s+(.+)$/gm)].map((m) => m[1].replace(/[*_`]/g, '').trim());
-        const renderedHeadings = [...html.matchAll(/<h[23][^>]*>([\s\S]*?)<\/h[23]>/g)].map((m) => norm(decodeEntities(stripTags(m[1]))));
-        const leakedHeadings = lockedHeadings.filter((h) => renderedHeadings.includes(norm(h)));
         const sentences = lockedSentences(inside);
-        const leakedSentences = sentences.filter((sentence) => htmlNorm.includes(norm(sentence)));
-        if (leakedHeadings.length) fail(`Pro 文章 ${rel} 的锁定小节被渲染成标题：${leakedHeadings.join(' / ')}`);
-        if (leakedSentences.length) fail(`Pro 文章 ${rel} 的锁定正文出现在产物中：${leakedSentences[0].slice(0, 50)}…`);
-        if (!leakedHeadings.length && !leakedSentences.length) {
-          notes.push(`Pro 文章锁定内容未泄露：/${id}（核对 ${lockedHeadings.length} 个锁定标题、${sentences.length} 段锁定正文）`);
+
+        // 标题：本页合法 TOC 中会显示锁定标题，先剥离 TOC 链接再扫本页，其余全部产物（含 Pagefind gzip 分片）原样扫描
+        const headingHit = lockedHeadings.length
+          ? findFirstMatch(artifacts, lockedHeadings, (raw) => (raw === html ? stripTocLinks(raw) : raw))
+          : null;
+        if (headingHit) fail(`Pro 文章 ${rel} 的锁定小节标题出现在 ${headingHit.rel}：${headingHit.needle}`);
+
+        // 正文句子：不得出现在任何产物（本页、跨页面、RSS/Sitemap/JSON/JS/TXT、解压后的 Pagefind 分片）
+        const sentenceHit = sentences.length ? findFirstMatch(artifacts, sentences) : null;
+        if (sentenceHit) fail(`Pro 文章 ${rel} 的锁定正文出现在 ${sentenceHit.rel}：${sentenceHit.needle.slice(0, 50)}…`);
+
+        if (!headingHit && !sentenceHit) {
+          notes.push(`Pro 文章锁定内容未泄露：/${id}（核对 ${lockedHeadings.length} 个锁定标题、${sentences.length} 段锁定正文 · 全产物与 gzip 分片 ${artifacts.length} 份视图）`);
         }
       }
     }
@@ -278,34 +332,16 @@ for (const collection of ['articles', 'templates', 'life']) {
           .split(/\n+/)
           .map((s) => norm(s))
           .filter((s) => s.length >= 8);
-        const templateHtmlFiles = textFiles.filter((x) => /\.html$/.test(x) && x.includes(`${path.sep}templates${path.sep}`));
-        let leakedIn = '';
-        for (const f of templateHtmlFiles) {
-          const raw = await readFile(f, 'utf8');
-          // 三份视图都查：
-          //  a) 源码视图：HTML 实体解码 + 空白归一化（覆盖 &amp; / &lbrace; 等转义与多行 YAML 的换行差异）
-          //  b) 文本节点视图（标签替换为空格）：覆盖块级标签把 Prompt 分隔在不同段落里的情况
-          //  c) 文本节点视图（标签直接删除）：覆盖 <span>{</span> 这类把 Prompt 拆进多个内联标签、浏览器仍能完整展示的写法
-          const noScript = raw.replace(/<script[\s\S]*?<\/script>/gi, ' ').replace(/<style[\s\S]*?<\/style>/gi, ' ');
-          const decodedNorm = norm(decodeEntities(raw));
-          const textSpaceNorm = norm(decodeEntities(noScript.replace(/<[^>]+>/g, ' ')));
-          const textConcatNorm = norm(decodeEntities(noScript.replace(/<[^>]+>/g, '')));
-          const views = [decodedNorm, textSpaceNorm, textConcatNorm];
-          const hitFull = promptNorm.length > 0 && views.some((v) => v.includes(promptNorm));
-          const hitSegment = segments.some((seg) => views.some((v) => v.includes(seg)));
-          if (hitFull || hitSegment) {
-            leakedIn = path.relative(DIST, f);
-            break;
-          }
-        }
-        if (leakedIn) fail(`Pro 模板 ${rel} 的完整 Prompt（或其片段）出现在 ${leakedIn}`);
-        else notes.push(`Pro 模板 Prompt 已隐藏：/${id}（${templateHtmlFiles.length} 个模板 HTML 解码归一化后均未命中 Prompt 或其 ${segments.length} 个片段）`);
+        const needles = [promptNorm, ...segments];
+        const hit = findFirstMatch(artifacts, needles);
+        if (hit) fail(`Pro 模板 ${rel} 的完整 Prompt（或其片段）出现在 ${hit.rel}`);
+        else notes.push(`Pro 模板 Prompt 已隐藏：/${id}（全产物 ${artifacts.length} 份视图 · HTML 三视图 + gzip 解压分片均未命中 Prompt 或其 ${segments.length} 个片段）`);
       }
     }
   }
 }
 
-console.log(`[verify-dist] 已检查：草稿 ${draftCount} 条 · Pro 文章 ${proArticleCount} 篇 · Pro 模板 ${proTemplateCount} 条 · 产物文件 ${allFiles.length} 个 · gzip 分片解压 ${gunzipped} 个`);
+console.log(`[verify-dist] 已检查：草稿 ${draftCount} 条 · Pro 文章 ${proArticleCount} 篇 · Pro 模板 ${proTemplateCount} 条 · 产物文件 ${allFiles.length} 个 · gzip 解压分片 ${gunzipped} 个`);
 if (errors.length) {
   console.error(`\n[verify-dist] ❌ 发现 ${errors.length} 个阻断问题，产物不可发布：`);
   for (const e of errors) console.error(`  - ${e}`);

@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-27T01:47:19.444Z",
-  "base": "http://127.0.0.1:57354",
+  "generatedAt": "2026-12-27T02:02:11.283Z",
+  "base": "http://127.0.0.1:60185",
   "browser": "147.0.7727.15",
   "viewport": {
     "desktop": {
@@ -13,8 +13,8 @@
     }
   },
   "summary": {
-    "total": 219,
-    "passed": 219,
+    "total": 224,
+    "passed": 224,
     "failed": 0
   },
   "results": [
@@ -40,7 +40,7 @@
       "group": "一、dist 静态产物与发布闸口（哨兵草稿隔离）",
       "name": "dist 全文（HTML/RSS/Sitemap/Pagefind 索引）不含哨兵特征词",
       "ok": true,
-      "detail": "已扫描 79 个文件"
+      "detail": "已扫描 80 个文件"
     },
     {
       "group": "一、dist 静态产物与发布闸口（哨兵草稿隔离）",
@@ -734,9 +734,9 @@
     },
     {
       "group": "三、首页内容与视觉结构",
-      "name": "首页 Hero 不再套卡片外框，时间线无主题胶囊堆叠且保留缩略图",
+      "name": "首页 Hero 不再套卡片外框，时间线无主题胶囊堆叠且每条都有缩略图（按实际条目动态校验）",
       "ok": true,
-      "detail": "{\"heroCard\":false,\"timelineTopicPills\":0,\"thumbs\":11}"
+      "detail": "{\"heroCard\":false,\"timelineTopicPills\":0,\"itemCount\":11,\"thumbs\":11}"
     },
     {
       "group": "三、首页内容与视觉结构",
@@ -752,9 +752,9 @@
     },
     {
       "group": "三、首页内容与视觉结构",
-      "name": "时间线混排 11 条（4 文章 + 4 模板 + 3 生活）",
+      "name": "时间线混排条目按实际首页条目动态校验（各月合计 = 总条目 = 缩略图数）",
       "ok": true,
-      "detail": "items=11"
+      "detail": "items=11 months=11 thumbs=11"
     },
     {
       "group": "三、首页内容与视觉结构",
@@ -778,7 +778,7 @@
       "group": "三、首页内容与视觉结构",
       "name": "时间线条目可点击跳转详情",
       "ok": true,
-      "detail": "http://127.0.0.1:57354/articles/personal-ai-workflow"
+      "detail": "http://127.0.0.1:60185/articles/personal-ai-workflow"
     },
     {
       "group": "四、⌘K 搜索（Pagefind）与哨兵检索",
@@ -832,7 +832,7 @@
       "group": "四、⌘K 搜索（Pagefind）与哨兵检索",
       "name": "↑↓ + Enter 可打开当前选中的搜索结果",
       "ok": true,
-      "detail": "url=http://127.0.0.1:57354/topics/table-tennis/ expected=http://127.0.0.1:57354/topics/table-tennis/"
+      "detail": "url=http://127.0.0.1:60185/topics/table-tennis/ expected=http://127.0.0.1:60185/topics/table-tennis/"
     },
     {
       "group": "四、⌘K 搜索（Pagefind）与哨兵检索",
@@ -910,7 +910,7 @@
       "group": "五、AI 模板工作台（筛选 / 无刷新抽屉 / 复制 Prompt）",
       "name": "点击卡片 URL 同步为 /templates/handoff",
       "ok": true,
-      "detail": "http://127.0.0.1:57354/templates/handoff"
+      "detail": "http://127.0.0.1:60185/templates/handoff"
     },
     {
       "group": "五、AI 模板工作台（筛选 / 无刷新抽屉 / 复制 Prompt）",
@@ -938,9 +938,21 @@
     },
     {
       "group": "五、AI 模板工作台（筛选 / 无刷新抽屉 / 复制 Prompt）",
+      "name": "模板展开态搜索框独占第二行全宽且占位文字不被截断",
+      "ok": true,
+      "detail": "{\"row\":true,\"searchW\":363,\"inputW\":363,\"available\":311,\"textW\":102,\"placeholder\":\"搜索模板或关键词\"}"
+    },
+    {
+      "group": "五、AI 模板工作台（筛选 / 无刷新抽屉 / 复制 Prompt）",
+      "name": "详情内打开搜索按 Esc 只关闭搜索弹窗，详情与 URL 保持不变",
+      "ok": true,
+      "detail": "{\"modalHidden\":true,\"detailOpen\":true,\"hasDetail\":true,\"path\":\"/templates/handoff\"}"
+    },
+    {
+      "group": "五、AI 模板工作台（筛选 / 无刷新抽屉 / 复制 Prompt）",
       "name": "可继续点击其他卡片切换详情（未刷新）",
       "ok": true,
-      "detail": "http://127.0.0.1:57354/templates/mono-cover"
+      "detail": "http://127.0.0.1:60185/templates/mono-cover"
     },
     {
       "group": "五、AI 模板工作台（筛选 / 无刷新抽屉 / 复制 Prompt）",
@@ -962,15 +974,21 @@
     },
     {
       "group": "五、AI 模板工作台（筛选 / 无刷新抽屉 / 复制 Prompt）",
+      "name": "1.6s 内连续点击复制按钮后干净恢复原始内容（不永久卡在已复制）",
+      "ok": true,
+      "detail": "{\"midCopy\":{\"copied\":true,\"text\":\"✓ 已复制\"},\"afterCopy\":{\"copied\":false,\"text\":\"复制 Prompt\",\"htmlMatch\":true}}"
+    },
+    {
+      "group": "五、AI 模板工作台（筛选 / 无刷新抽屉 / 复制 Prompt）",
       "name": "关闭抽屉：URL 回到 /templates 且收起面板",
       "ok": true,
-      "detail": "http://127.0.0.1:57354/templates"
+      "detail": "http://127.0.0.1:60185/templates"
     },
     {
       "group": "五、AI 模板工作台（筛选 / 无刷新抽屉 / 复制 Prompt）",
       "name": "浏览器后退可恢复详情（popstate）",
       "ok": true,
-      "detail": "http://127.0.0.1:57354/templates/mono-cover"
+      "detail": "http://127.0.0.1:60185/templates/mono-cover"
     },
     {
       "group": "五、AI 模板工作台（筛选 / 无刷新抽屉 / 复制 Prompt）",
@@ -1060,7 +1078,7 @@
       "group": "六、Pro 指南阅读器（TOC / 字体 / 字号 / 复制 / 分享 / 暗黑）",
       "name": "分享链接 → Toast 提示且剪贴板为当前 URL",
       "ok": true,
-      "detail": "http://127.0.0.1:57354/articles/personal-ai-workflow"
+      "detail": "http://127.0.0.1:60185/articles/personal-ai-workflow"
     },
     {
       "group": "六、Pro 指南阅读器（TOC / 字体 / 字号 / 复制 / 分享 / 暗黑）",
@@ -1126,7 +1144,7 @@
       "group": "七、移动端交互（390×844）",
       "name": "移动端菜单可跳转到 /articles",
       "ok": true,
-      "detail": "http://127.0.0.1:57354/articles"
+      "detail": "http://127.0.0.1:60185/articles"
     },
     {
       "group": "七、移动端交互（390×844）",
@@ -1168,7 +1186,7 @@
       "group": "七、移动端交互（390×844）",
       "name": "移动端点击模板 → 全屏详情抽屉 + URL 同步",
       "ok": true,
-      "detail": "{\"paneBox\":{\"x\":0,\"y\":0,\"width\":390,\"height\":844},\"paneState\":{\"open\":true,\"bodyLocked\":true,\"position\":\"fixed\"},\"url\":\"http://127.0.0.1:57354/templates/mono-cover\"}"
+      "detail": "{\"paneBox\":{\"x\":0,\"y\":0,\"width\":390,\"height\":844},\"paneState\":{\"open\":true,\"bodyLocked\":true,\"position\":\"fixed\"},\"url\":\"http://127.0.0.1:60185/templates/mono-cover\"}"
     },
     {
       "group": "七、移动端交互（390×844）",
@@ -1178,9 +1196,21 @@
     },
     {
       "group": "七、移动端交互（390×844）",
+      "name": "移动端打开详情聚焦返回按钮并限制背景交互（inert + aria-hidden）",
+      "ok": true,
+      "detail": "{\"focusOnClose\":true,\"listInert\":true,\"listAriaHidden\":true}"
+    },
+    {
+      "group": "七、移动端交互（390×844）",
       "name": "移动端「← 返回列表」关闭全屏详情并恢复列表",
       "ok": true,
-      "detail": "{\"open\":false,\"bodyLocked\":false}"
+      "detail": "{\"open\":false,\"bodyLocked\":false,\"listInert\":false,\"listAriaHidden\":false,\"focusOnCard\":true}"
+    },
+    {
+      "group": "七、移动端交互（390×844）",
+      "name": "移动端关闭详情后解除背景 inert 并把焦点还给触发卡片",
+      "ok": true,
+      "detail": "{\"open\":false,\"bodyLocked\":false,\"listInert\":false,\"listAriaHidden\":false,\"focusOnCard\":true}"
     },
     {
       "group": "七、移动端交互（390×844）",
@@ -1234,7 +1264,7 @@
       "group": "八、文章列表筛选 / 主题聚合 / 生活 / 关于 / 404",
       "name": "切换「实战指南」→ 2 篇",
       "ok": true,
-      "detail": "count=2 url=http://127.0.0.1:57354/articles?kind=guide"
+      "detail": "count=2 url=http://127.0.0.1:60185/articles?kind=guide"
     },
     {
       "group": "八、文章列表筛选 / 主题聚合 / 生活 / 关于 / 404",

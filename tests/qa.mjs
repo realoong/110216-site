@@ -359,15 +359,21 @@ async function main() {
     const heroState = await page.evaluate(() => ({
       heroCard: !!document.querySelector('section[aria-labelledby="intro-title"] .card'),
       timelineTopicPills: document.querySelectorAll('.timeline-item .badge-topic').length,
+      itemCount: document.querySelectorAll('.timeline-item').length,
       thumbs: document.querySelectorAll('.timeline-item .timeline-thumb img').length,
     }));
-    expect('首页 Hero 不再套卡片外框，时间线无主题胶囊堆叠且保留缩略图', !heroState.heroCard && heroState.timelineTopicPills === 0 && heroState.thumbs === 11, JSON.stringify(heroState));
+    expect(
+      '首页 Hero 不再套卡片外框，时间线无主题胶囊堆叠且每条都有缩略图（按实际条目动态校验）',
+      !heroState.heroCard && heroState.timelineTopicPills === 0 && heroState.itemCount > 0 && heroState.thumbs === heroState.itemCount,
+      JSON.stringify(heroState),
+    );
     const pills = await page.locator('nav[aria-label="主题导航"] a:not([href="/"])').allTextContents();
     expect('侧栏主题导航按已发布内容动态展示 7 个主题', pills.length === 7 && pills.some((t) => t.includes('AI 与 Agent 工程')) && pills.some((t) => t.includes('儿童教育')) && pills.some((t) => t.includes('乒乓球与运动')), pills.map((t) => t.replace(/\s+/g, ' ').trim()).join(' | '));
     const months = await page.locator('[data-month]').evaluateAll((els) => els.map((e) => e.getAttribute('data-month')));
     expect('按月分组：2026-12 与 2026-11', months.join(',') === '2026-12,2026-11', months.join(','));
     const items = await page.locator('.timeline-item').count();
-    expect('时间线混排 11 条（4 文章 + 4 模板 + 3 生活）', items === 11, `items=${items}`);
+    const monthItemTotal = await page.locator('[data-month]').evaluateAll((els) => els.reduce((sum, el) => sum + el.querySelectorAll('.timeline-item').length, 0));
+    expect('时间线混排条目按实际首页条目动态校验（各月合计 = 总条目 = 缩略图数）', items > 0 && items === heroState.itemCount && monthItemTotal === items && heroState.thumbs === items, `items=${items} months=${monthItemTotal} thumbs=${heroState.thumbs}`);
     const types = await page.locator('.timeline-item').evaluateAll((els) => [...new Set(els.map((e) => e.getAttribute('data-type')))].sort().join(','));
     expect('时间线包含 article / template / life 三类', types === 'article,life,template', types);
     const proBadges = await page.locator('.timeline-item .badge-pro').count();
@@ -532,6 +538,57 @@ async function main() {
       handoffText.slice(0, 70).replace(/\n/g, ' '),
     );
     expect('Pro 仅公开场景和变量', handoffText.includes('适用场景') && handoffText.includes('变量结构') && !handoffText.includes('示例输出'));
+
+    // 展开态筛选条：分类独占第一行，搜索框第二行全宽，占位文字宽裕不截断
+    const expandedSearch = await page.evaluate(() => {
+      const kinds = document.querySelector('#tpl-list-pane .tpl-kinds');
+      const search = document.querySelector('#tpl-list-pane .tpl-search');
+      const input = document.getElementById('tpl-search');
+      if (!kinds || !search || !(input instanceof HTMLInputElement)) return null;
+      const kr = kinds.getBoundingClientRect();
+      const sr = search.getBoundingClientRect();
+      const cs = getComputedStyle(input);
+      const canvas = document.createElement('canvas');
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return null;
+      ctx.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+      const textW = ctx.measureText(input.placeholder).width;
+      const padL = parseFloat(cs.paddingLeft);
+      const padR = parseFloat(cs.paddingRight);
+      const available = input.clientWidth - padL - padR;
+      return {
+        row: sr.top >= kr.bottom - 1,
+        searchW: Math.round(sr.width),
+        inputW: Math.round(input.getBoundingClientRect().width),
+        available: Math.round(available),
+        textW: Math.round(textW),
+        placeholder: input.placeholder,
+      };
+    });
+    expect(
+      '模板展开态搜索框独占第二行全宽且占位文字不被截断',
+      !!expandedSearch && expandedSearch.row && expandedSearch.searchW === expandedSearch.inputW && expandedSearch.available >= expandedSearch.textW + 32,
+      JSON.stringify(expandedSearch),
+    );
+
+    // 详情内打开搜索弹窗再按 Esc：只关闭最上层搜索，不关闭详情也不改 URL
+    await page.keyboard.press('Meta+K');
+    await page.waitForSelector('#search-modal:not(.hidden)', { timeout: 3000 });
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(200);
+    const layeredEsc = await page.evaluate(() => ({
+      modalHidden: document.getElementById('search-modal')?.classList.contains('hidden') ?? false,
+      detailOpen: document.getElementById('tpl-detail-pane')?.classList.contains('is-open') ?? false,
+      hasDetail: !!document.querySelector('#tpl-detail-content [data-detail-id="handoff"]'),
+      path: location.pathname,
+    }));
+    expect(
+      '详情内打开搜索按 Esc 只关闭搜索弹窗，详情与 URL 保持不变',
+      layeredEsc.modalHidden && layeredEsc.detailOpen && layeredEsc.hasDetail && layeredEsc.path === '/templates/handoff',
+      JSON.stringify(layeredEsc),
+    );
+    await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+    await page.waitForTimeout(150);
     await page.screenshot({ path: path.join(SHOTS, 'desktop-templates-open.png'), fullPage: true });
 
     // 连续比较：切到免费模板 mono-cover，展示完整 Prompt 并真实复制
@@ -542,11 +599,29 @@ async function main() {
     expect('免费模板展示完整可复制 Prompt 与变量说明', promptText.includes('为 {{主题}} 生成黑白纪实') && (await page.locator('#tpl-detail-content').innerText()).includes('变量说明'), promptText.slice(0, 40));
     expect('免费模板不显示 Pro 锁卡', (await page.locator('#tpl-detail-content [data-pro-lock]').count()) === 0);
 
-    // 复制 Prompt
-    await page.click('#tpl-detail-content [data-copy-prompt]');
+    // 复制 Prompt（先记录未点击前的原始按钮结构）
+    const copySelector = '#tpl-detail-content [data-copy-prompt]';
+    const originalCopyHtml = await page.locator(copySelector).evaluate((el) => el.innerHTML);
+    await page.click(copySelector);
     await waitToast(page, '已复制 Prompt');
     const clip = await page.evaluate(() => navigator.clipboard.readText());
     expect('复制按钮触发 Toast 且剪贴板内容 = 完整 Prompt', clip === promptText.trim(), clip.slice(0, 40));
+
+    // 1.6s 内连续点击复制：每次重置定时器，最终必须恢复原始按钮结构而非永久「已复制」
+    await page.click(copySelector);
+    await page.waitForTimeout(120);
+    await page.click(copySelector);
+    await page.waitForTimeout(120);
+    await page.click(copySelector);
+    await page.waitForTimeout(120);
+    const midCopy = await page.locator(copySelector).evaluate((el) => ({ copied: el.classList.contains('is-copied'), text: (el.textContent ?? '').trim() }));
+    await page.waitForTimeout(1800);
+    const afterCopy = await page.locator(copySelector).evaluate((el) => ({ html: el.innerHTML, copied: el.classList.contains('is-copied'), text: (el.textContent ?? '').trim() }));
+    expect(
+      '1.6s 内连续点击复制按钮后干净恢复原始内容（不永久卡在已复制）',
+      midCopy.copied && midCopy.text.includes('已复制') && !afterCopy.copied && afterCopy.text === '复制 Prompt' && afterCopy.html === originalCopyHtml,
+      JSON.stringify({ midCopy, afterCopy: { copied: afterCopy.copied, text: afterCopy.text, htmlMatch: afterCopy.html === originalCopyHtml } }),
+    );
 
     // 关闭恢复
     await page.click('[data-tpl-close]');
@@ -760,11 +835,24 @@ async function main() {
     const paneState = await page.evaluate(() => ({ open: document.getElementById('tpl-detail-pane').classList.contains('is-open'), bodyLocked: document.body.classList.contains('tpl-open'), position: getComputedStyle(document.getElementById('tpl-detail-pane')).position }));
     expect('移动端点击模板 → 全屏详情抽屉 + URL 同步', paneState.open && paneState.bodyLocked && paneState.position === 'fixed' && paneBox && Math.round(paneBox.x) === 0 && Math.round(paneBox.y) === 0 && Math.round(paneBox.width) === 390 && new URL(page.url()).pathname === '/templates/mono-cover', JSON.stringify({ paneBox, paneState, url: page.url() }));
     expect('移动端详情内可看到复制 Prompt 按钮', await page.locator('#tpl-detail-content [data-copy-prompt]').isVisible());
+    const mobileOpenFocus = await page.evaluate(() => ({
+      focusOnClose: document.activeElement?.hasAttribute('data-tpl-close') ?? false,
+      listInert: document.getElementById('tpl-list-pane')?.hasAttribute('inert') ?? false,
+      listAriaHidden: document.getElementById('tpl-list-pane')?.getAttribute('aria-hidden') === 'true',
+    }));
+    expect('移动端打开详情聚焦返回按钮并限制背景交互（inert + aria-hidden）', mobileOpenFocus.focusOnClose && mobileOpenFocus.listInert && mobileOpenFocus.listAriaHidden, JSON.stringify(mobileOpenFocus));
     await page.screenshot({ path: path.join(SHOTS, 'mobile-templates-detail-open.png'), fullPage: false });
     await page.click('[data-tpl-close]');
     await page.waitForTimeout(350);
-    const backState = await page.evaluate(() => ({ open: document.getElementById('tpl-detail-pane').classList.contains('is-open'), bodyLocked: document.body.classList.contains('tpl-open') }));
+    const backState = await page.evaluate(() => ({
+      open: document.getElementById('tpl-detail-pane').classList.contains('is-open'),
+      bodyLocked: document.body.classList.contains('tpl-open'),
+      listInert: document.getElementById('tpl-list-pane')?.hasAttribute('inert') ?? false,
+      listAriaHidden: document.getElementById('tpl-list-pane')?.hasAttribute('aria-hidden') ?? false,
+      focusOnCard: document.activeElement?.getAttribute('data-template-id') === 'mono-cover',
+    }));
     expect('移动端「← 返回列表」关闭全屏详情并恢复列表', !backState.open && !backState.bodyLocked && new URL(page.url()).pathname === '/templates' && (await page.locator('.tpl-card[data-template-id="mono-cover"]').isVisible()), JSON.stringify(backState));
+    expect('移动端关闭详情后解除背景 inert 并把焦点还给触发卡片', !backState.listInert && !backState.listAriaHidden && backState.focusOnCard, JSON.stringify(backState));
 
     // 移动端生活灯箱
     await page.goto(`${base}/life`, { waitUntil: 'networkidle' });

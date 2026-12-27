@@ -42,7 +42,7 @@ const jsonLd = {
     <header class="page-head">
       <p class="eyebrow">Life / 生活</p>
       <h1 class="page-title">一卷日常胶片</h1>
-      <p class="page-lead">这里只放生活本身：几张随拍、一段短片、一些当时没来得及说完的话。按时间倒序，慢慢翻。</p>
+      <p class="page-lead life-lead">这里只放生活本身：几张随拍、一段短片、一些当时没来得及说完的话。按时间倒序，慢慢翻。</p>
     </header>
 
     <div class="relative">
@@ -144,6 +144,12 @@ const jsonLd = {
 </BaseLayout>
 
 <style>
+  /* 副标题放宽到一行完整容纳，并保留 pretty 折行策略，消除 1366px 下的末行孤字 */
+  .life-lead {
+    max-width: 44rem;
+    text-wrap: pretty;
+  }
+
   .life-video-frame {
     padding: 4px;
     border: 1px solid var(--c-line);

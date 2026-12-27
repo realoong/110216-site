@@ -210,12 +210,69 @@ const jsonLd = initialTemplate
   const emptyEl = document.getElementById('tpl-empty');
   const searchInput = document.getElementById('tpl-search') as HTMLInputElement | null;
   const kindBtns = [...document.querySelectorAll<HTMLButtonElement>('[data-tpl-kind]')];
+  const paneCloseBtn = pane?.querySelector<HTMLButtonElement>('[data-tpl-close]') ?? null;
   const total = cards.length;
 
   let kind = 'all';
   let query = '';
   let currentId: string | null = root?.dataset.initial || null;
+  let lastTriggerCard: HTMLButtonElement | null = null;
+  const copyTimers = new WeakMap<HTMLButtonElement, number>();
+  type InertRecord = { el: HTMLElement; hadInert: boolean; prevAria: string | null };
+  let inertRecords: InertRecord[] = [];
   const isMobile = () => window.innerWidth < 1024;
+
+  /** 收集抽屉打开时会与详情并列展示/可切换到的背景节点（跳过脚本、弹窗与 Toast） */
+  function collectBackgroundElements(): HTMLElement[] {
+    if (!pane) return [];
+    const out: HTMLElement[] = [];
+    const skip = (el: HTMLElement) =>
+      el === pane ||
+      pane.contains(el) ||
+      el.tagName === 'SCRIPT' ||
+      el.tagName === 'STYLE' ||
+      el.tagName === 'TEMPLATE' ||
+      el.id === 'search-modal' ||
+      el.id === 'toast-host' ||
+      el.id === 'lightbox' ||
+      el.getAttribute('role') === 'dialog';
+    const add = (el: Element | null) => {
+      if (el instanceof HTMLElement && !skip(el) && !out.includes(el)) out.push(el);
+    };
+    let cur: Element | null = pane;
+    while (cur && cur !== document.body) {
+      const parent: HTMLElement | null = cur.parentElement;
+      if (!parent) break;
+      // 只标记旁支兄弟，绝不把包含详情抽屉的祖先链（cur）一起 inert
+      for (const sibling of parent.children) if (sibling !== cur) add(sibling);
+      cur = parent;
+    }
+    return out;
+  }
+
+  /** 移动端全屏抽屉打开时限制背景交互与读屏可见性，关闭时完整还原 */
+  function setBackgroundInert(on: boolean) {
+    if (!on) {
+      for (const record of inertRecords) {
+        if (!record.hadInert) record.el.removeAttribute('inert');
+        if (record.prevAria === null) record.el.removeAttribute('aria-hidden');
+        else record.el.setAttribute('aria-hidden', record.prevAria);
+      }
+      inertRecords = [];
+      return;
+    }
+    if (inertRecords.length) return;
+    for (const el of collectBackgroundElements()) {
+      inertRecords.push({ el, hadInert: el.hasAttribute('inert'), prevAria: el.getAttribute('aria-hidden') });
+      el.setAttribute('inert', '');
+      el.setAttribute('aria-hidden', 'true');
+    }
+  }
+
+  function syncBackgroundInert() {
+    const open = !!currentId && !!pane?.classList.contains('is-open');
+    setBackgroundInert(isMobile() && open);
+  }
 
   function applyFilter() {
     const terms = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
@@ -251,29 +308,40 @@ const jsonLd = initialTemplate
     pane.classList.add('is-open');
     syncCardState();
     lockBody();
+    syncBackgroundInert();
     if (push) history.pushState({ tpl: id }, '', `/templates/${id}`);
     pane.scrollTop = 0;
     if (!isMobile() && pane.getBoundingClientRect().top > 160) {
       root?.scrollIntoView({ block: 'start' });
     }
+    // 打开详情后把焦点送到返回按钮，键盘与读屏用户可立即操作抽屉
+    paneCloseBtn?.focus({ preventScroll: true });
     return true;
   }
 
   function closeDetail(push: boolean) {
     if (!pane || !content) return;
+    const wasOpen = !!currentId;
     content.replaceChildren();
     currentId = null;
     pane.classList.remove('is-open');
     syncCardState();
     lockBody();
+    syncBackgroundInert();
     if (push) history.pushState({ tpl: null }, '', '/templates');
+    // 先解除背景 inert，再把焦点还给刚才触发打开的卡片
+    if (wasOpen && lastTriggerCard && document.contains(lastTriggerCard)) {
+      lastTriggerCard.focus({ preventScroll: true });
+    }
   }
 
   // 卡片点击：无刷新同步 URL + 右侧抽屉展开
   cards.forEach((card) =>
     card.addEventListener('click', () => {
       const id = card.dataset.templateId;
-      if (id) renderDetail(id, true);
+      if (!id) return;
+      lastTriggerCard = card;
+      renderDetail(id, true);
     }),
   );
 
@@ -292,21 +360,29 @@ const jsonLd = initialTemplate
       if (!text) return;
       void oil.copy(text, '已复制 Prompt 到剪贴板').then((ok) => {
         if (!ok) return;
-        const original = copyBtn.innerHTML;
+        // 首次点击时缓存原始按钮结构；连续点击只重置同一枚定时器，最终一定回到原始内容
+        if (!copyBtn.dataset.origHtml) copyBtn.dataset.origHtml = copyBtn.innerHTML;
+        const originalHtml = copyBtn.dataset.origHtml;
+        const pending = copyTimers.get(copyBtn);
+        if (pending) window.clearTimeout(pending);
         copyBtn.classList.add('is-copied');
         copyBtn.textContent = '✓ 已复制';
-        window.setTimeout(() => {
+        const timer = window.setTimeout(() => {
+          copyTimers.delete(copyBtn);
           copyBtn.classList.remove('is-copied');
-          copyBtn.innerHTML = original;
+          copyBtn.innerHTML = copyBtn.dataset.origHtml ?? originalHtml;
         }, 1600);
+        copyTimers.set(copyBtn, timer);
       });
     }
   });
 
   document.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape' && currentId && !document.querySelector('dialog[open]')) {
-      closeDetail(true);
-    }
+    if (event.key !== 'Escape' || event.defaultPrevented || !currentId) return;
+    // 分层消费：上层弹窗（搜索 / 灯箱 / 原生 dialog）打开时由上层先处理 Esc，不关闭详情抽屉
+    const topLayer = document.querySelector('dialog[open], #search-modal:not(.hidden), [role="dialog"]:not(.hidden)');
+    if (topLayer) return;
+    closeDetail(true);
   });
 
   // 筛选
@@ -351,9 +427,11 @@ const jsonLd = initialTemplate
     if (!isMobile()) {
       document.body.classList.remove('tpl-open');
       pane.classList.toggle('is-open', !!currentId);
+      syncBackgroundInert();
     } else {
       pane.classList.toggle('is-open', !!currentId);
       lockBody();
+      syncBackgroundInert();
     }
   });
 
@@ -361,8 +439,11 @@ const jsonLd = initialTemplate
   if (currentId) {
     syncCardState();
     lockBody();
+    syncBackgroundInert();
+    if (isMobile()) paneCloseBtn?.focus({ preventScroll: true });
   } else {
     pane?.classList.remove('is-open');
+    syncBackgroundInert();
   }
   applyFilter();
 </script>

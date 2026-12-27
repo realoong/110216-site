@@ -13,6 +13,7 @@
     "build:fast": "node scripts/validate-content.mjs && astro build && pagefind --site dist && node scripts/verify-dist.mjs",
     "validate:content": "node scripts/validate-content.mjs",
     "verify:dist": "node scripts/verify-dist.mjs",
+    "verify:dist:selftest": "node scripts/verify-dist.selftest.mjs",
     "check": "astro check",
     "preview": "astro preview",
     "publish:check": "node scripts/publish-check.mjs",
