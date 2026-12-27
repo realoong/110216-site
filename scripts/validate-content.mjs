@@ -7,7 +7,7 @@
  *   1. 三个集合的已发布条目必须填写 title / description / date / topic 等必填字段；
  *   2. 已发布 Pro 文章必须：设置 previewSections、正文包含 <Paywall ...>…</Paywall>、
  *      <Paywall> 之前的真实二级标题数量恰好等于 previewSections（围栏代码块里的 ## 不计入）、
- *      内部至少还有 1 个二级标题；且 </Paywall> 之后（原始正文，去掉空白与 MDX 注释后）不允许有任何内容；
+ *      内部至少还有 1 个二级标题；全文只允许一组 <Paywall>…</Paywall>，且 </Paywall> 之后（原始正文去掉空白后）不允许有任何内容；
  *   3. 已发布免费文章不得包含 <Paywall>（否则正文会被意外隐藏）；
  *   4. 已发布模板必须具备 scenario / params / input / example / prompt / model / source。
  * 任何一条不满足，直接以非零退出码阻断 npm run build。
@@ -113,9 +113,13 @@ for (const collection of ['articles', 'templates', 'life']) {
         if (!hasOpen || !hasClose) {
           fail(rel, 'Pro 文章正文必须用 <Paywall …> … </Paywall> 包裹锁定内容，否则锁定正文会整篇泄露');
         } else {
+          const openCount = (md.match(/<Paywall[\s>]/g) ?? []).length;
+          const closeCount = (md.match(/<\/Paywall>/g) ?? []).length;
           const openIdx = md.search(/<Paywall[\s>]/);
           const closeIdx = md.lastIndexOf('</Paywall>');
-          if (closeIdx < openIdx) {
+          if (openCount !== 1 || closeCount !== 1) {
+            fail(rel, `Pro 文章只允许一组 <Paywall>…</Paywall>（当前开始标签 ${openCount} 个、结束标签 ${closeCount} 个），否则无法保证锁定范围唯一`);
+          } else if (closeIdx < openIdx) {
             fail(rel, '<Paywall> 闭合顺序错误');
           } else {
             const before = md.slice(0, openIdx);

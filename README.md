@@ -29,9 +29,9 @@ npm run qa           # Playwright 双端自测 + 截图（需先 build）
 
 `npm run build` 是一条完整的发布闸口流水线：
 
-1. `scripts/validate-content.mjs`（阻断）：已发布 Pro 文章必须设置 `previewSections` 且用 `<Paywall>…</Paywall>` 包裹锁定内容，`<Paywall>` 前 h2 数量必须等于 `previewSections`；免费文章不得含 `<Paywall>`；模板/生活必填字段齐全。任何一条不满足直接中止构建。
+1. `scripts/validate-content.mjs`（阻断）：已发布 Pro 文章必须设置 `previewSections` 且用 `<Paywall>…</Paywall>` 包裹锁定内容，`<Paywall>` 前真实 h2 数量（忽略围栏代码块）必须等于 `previewSections`，`</Paywall>` 之后只允许空白；免费文章不得含 `<Paywall>`；模板/生活必填字段齐全。任何一条不满足直接中止构建。
 2. `astro check` + `astro build` + `pagefind --site dist`。
-3. `scripts/verify-dist.mjs`（阻断）：扫描 `dist/` 全文（含解压后的 Pagefind gzip 分片）无哨兵特征词；草稿无路由、标题不出现在任何 HTML/XML；Pro 文章解锁卡片之后无游离内容、锁定 h2/h3 与锁定正文句子均不出现在产物；Pro 模板完整 Prompt（frontmatter 用标准 `yaml` 解析器读取，支持 `|` / `>` 等块标量）经 HTML 实体解码与空白归一化后，不出现在任何模板 HTML；关键产物齐全。
+3. `scripts/verify-dist.mjs`（阻断）：扫描 `dist/` 全文（含解压后的 Pagefind gzip 分片）无哨兵特征词；草稿无路由、标题不出现在任何 HTML/XML；Pro 文章解锁卡片之后无游离内容、锁定 h2/h3 与锁定正文句子均不出现在产物；Pro 模板完整 Prompt（frontmatter 用标准 `yaml` 解析器读取，支持 `|` / `>` 等块标量）经标准 `entities` 库做 HTML 实体解码与空白归一化后，不出现在任何模板 HTML；关键产物齐全。
 
 其它脚本：
 

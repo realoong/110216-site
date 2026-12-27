@@ -282,10 +282,17 @@ for (const collection of ['articles', 'templates', 'life']) {
         let leakedIn = '';
         for (const f of templateHtmlFiles) {
           const raw = await readFile(f, 'utf8');
-          // HTML 实体解码 + 空白归一化后再比对：覆盖 &amp; 等转义以及多行 / 折叠 YAML 的换行差异
+          // 三份视图都查：
+          //  a) 源码视图：HTML 实体解码 + 空白归一化（覆盖 &amp; / &lbrace; 等转义与多行 YAML 的换行差异）
+          //  b) 文本节点视图（标签替换为空格）：覆盖块级标签把 Prompt 分隔在不同段落里的情况
+          //  c) 文本节点视图（标签直接删除）：覆盖 <span>{</span> 这类把 Prompt 拆进多个内联标签、浏览器仍能完整展示的写法
+          const noScript = raw.replace(/<script[\s\S]*?<\/script>/gi, ' ').replace(/<style[\s\S]*?<\/style>/gi, ' ');
           const decodedNorm = norm(decodeEntities(raw));
-          const hitFull = promptNorm.length > 0 && decodedNorm.includes(promptNorm);
-          const hitSegment = segments.some((seg) => decodedNorm.includes(seg));
+          const textSpaceNorm = norm(decodeEntities(noScript.replace(/<[^>]+>/g, ' ')));
+          const textConcatNorm = norm(decodeEntities(noScript.replace(/<[^>]+>/g, '')));
+          const views = [decodedNorm, textSpaceNorm, textConcatNorm];
+          const hitFull = promptNorm.length > 0 && views.some((v) => v.includes(promptNorm));
+          const hitSegment = segments.some((seg) => views.some((v) => v.includes(seg)));
           if (hitFull || hitSegment) {
             leakedIn = path.relative(DIST, f);
             break;
