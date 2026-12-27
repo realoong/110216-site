@@ -133,19 +133,71 @@ function stripCodeFences(md) {
   return md.replace(/^( {0,3})(`{3,}|~{3,})[^\n]*\n[\s\S]*?^\1\2[ \t]*$/gm, '');
 }
 
-/** 从锁定区域里提取「有辨识度的正文句子」，用于在产物中反查是否泄露 */
+/**
+ * 从锁定区域里提取「有辨识度的正文句子」，用于在产物中反查是否泄露。
+ * 编号列表、引用块与代码块内的真实内容行同样纳入探针：剥离列表/引用前缀、跳过纯围栏符号，
+ * 避免付费文章里的列表项、引用与代码片段泄露时漏检。
+ */
 function lockedSentences(inside) {
-  return stripCodeFences(inside)
-    .split(/\n+/)
-    .map((l) => l.trim())
-    .filter((l) => l && !/^#{1,6}\s/.test(l) && !/^[|>\-*+\d]/.test(l) && !/^<\/?/.test(l) && !/^import\s/.test(l) && !/^```/.test(l))
-    .map((l) =>
+  const lines = [];
+  let fence = null;
+  for (const rawLine of inside.split(/\r?\n/)) {
+    let l = rawLine.trim();
+    if (!l) continue;
+    const fenceMatch = l.match(/^(`{3,}|~{3,})/);
+    if (fenceMatch) {
+      if (!fence) fence = { char: fenceMatch[1][0], len: fenceMatch[1].length };
+      else if (fenceMatch[1][0] === fence.char && fenceMatch[1].length >= fence.len) fence = null;
+      continue;
+    }
+    if (!fence) {
+      if (/^#{1,6}\s/.test(l) || /^import\s/.test(l) || /^<\/?[A-Za-z]/.test(l) || /^<!--/.test(l)) continue;
+      l = l.replace(/^(>\s*)+/, '');
+      l = l.replace(/^([-*+]|\d+[.)])\s+/, '');
+      l = l.replace(/^\[[ xX]\]\s*/, '');
+    }
+    if (/^\|?[\s:|-]+\|?$/.test(l)) continue;
+    l = norm(
       l
         .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
         .replace(/[*_`]/g, '')
-        .trim(),
-    )
-    .filter((l) => l.length >= 12 && !/[<>&]/.test(l));
+        .replace(/\|/g, ' '),
+    );
+    // 代码块内只保留有辨识度的内容行：跳过过短的纯路径 / 文件名单词（避免与 URL 等公共文本撞车）
+    if (l.length < 12 || !/[\p{L}\p{N}]/u.test(l)) continue;
+    if (fence && (l.length < 16 || /^[\w./-]+$/.test(l))) continue;
+    lines.push(l);
+  }
+  return lines;
+}
+
+/** 提取固定窗口子串探针：覆盖单行长 Prompt 的任意局部截断泄露（首段 / 中段 / 尾前段 + 滑窗） */
+function windowProbes(text, size = 18, stride = 4) {
+  const s = norm(text);
+  const length = s.length;
+  if (length < 24) return [];
+  const probes = new Set();
+  probes.add(s.slice(0, size));
+  const mid = Math.floor((length - size) / 2);
+  probes.add(s.slice(mid, mid + size));
+  // 尾前段：即便末尾被截掉 10 个字符仍落在泄露片段内
+  probes.add(s.slice(Math.max(0, length - 12 - size), length - 12));
+  for (let i = 0; i + size <= length; i += stride) probes.add(s.slice(i, i + size));
+  probes.add(s.slice(length - size));
+  return [...probes].map(norm).filter((p) => p.length >= size);
+}
+
+/** Pro 模板 Prompt 探针：完整文本 + 行/中文英文标点分句 + 长文本的固定窗口子串 */
+function promptNeedles(prompt) {
+  const promptNorm = norm(prompt);
+  const lines = prompt.split(/\n+/).map(norm).filter((s) => s.length >= 8);
+  const clauses = promptNorm.split(/[。！？；.!?\n]+/).map(norm).filter((s) => s.length >= 8);
+  const sources = [promptNorm, ...lines, ...clauses];
+  const probes = new Set(sources);
+  for (const source of sources) {
+    for (const probe of windowProbes(source)) probes.add(probe);
+  }
+  return [...probes].filter((s) => s.length >= 8);
 }
 
 /** 解压 gzip 内容（Pagefind 的 .pf_fragment 为 gzip 压缩），返回原文文本；非 gzip 返回 null */
@@ -288,14 +340,14 @@ for (const collection of ['articles', 'templates', 'life']) {
       }
 
       // 3b. 锁定区域（按 MDX 语法先剥离围栏代码块）的标题/正文不得出现在任何产物里
-      const md = stripCodeFences(body);
-      const openIdx = md.search(/<Paywall[\s>]/);
-      const closeIdx = md.lastIndexOf('</Paywall>');
+      const openIdx = body.search(/<Paywall[\s>]/);
+      const closeIdx = body.lastIndexOf('</Paywall>');
       if (openIdx === -1 || closeIdx === -1) {
         fail(`Pro 文章 ${rel} 缺少 <Paywall> 包裹，无法验证锁定内容`);
       } else {
-        const inside = md.slice(openIdx, closeIdx);
-        const lockedHeadings = [...inside.matchAll(/^#{2,3}\s+(.+)$/gm)].map((m) => m[1].replace(/[*_`]/g, '').trim());
+        // 锁定区域保留原始代码块，lockedSentences 内部自行跳过纯围栏符号并提取代码内容行
+        const inside = body.slice(openIdx, closeIdx);
+        const lockedHeadings = [...stripCodeFences(inside).matchAll(/^#{2,3}\s+(.+)$/gm)].map((m) => m[1].replace(/[*_`]/g, '').trim());
         const sentences = lockedSentences(inside);
 
         // 标题：本页合法 TOC 中会显示锁定标题，先剥离 TOC 链接再扫本页，其余全部产物（含 Pagefind gzip 分片）原样扫描
@@ -327,15 +379,10 @@ for (const collection of ['articles', 'templates', 'life']) {
       if (!prompt) {
         fail(`Pro 模板 ${rel} 在内容源里没有可校验的 prompt（请检查 YAML 写法）`);
       } else {
-        const promptNorm = norm(prompt);
-        const segments = prompt
-          .split(/\n+/)
-          .map((s) => norm(s))
-          .filter((s) => s.length >= 8);
-        const needles = [promptNorm, ...segments];
+        const needles = promptNeedles(prompt);
         const hit = findFirstMatch(artifacts, needles);
         if (hit) fail(`Pro 模板 ${rel} 的完整 Prompt（或其片段）出现在 ${hit.rel}`);
-        else notes.push(`Pro 模板 Prompt 已隐藏：/${id}（全产物 ${artifacts.length} 份视图 · HTML 三视图 + gzip 解压分片均未命中 Prompt 或其 ${segments.length} 个片段）`);
+        else notes.push(`Pro 模板 Prompt 已隐藏：/${id}（全产物 ${artifacts.length} 份视图 · HTML 三视图 + gzip 解压分片均未命中 Prompt 及其 ${needles.length} 个探针）`);
       }
     }
   }

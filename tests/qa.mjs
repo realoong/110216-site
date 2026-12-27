@@ -11,14 +11,66 @@ import { readFile, stat, mkdir, writeFile, readdir, access } from 'node:fs/promi
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
+import { parse as parseYaml } from 'yaml';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DIST = path.join(ROOT, 'dist');
+const CONTENT_DIR = path.join(ROOT, 'src', 'content');
 const SHOTS = path.join(ROOT, '.qa-screenshots');
 const REPORT = process.env.QA_REPORT || path.join(ROOT, 'tests', 'qa-report.json');
 
 const DESKTOP = { width: 1366, height: 768 };
 const MOBILE = { width: 390, height: 844 };
+
+/** 从 src/content 真实已发布内容动态计算首页断言期望值（不写死条数 / 主题 / 月份 / Pro 数） */
+async function loadPublishedExpectations() {
+  const collections = [
+    ['articles', 'article'],
+    ['templates', 'template'],
+    ['life', 'life'],
+  ];
+  const items = [];
+  async function collect(dir, type) {
+    let entries;
+    try {
+      entries = await readdir(dir, { withFileTypes: true });
+    } catch {
+      return;
+    }
+    for (const entry of entries) {
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory()) {
+        await collect(full, type);
+        continue;
+      }
+      if (!/\.(md|mdx)$/i.test(entry.name)) continue;
+      const source = await readFile(full, 'utf8');
+      const match = source.match(/^---\r?\n([\s\S]*?)\r?\n---/);
+      if (!match) continue;
+      const data = parseYaml(match[1]) ?? {};
+      if (data.status !== 'published') continue;
+      const date = data.date instanceof Date ? data.date : new Date(String(data.date));
+      if (Number.isNaN(date.valueOf())) continue;
+      items.push({
+        type,
+        date,
+        tier: data.tier === 'pro' ? 'pro' : 'free',
+        topic: typeof data.topic === 'string' ? data.topic.trim() : '',
+      });
+    }
+  }
+  for (const [collection, type] of collections) {
+    await collect(path.join(CONTENT_DIR, collection), type);
+  }
+  items.sort((a, b) => b.date.valueOf() - a.date.valueOf());
+  const monthKey = (d) => `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`;
+  return {
+    timelineTotal: items.length,
+    topics: [...new Set(items.map((i) => i.topic).filter(Boolean))],
+    months: [...new Set(items.map((i) => monthKey(i.date)))],
+    proBadges: items.filter((i) => i.tier === 'pro').length,
+  };
+}
 
 const SENTINEL_TOKENS = ['ZEBRA-SENTINEL-9F3A2C', 'DRAFT-SENTINEL-ONLY', '哨兵草稿泄露检测词', 'draft-sentinel'];
 const LOCKED_HEADING = '第五步：失败、熔断与每日复盘';
@@ -226,6 +278,7 @@ async function waitToast(page, text) {
 
 async function main() {
   await mkdir(SHOTS, { recursive: true });
+  const expectedSite = await loadPublishedExpectations();
   const { server, base } = await startServer();
   const browser = await launchBrowser();
   const browserVersion = browser.version();
@@ -368,16 +421,34 @@ async function main() {
       JSON.stringify(heroState),
     );
     const pills = await page.locator('nav[aria-label="主题导航"] a:not([href="/"])').allTextContents();
-    expect('侧栏主题导航按已发布内容动态展示 7 个主题', pills.length === 7 && pills.some((t) => t.includes('AI 与 Agent 工程')) && pills.some((t) => t.includes('儿童教育')) && pills.some((t) => t.includes('乒乓球与运动')), pills.map((t) => t.replace(/\s+/g, ' ').trim()).join(' | '));
+    const pillTexts = pills.map((t) => t.replace(/\s+/g, ' ').trim());
+    const missingTopics = expectedSite.topics.filter((topic) => !pillTexts.some((t) => t.includes(topic)));
+    expect(
+      `侧栏主题导航按已发布内容动态展示 ${expectedSite.topics.length} 个非空主题`,
+      expectedSite.topics.length > 0 && pills.length === expectedSite.topics.length && missingTopics.length === 0,
+      `pills=${pillTexts.join(' | ')}${missingTopics.length ? ` missing=${missingTopics.join(',')}` : ''}`,
+    );
     const months = await page.locator('[data-month]').evaluateAll((els) => els.map((e) => e.getAttribute('data-month')));
-    expect('按月分组：2026-12 与 2026-11', months.join(',') === '2026-12,2026-11', months.join(','));
+    expect(
+      `按月分组与已发布内容一致：${expectedSite.months.join(' 与 ')}`,
+      months.join(',') === expectedSite.months.join(','),
+      `actual=${months.join(',')} expected=${expectedSite.months.join(',')}`,
+    );
     const items = await page.locator('.timeline-item').count();
     const monthItemTotal = await page.locator('[data-month]').evaluateAll((els) => els.reduce((sum, el) => sum + el.querySelectorAll('.timeline-item').length, 0));
-    expect('时间线混排条目按实际首页条目动态校验（各月合计 = 总条目 = 缩略图数）', items > 0 && items === heroState.itemCount && monthItemTotal === items && heroState.thumbs === items, `items=${items} months=${monthItemTotal} thumbs=${heroState.thumbs}`);
+    expect(
+      '时间线混排条目与已发布内容总数一致（各月合计 = 总条目 = 缩略图数）',
+      items === expectedSite.timelineTotal && items === heroState.itemCount && monthItemTotal === items && heroState.thumbs === items,
+      `items=${items} expected=${expectedSite.timelineTotal} months=${monthItemTotal} thumbs=${heroState.thumbs}`,
+    );
     const types = await page.locator('.timeline-item').evaluateAll((els) => [...new Set(els.map((e) => e.getAttribute('data-type')))].sort().join(','));
     expect('时间线包含 article / template / life 三类', types === 'article,life,template', types);
     const proBadges = await page.locator('.timeline-item .badge-pro').count();
-    expect('时间线展示 ✦ Pro 徽标（Pro 指南 + Pro 模板）', proBadges === 2, `count=${proBadges}`);
+    expect(
+      '时间线展示的 ✦ Pro 徽标数与已发布 Pro 内容一致',
+      proBadges === expectedSite.proBadges,
+      `count=${proBadges} expected=${expectedSite.proBadges}`,
+    );
     const ctas = await page.locator('section[aria-labelledby="intro-title"] a.btn').allTextContents();
     expect('名片按钮：读实战指南 / 逛 AI 模板', ctas.join('|') === '读实战指南|逛 AI 模板', ctas.join('|'));
     await page.locator('.timeline-item h4 a').first().click();

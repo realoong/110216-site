@@ -17,8 +17,12 @@ const VERIFY = path.join(ROOT, 'scripts', 'verify-dist.mjs');
 
 const PROMPT_A = '第一行唯一口令 SELFTEST-PROMPT-ALPHA-9F3A 用于跨页面泄露检测，';
 const PROMPT_B = '第二行保留完整句子 SELFTEST-PROMPT-BETA-7C2D 不得出现在公开产物里。';
+const PROMPT_ONE_LINE = '单行流程锁卡提示词口令 QWZK7M4B-ONELINE-9T2V 要求模型按四段清单整理原始记录并保留可回查证据与执行环境，未知负责人必须标待确认，原文未说明的验收结果留空。';
 const HEADING = '锁定标题甲 SELFTEST-HEADING-4E8B';
 const SENTENCE = '这是锁定正文唯一句子 SELFTEST-SENTENCE-6A1C 不应出现在任何产物中。';
+const LOCKED_LIST = '锁定编号列表口令 LIST-7C3K-QINGDAN 不得公开。';
+const LOCKED_QUOTE = '锁定引用口令 QUOTE-5N8R-YINYONG 不得公开。';
+const LOCKED_CODE = 'code: LOCKED-CODE-4W9M-CODE 片段不得公开';
 
 const failures = [];
 function expect(name, ok, detail = '') {
@@ -65,12 +69,14 @@ async function main() {
       'about/index.html': htmlPage,
       'topics/index.html': htmlPage,
       'templates/secret/index.html': '<!doctype html><html><body><div data-pro-lock="secret">锁卡</div></body></html>',
+      'templates/oneliner/index.html': '<!doctype html><html><body><div data-pro-lock="oneliner">锁卡</div></body></html>',
       'articles/secret-guide/index.html':
         `<!doctype html><html><body><main><a class="toc-link is-locked" href="#article-paywall">${HEADING}</a><section id="article-paywall"><p>解锁卡片</p></section><footer class="mt-10">footer</footer></main></body></html>`,
     };
     const cleanContent = {
       'templates/secret.mdx': `---\ntitle: '夹具 Pro 模板'\nstatus: published\ntier: pro\nprompt: |-\n  ${PROMPT_A}\n  ${PROMPT_B}\n---\n\n公开说明\n`,
-      'articles/secret-guide.mdx': `---\ntitle: '夹具 Pro 文章'\nstatus: published\ntier: pro\n---\n\n免费试读段落。\n\n<Paywall previewPercent={50}>\n\n## ${HEADING}\n\n${SENTENCE}\n\n</Paywall>\n`,
+      'templates/oneliner.mdx': `---\ntitle: '夹具单行 Pro 模板'\nstatus: published\ntier: pro\nprompt: '${PROMPT_ONE_LINE}'\n---\n\n公开说明\n`,
+      'articles/secret-guide.mdx': `---\ntitle: '夹具 Pro 文章'\nstatus: published\ntier: pro\n---\n\n免费试读段落。\n\n<Paywall previewPercent={50}>\n\n## ${HEADING}\n\n${SENTENCE}\n\n1. ${LOCKED_LIST}\n\n> ${LOCKED_QUOTE}\n\n\`\`\`text\n${LOCKED_CODE}\n\`\`\`\n\n</Paywall>\n`,
     };
     await writeTree(dist, cleanDist);
     await writeTree(content, cleanContent);
@@ -111,6 +117,47 @@ async function main() {
       (gzipLeak.stderr || gzipLeak.stdout || '').trim().slice(0, 500),
     );
     await rm(frag, { force: true });
+
+    // 3b. 真实单行 Pro Prompt 截掉末尾 10 个字符注入 Pagefind gzip 分片 → 必须被拦截
+    const truncatedOneLine = PROMPT_ONE_LINE.slice(0, -10);
+    const fragOneLine = path.join(dist, 'pagefind', 'fragment', 'oneliner.pf_fragment');
+    await writeFile(
+      fragOneLine,
+      gzipSync(
+        Buffer.from(
+          `pagefind_dcd${JSON.stringify({ url: '/templates/oneliner/', content: pagefindTokenize(truncatedOneLine) })}`,
+          'utf8',
+        ),
+      ),
+    );
+    const truncLeak = runVerify(dist, content);
+    expect(
+      '单行 Pro Prompt 截掉末尾 10 字符泄露进 gzip 分片被拦截',
+      truncLeak.status === 1 &&
+        truncLeak.stderr.includes('Pro 模板') &&
+        truncLeak.stderr.includes('oneliner') &&
+        truncLeak.stderr.includes('#gunzip'),
+      (truncLeak.stderr || truncLeak.stdout || '').trim().slice(0, 500),
+    );
+    await rm(fragOneLine, { force: true });
+
+    // 3c. Pro 锁定小节里的编号列表 / 引用 / 代码块内容泄露 → 必须逐一拦截
+    const lockedFixtures = [
+      ['locked-list-leak.json', '编号列表', LOCKED_LIST],
+      ['locked-quote-leak.json', '引用块', LOCKED_QUOTE],
+      ['locked-code-leak.json', '代码块', LOCKED_CODE],
+    ];
+    for (const [name, label, contentText] of lockedFixtures) {
+      const leakPath = path.join(dist, name);
+      await writeFile(leakPath, JSON.stringify({ excerpt: contentText }));
+      const lockedLeak = runVerify(dist, content);
+      expect(
+        `Pro 锁节${label}内容泄露被拦截`,
+        lockedLeak.status === 1 && lockedLeak.stderr.includes('锁定正文') && lockedLeak.stderr.includes(name),
+        (lockedLeak.stderr || '').split('\n').filter((l) => l.includes('锁定正文')).join(' | ').slice(0, 240),
+      );
+      await rm(leakPath, { force: true });
+    }
 
     // 4. Pro 文章锁定正文泄露进非 HTML 产物（JSON）→ 必须被拦截
     const jsonLeakFile = path.join(dist, 'leak.json');

@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-27T02:02:11.283Z",
-  "base": "http://127.0.0.1:60185",
+  "generatedAt": "2026-12-27T02:09:05.878Z",
+  "base": "http://127.0.0.1:61235",
   "browser": "147.0.7727.15",
   "viewport": {
     "desktop": {
@@ -740,21 +740,21 @@
     },
     {
       "group": "三、首页内容与视觉结构",
-      "name": "侧栏主题导航按已发布内容动态展示 7 个主题",
+      "name": "侧栏主题导航按已发布内容动态展示 7 个非空主题",
       "ok": true,
-      "detail": "AI 与 Agent 工程 02 | Prompt 与创作 02 | 项目灵感 01 | 儿童教育 01 | 乒乓球与运动 01 | 个人知识系统 01 | 生活随拍 03"
+      "detail": "pills=AI 与 Agent 工程 02 | Prompt 与创作 02 | 项目灵感 01 | 儿童教育 01 | 乒乓球与运动 01 | 个人知识系统 01 | 生活随拍 03"
     },
     {
       "group": "三、首页内容与视觉结构",
-      "name": "按月分组：2026-12 与 2026-11",
+      "name": "按月分组与已发布内容一致：2026-12 与 2026-11",
       "ok": true,
-      "detail": "2026-12,2026-11"
+      "detail": "actual=2026-12,2026-11 expected=2026-12,2026-11"
     },
     {
       "group": "三、首页内容与视觉结构",
-      "name": "时间线混排条目按实际首页条目动态校验（各月合计 = 总条目 = 缩略图数）",
+      "name": "时间线混排条目与已发布内容总数一致（各月合计 = 总条目 = 缩略图数）",
       "ok": true,
-      "detail": "items=11 months=11 thumbs=11"
+      "detail": "items=11 expected=11 months=11 thumbs=11"
     },
     {
       "group": "三、首页内容与视觉结构",
@@ -764,9 +764,9 @@
     },
     {
       "group": "三、首页内容与视觉结构",
-      "name": "时间线展示 ✦ Pro 徽标（Pro 指南 + Pro 模板）",
+      "name": "时间线展示的 ✦ Pro 徽标数与已发布 Pro 内容一致",
       "ok": true,
-      "detail": "count=2"
+      "detail": "count=2 expected=2"
     },
     {
       "group": "三、首页内容与视觉结构",
@@ -778,7 +778,7 @@
       "group": "三、首页内容与视觉结构",
       "name": "时间线条目可点击跳转详情",
       "ok": true,
-      "detail": "http://127.0.0.1:60185/articles/personal-ai-workflow"
+      "detail": "http://127.0.0.1:61235/articles/personal-ai-workflow"
     },
     {
       "group": "四、⌘K 搜索（Pagefind）与哨兵检索",
@@ -832,7 +832,7 @@
       "group": "四、⌘K 搜索（Pagefind）与哨兵检索",
       "name": "↑↓ + Enter 可打开当前选中的搜索结果",
       "ok": true,
-      "detail": "url=http://127.0.0.1:60185/topics/table-tennis/ expected=http://127.0.0.1:60185/topics/table-tennis/"
+      "detail": "url=http://127.0.0.1:61235/topics/table-tennis/ expected=http://127.0.0.1:61235/topics/table-tennis/"
     },
     {
       "group": "四、⌘K 搜索（Pagefind）与哨兵检索",
@@ -910,7 +910,7 @@
       "group": "五、AI 模板工作台（筛选 / 无刷新抽屉 / 复制 Prompt）",
       "name": "点击卡片 URL 同步为 /templates/handoff",
       "ok": true,
-      "detail": "http://127.0.0.1:60185/templates/handoff"
+      "detail": "http://127.0.0.1:61235/templates/handoff"
     },
     {
       "group": "五、AI 模板工作台（筛选 / 无刷新抽屉 / 复制 Prompt）",
@@ -952,7 +952,7 @@
       "group": "五、AI 模板工作台（筛选 / 无刷新抽屉 / 复制 Prompt）",
       "name": "可继续点击其他卡片切换详情（未刷新）",
       "ok": true,
-      "detail": "http://127.0.0.1:60185/templates/mono-cover"
+      "detail": "http://127.0.0.1:61235/templates/mono-cover"
     },
     {
       "group": "五、AI 模板工作台（筛选 / 无刷新抽屉 / 复制 Prompt）",
@@ -982,13 +982,13 @@
       "group": "五、AI 模板工作台（筛选 / 无刷新抽屉 / 复制 Prompt）",
       "name": "关闭抽屉：URL 回到 /templates 且收起面板",
       "ok": true,
-      "detail": "http://127.0.0.1:60185/templates"
+      "detail": "http://127.0.0.1:61235/templates"
     },
     {
       "group": "五、AI 模板工作台（筛选 / 无刷新抽屉 / 复制 Prompt）",
       "name": "浏览器后退可恢复详情（popstate）",
       "ok": true,
-      "detail": "http://127.0.0.1:60185/templates/mono-cover"
+      "detail": "http://127.0.0.1:61235/templates/mono-cover"
     },
     {
       "group": "五、AI 模板工作台（筛选 / 无刷新抽屉 / 复制 Prompt）",
@@ -1078,7 +1078,7 @@
       "group": "六、Pro 指南阅读器（TOC / 字体 / 字号 / 复制 / 分享 / 暗黑）",
       "name": "分享链接 → Toast 提示且剪贴板为当前 URL",
       "ok": true,
-      "detail": "http://127.0.0.1:60185/articles/personal-ai-workflow"
+      "detail": "http://127.0.0.1:61235/articles/personal-ai-workflow"
     },
     {
       "group": "六、Pro 指南阅读器（TOC / 字体 / 字号 / 复制 / 分享 / 暗黑）",
@@ -1144,7 +1144,7 @@
       "group": "七、移动端交互（390×844）",
       "name": "移动端菜单可跳转到 /articles",
       "ok": true,
-      "detail": "http://127.0.0.1:60185/articles"
+      "detail": "http://127.0.0.1:61235/articles"
     },
     {
       "group": "七、移动端交互（390×844）",
@@ -1186,7 +1186,7 @@
       "group": "七、移动端交互（390×844）",
       "name": "移动端点击模板 → 全屏详情抽屉 + URL 同步",
       "ok": true,
-      "detail": "{\"paneBox\":{\"x\":0,\"y\":0,\"width\":390,\"height\":844},\"paneState\":{\"open\":true,\"bodyLocked\":true,\"position\":\"fixed\"},\"url\":\"http://127.0.0.1:60185/templates/mono-cover\"}"
+      "detail": "{\"paneBox\":{\"x\":0,\"y\":0,\"width\":390,\"height\":844},\"paneState\":{\"open\":true,\"bodyLocked\":true,\"position\":\"fixed\"},\"url\":\"http://127.0.0.1:61235/templates/mono-cover\"}"
     },
     {
       "group": "七、移动端交互（390×844）",
@@ -1264,7 +1264,7 @@
       "group": "八、文章列表筛选 / 主题聚合 / 生活 / 关于 / 404",
       "name": "切换「实战指南」→ 2 篇",
       "ok": true,
-      "detail": "count=2 url=http://127.0.0.1:60185/articles?kind=guide"
+      "detail": "count=2 url=http://127.0.0.1:61235/articles?kind=guide"
     },
     {
       "group": "八、文章列表筛选 / 主题聚合 / 生活 / 关于 / 404",
