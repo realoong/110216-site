@@ -42,6 +42,20 @@
     ui-monospace, 'SF Mono', 'JetBrains Mono', Menlo, Consolas, 'Liberation Mono', monospace;
   --font-display:
     'Songti SC', 'STSong', 'Noto Serif SC', Georgia, 'Times New Roman', serif;
+
+  /* v5 App Shell：左侧贴边竖栏宽度（展开 224px / 折叠 60px / 移动端 0） */
+  --rail-w: 224px;
+}
+
+html[data-rail='collapsed'] {
+  --rail-w: 60px;
+}
+
+@media (max-width: 1023px) {
+  :root,
+  html[data-rail='collapsed'] {
+    --rail-w: 0px;
+  }
 }
 
 html.dark {
@@ -181,17 +195,28 @@ html.dark {
    Components
    ========================================================================== */
 @layer components {
+  /* v5 全宽 App Shell：右侧主区域吃满剩余画布，内容容器放宽至 1280px，左右留白随视口呼吸 */
   .wrap {
     width: 100%;
-    max-width: 1180px;
+    max-width: 1280px;
     margin-inline: auto;
-    padding-inline: 20px;
+    padding-inline: clamp(24px, 4vw, 56px);
   }
 
-  @media (min-width: 768px) {
-    .wrap {
-      padding-inline: 32px;
-    }
+  .app-main,
+  .app-footer,
+  .site-header {
+    margin-left: 0;
+  }
+
+  .app-main {
+    margin-left: var(--rail-w);
+    transition: margin-left 0.22s ease-out;
+  }
+
+  .app-footer {
+    margin-left: var(--rail-w);
+    transition: margin-left 0.22s ease-out;
   }
 
   /* ---------- 暖纸方格底纹 + 顶部暖金光晕 ----------

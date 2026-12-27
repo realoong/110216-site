@@ -1,5 +1,6 @@
 ---
 import '../styles/global.css';
+import AppRail from '../components/AppRail.astro';
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
 import SearchModal from '../components/SearchModal.astro';
@@ -104,9 +105,12 @@ const ldList = jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : [];
     >
     <!-- 暖纸方格底纹 + 顶部暖金光晕：全屏固定、不拦截交互 -->
     <div class="paper-bg" aria-hidden="true" data-paper-bg></div>
+    <AppRail />
     <Header current={navKey} />
-    <main id="main" class="relative pt-16" data-pagefind-body>
-      <slot />
+    <main id="main" class="app-main relative pt-16" data-pagefind-body>
+      <div class="wrap">
+        <slot />
+      </div>
     </main>
     <Footer />
     <SearchModal />

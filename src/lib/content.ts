@@ -1,5 +1,11 @@
 import { getCollection, type CollectionEntry } from 'astro:content';
-import { topicSlug, TOPIC_ORDER } from './topics';
+import {
+  canonicalTopicLabel,
+  topicSlug,
+  TOPIC_META,
+  TOPIC_ORDER,
+  TOPIC_ROUTE_SLUGS,
+} from './topics';
 
 export type Article = CollectionEntry<'articles'>;
 export type Template = CollectionEntry<'templates'>;
@@ -47,6 +53,8 @@ export interface TimelineItem {
   /** 文章类型（仅 article 有） */
   articleKind?: 'guide' | 'note';
   readingMinutes?: number;
+  /** 内容形态：原创实战 / 热点转化 / AI 模板（首页形态筛选 data-source） */
+  sourceType: 'original' | 'curated' | 'template';
 }
 
 export function readingMinutes(body: string | undefined): number {
@@ -83,6 +91,7 @@ export async function getTimeline(): Promise<TimelineItem[]> {
       coverAlt: a.data.coverAlt,
       articleKind: a.data.kind,
       readingMinutes: readingMinutes(a.body),
+      sourceType: a.data.sourceType === 'curated' ? ('curated' as const) : ('original' as const),
     })),
     ...templates.map((t) => ({
       type: 'template' as const,
@@ -96,6 +105,7 @@ export async function getTimeline(): Promise<TimelineItem[]> {
       tier: t.data.tier,
       cover: t.data.cover,
       coverAlt: t.data.coverAlt,
+      sourceType: 'template' as const,
     })),
     ...life.map((l) => ({
       type: 'life' as const,
@@ -109,6 +119,7 @@ export async function getTimeline(): Promise<TimelineItem[]> {
       tier: l.data.tier,
       cover: l.data.images[0]?.src,
       coverAlt: l.data.images[0]?.alt,
+      sourceType: 'original' as const,
     })),
   ];
 
@@ -130,13 +141,15 @@ export async function getTopics(): Promise<TopicSummary[]> {
     getPublishedLife(),
   ]);
   const map = new Map<string, TopicSummary>();
-  const add = (label: string, type: 'article' | 'template' | 'life') => {
-    const key = label.trim();
+  const add = (rawLabel: string, type: 'article' | 'template' | 'life') => {
+    const key = rawLabel.trim();
     if (!key) return;
-    let item = map.get(key);
+    const slug = topicSlug(key);
+    const label = canonicalTopicLabel(key);
+    let item = map.get(slug);
     if (!item) {
-      item = { label: key, slug: topicSlug(key), count: 0, counts: { article: 0, template: 0, life: 0 } };
-      map.set(key, item);
+      item = { label, slug, count: 0, counts: { article: 0, template: 0, life: 0 } };
+      map.set(slug, item);
     }
     item.count += 1;
     item.counts[type] += 1;
@@ -146,8 +159,8 @@ export async function getTopics(): Promise<TopicSummary[]> {
   life.forEach((l) => add(l.data.topic, 'life'));
 
   return [...map.values()].sort((a, b) => {
-    const ia = TOPIC_ORDER.indexOf(a.label);
-    const ib = TOPIC_ORDER.indexOf(b.label);
+    const ia = TOPIC_ORDER.indexOf(a.slug);
+    const ib = TOPIC_ORDER.indexOf(b.slug);
     if (ia !== -1 || ib !== -1) {
       if (ia === -1) return 1;
       if (ib === -1) return -1;
@@ -170,12 +183,34 @@ export async function getTopicDetails(): Promise<TopicDetail[]> {
     getPublishedTemplates(),
     getPublishedLife(),
   ]);
-  return topics.map((t) => ({
+  const withContent: TopicDetail[] = topics.map((t) => ({
     ...t,
-    articles: articles.filter((a) => a.data.topic.trim() === t.label),
-    templates: templates.filter((x) => x.data.topic.trim() === t.label),
-    life: life.filter((l) => l.data.topic.trim() === t.label),
+    articles: articles.filter((a) => topicSlug(a.data.topic) === t.slug),
+    templates: templates.filter((x) => topicSlug(x.data.topic) === t.slug),
+    life: life.filter((l) => topicSlug(l.data.topic) === t.slug),
   }));
+  // 规划中的子类即使暂时 0 条内容也生成主题路由，进入后展示优雅空态而不是 404
+  const present = new Set(withContent.map((t) => t.slug));
+  for (const slug of TOPIC_ROUTE_SLUGS) {
+    if (present.has(slug)) continue;
+    withContent.push({
+      label: TOPIC_META[slug]?.label ?? slug,
+      slug,
+      count: 0,
+      counts: { article: 0, template: 0, life: 0 },
+      articles: [],
+      templates: [],
+      life: [],
+    });
+  }
+  return withContent.sort((a, b) => {
+    const ia = TOPIC_ORDER.indexOf(a.slug);
+    const ib = TOPIC_ORDER.indexOf(b.slug);
+    if (ia === -1 && ib === -1) return b.count - a.count || a.label.localeCompare(b.label, 'zh-CN');
+    if (ia === -1) return 1;
+    if (ib === -1) return -1;
+    return ia - ib;
+  });
 }
 
 /** 去掉 Pro 文章锁定部分的原始 Markdown（复制 Markdown 只给试读部分） */

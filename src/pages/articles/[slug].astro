@@ -93,7 +93,7 @@ const jsonLd = [
   }}
   jsonLd={jsonLd}
 >
-  <div class="wrap pt-5 sm:pt-7">
+  <div class="pt-5 sm:pt-7">
     <!-- 面包屑 -->
     <nav aria-label="面包屑" class="flex flex-wrap items-center gap-1.5 text-[0.8rem] text-ink3" data-pagefind-ignore>
       <a href="/" class="hover:text-amber-ink">首页</a>
@@ -105,7 +105,7 @@ const jsonLd = [
       <span class="line-clamp-1 max-w-[16rem] text-ink3 sm:max-w-md">{article.data.title}</span>
     </nav>
 
-    <div class="mt-5 grid gap-8 lg:grid-cols-[228px_minmax(0,1fr)] xl:grid-cols-[228px_minmax(0,780px)_minmax(0,1fr)] xl:gap-10">
+    <div class="mt-5 grid gap-8 lg:grid-cols-[208px_minmax(0,1fr)] xl:grid-cols-[216px_minmax(0,1fr)] lg:gap-8">
       <!-- 左栏：228px 粘性目录 -->
       <aside class="hidden lg:block" aria-label="文章目录" data-pagefind-ignore>
         <div class="sticky top-24 max-h-[calc(100vh-7.5rem)] overflow-y-auto pb-6 pr-2">
@@ -290,9 +290,6 @@ const jsonLd = [
           }
         </footer>
       </article>
-
-      <!-- 右栏：留白 -->
-      <div class="hidden xl:block" aria-hidden="true"></div>
     </div>
   </div>
 

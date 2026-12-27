@@ -1,0 +1,189 @@
+---
+/**
+ * 日常胶片：生活随拍时间线 + 完整灯箱交互（点击照片打开、点关闭按钮 / 空白遮罩关闭、Esc / 左右切换）。
+ * 「关于与生活」(/about/) 与独立入口 /life/ 复用同一组件；灯箱固定挂载于视口层。
+ */
+import { render } from 'astro:content';
+import { getPublishedLife } from '../lib/content';
+import { formatDate, isoDate } from '../lib/format';
+import { topicHref } from '../lib/topics';
+
+const entries = await getPublishedLife();
+const rendered = await Promise.all(
+  entries.map(async (entry) => {
+    const { Content } = await render(entry);
+    return { entry, Content };
+  }),
+);
+---
+
+<div class="life-film relative" data-life-film>
+  {
+    rendered.map(({ entry, Content }, index) => {
+      const d = entry.data;
+      const count = d.images.length;
+      const Body = Content;
+      return (
+        <article
+          id={entry.id}
+          class="life-entry relative grid scroll-mt-24 gap-5 border-t border-line py-9 first:border-t-0 first:pt-2 md:grid-cols-[132px_minmax(0,1fr)] md:gap-8"
+          data-life-id={entry.id}
+        >
+          <div class="md:sticky md:top-24 md:self-start">
+            <p class="font-display text-[2rem] font-bold leading-none tracking-tight text-ink">
+              {String(d.date.getUTCDate()).padStart(2, '0')}
+            </p>
+            <p class="mt-2 font-mono text-[0.72rem] uppercase tracking-[0.08em] text-ink3">
+              {formatDate(d.date)}
+            </p>
+            {d.location && <p class="mt-1.5 text-[0.82rem] text-ink2">{d.location}</p>}
+          </div>
+
+          <div class="min-w-0 max-w-[820px]">
+            {count > 0 && (
+              <div class="life-grid" data-count={count}>
+                {d.images.map((img) => (
+                  <button
+                    type="button"
+                    data-lightbox
+                    data-src={img.src}
+                    data-alt={img.alt}
+                    data-caption={img.caption ?? d.title}
+                    aria-label={`放大查看图片：${img.alt}`}
+                  >
+                    <img src={img.src} alt={img.alt} width="768" height="512" loading={index === 0 ? 'eager' : 'lazy'} />
+                  </button>
+                ))}
+              </div>
+            )}
+
+            {d.video && (
+              <figure class="mt-4">
+                <div class="life-video-frame">
+                  <video controls playsinline preload="metadata" poster={d.videoPoster ?? d.images[0]?.src} src={d.video} class="aspect-video w-full" aria-label={`${d.title}，6 秒无声短片`} />
+                </div>
+                <figcaption class="mt-2 text-center font-mono text-[0.68rem] tracking-[0.02em] text-ink3">6 秒 / 无声 / 原创演示剪辑</figcaption>
+              </figure>
+            )}
+
+            <h2 class="mt-5 font-display text-[1.5rem] font-bold leading-snug tracking-tight sm:text-[1.7rem]">
+              <a href={`#${entry.id}`} class="transition-colors hover:text-amber-ink">{d.title}</a>
+            </h2>
+            <div class="life-prose prose-oil mt-3">
+              <Body />
+            </div>
+            <div class="mt-4 flex flex-wrap items-center gap-1.5">
+              <a href={topicHref(d.topic)} class="badge-topic hover:border-amber hover:bg-amber-bg">{d.topic}</a>
+              {d.tags.map((tag) => (
+                <span class="badge-topic">#{tag}</span>
+              ))}
+              <time class="ml-auto font-mono text-[0.7rem] text-ink3" datetime={isoDate(d.date)}>{formatDate(d.date)}</time>
+            </div>
+          </div>
+        </article>
+      );
+    })
+  }
+</div>
+
+<!-- 灯箱 -->
+<div id="lightbox" class="lightbox fixed inset-0 z-[100] hidden" role="dialog" aria-modal="true" aria-label="图片放大预览" data-pagefind-ignore>
+  <div class="overlay" data-lb-close></div>
+  <div class="lightbox-stage relative z-[90] flex h-full flex-col items-center justify-center gap-4 px-4 py-14">
+    <button type="button" class="icon-btn pointer-events-auto absolute right-4 top-4 border-white/25 bg-black/30 text-white hover:border-white hover:bg-black/50" data-lb-close aria-label="关闭预览">
+      <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg>
+    </button>
+    <button type="button" class="icon-btn pointer-events-auto absolute left-3 top-1/2 hidden -translate-y-1/2 border-white/25 bg-black/30 text-white hover:border-white hover:bg-black/50 sm:inline-flex" data-lb-prev aria-label="上一张">
+      <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"></path></svg>
+    </button>
+    <button type="button" class="icon-btn pointer-events-auto absolute right-3 top-1/2 hidden -translate-y-1/2 border-white/25 bg-black/30 text-white hover:border-white hover:bg-black/50 sm:inline-flex" data-lb-next aria-label="下一张">
+      <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg>
+    </button>
+    <img id="lightbox-img" src="" alt="" class="lightbox-img" />
+    <div class="max-w-xl text-center">
+      <p id="lightbox-caption" class="text-[0.9rem] leading-relaxed text-white/90"></p>
+      <p id="lightbox-counter" class="mt-1.5 font-mono text-[0.7rem] tracking-wider text-white/55"></p>
+    </div>
+  </div>
+</div>
+
+<style>
+  .life-video-frame {
+    padding: 4px;
+    border: 1px solid var(--c-line);
+    border-radius: 14px;
+    background: var(--c-card);
+  }
+
+  .life-video-frame video {
+    display: block;
+    border-radius: 9px;
+  }
+
+  /* 灯箱舞台自身不拦截事件，图片与按钮可点，空白区域交给底层遮罩关闭 */
+  .lightbox-stage {
+    pointer-events: none;
+  }
+
+  .lightbox-stage img,
+  .lightbox-stage button,
+  .lightbox-stage > div {
+    pointer-events: auto;
+  }
+</style>
+
+<script>
+  const box = document.getElementById('lightbox');
+  const imgEl = document.getElementById('lightbox-img') as HTMLImageElement | null;
+  const capEl = document.getElementById('lightbox-caption');
+  const counterEl = document.getElementById('lightbox-counter');
+  const prevBtn = document.querySelector<HTMLButtonElement>('[data-lb-prev]');
+  const nextBtn = document.querySelector<HTMLButtonElement>('[data-lb-next]');
+
+  let group: HTMLButtonElement[] = [];
+  let index = 0;
+
+  function show(i: number) {
+    if (!group.length) return;
+    index = (i + group.length) % group.length;
+    const btn = group[index]!;
+    if (imgEl) {
+      imgEl.src = btn.dataset.src ?? '';
+      imgEl.alt = btn.dataset.alt ?? '';
+    }
+    if (capEl) capEl.textContent = btn.dataset.caption ?? '';
+    if (counterEl) counterEl.textContent = group.length > 1 ? `${index + 1} / ${group.length}` : '';
+    const multi = group.length > 1;
+    prevBtn?.classList.toggle('hidden', !multi);
+    nextBtn?.classList.toggle('hidden', !multi);
+  }
+
+  function openLightbox(btn: HTMLButtonElement) {
+    const entry = btn.closest('.life-entry');
+    group = [...(entry?.querySelectorAll<HTMLButtonElement>('[data-lightbox]') ?? [btn])];
+    show(group.indexOf(btn));
+    box?.classList.remove('hidden');
+    document.body.style.overflow = 'hidden';
+  }
+
+  function closeLightbox() {
+    box?.classList.add('hidden');
+    document.body.style.overflow = '';
+  }
+
+  document.querySelectorAll<HTMLButtonElement>('[data-lightbox]').forEach((btn) => {
+    btn.addEventListener('click', () => openLightbox(btn));
+  });
+  box?.addEventListener('click', (event) => {
+    const target = event.target as Element | null;
+    if (target === event.currentTarget || target?.closest('[data-lb-close]')) closeLightbox();
+    else if (target?.closest('[data-lb-prev]')) show(index - 1);
+    else if (target?.closest('[data-lb-next]')) show(index + 1);
+  });
+  document.addEventListener('keydown', (event) => {
+    if (!box || box.classList.contains('hidden')) return;
+    if (event.key === 'Escape') closeLightbox();
+    else if (event.key === 'ArrowLeft') show(index - 1);
+    else if (event.key === 'ArrowRight') show(index + 1);
+  });
+</script>

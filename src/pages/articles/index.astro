@@ -4,7 +4,7 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
 import { SITE, ARTICLE_KINDS } from '../../lib/site';
 import { getPublishedArticles, getTopics, readingMinutes, articleBadge } from '../../lib/content';
 import { formatDate, isoDate } from '../../lib/format';
-import { topicHref } from '../../lib/topics';
+import { canonicalTopicLabel, topicHref } from '../../lib/topics';
 
 const articles = await getPublishedArticles();
 const allTopics = await getTopics();
@@ -72,7 +72,7 @@ const jsonLd = {
             <article
               class="card card-hover article-card group relative overflow-hidden"
               data-kind={article.data.kind}
-              data-topic={article.data.topic}
+              data-topic={canonicalTopicLabel(article.data.topic)}
               data-slug={article.id}
             >
               <div class="flex flex-col gap-4 p-5 sm:flex-row sm:items-stretch sm:gap-6 sm:p-6">

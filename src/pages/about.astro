@@ -1,48 +1,17 @@
 ---
+/**
+ * v5「关于与生活」合二为一：
+ * 上半部精炼个人简介（小巧低调头像 + 订阅与联系方式 + 实践项目索引），
+ * 下半部直接承接「日常胶片」生活时间线与完整灯箱交互。
+ */
 import BaseLayout from '../layouts/BaseLayout.astro';
+import LifeFilm from '../components/LifeFilm.astro';
 import { SITE } from '../lib/site';
+import { getPublishedLife } from '../lib/content';
+import { isoDate } from '../lib/format';
 
+const lifeEntries = await getPublishedLife();
 const nowUpdated = '2026 年 12 月';
-
-const toolGroups = [
-  {
-    title: 'AI 模型',
-    icon: '✦',
-    note: '按任务分工，不迷信单一模型',
-    items: [
-      { name: 'Claude', role: '长文写作与代码 Review', comment: '长上下文里前后一致性最好，写长指南和做代码复核我优先用它。' },
-      { name: 'GPT', role: '结构化任务与工具调用', comment: '拆解计划、整理表格、走流程很稳；复杂任务会先让它出计划再动手。' },
-      { name: 'DeepSeek', role: '日常执行与中文润色', comment: '性价比高，适合做批量整理、摘要和中文改写，执行层任务大量用它。' },
-      { name: 'Gemini', role: '多模态与长资料通读', comment: '读长 PDF、看截图、比对多份材料时省事，适合做第一轮资料摸底。' },
-      { name: 'ImageGen / 即梦 / 可灵', role: '生图与图转视频', comment: '模板库里的原创示意用 ImageGen 生成；图转视频还在小步试，先看样张再决定。' },
-    ],
-  },
-  {
-    title: '开发工具',
-    icon: '⌘',
-    note: '越简单、越能长期维护越好',
-    items: [
-      { name: 'Astro 5', role: '静态站框架', comment: '默认零 JS、组件化顺手，MDX 与内容集合开箱即用，个人站首选。' },
-      { name: 'Cloudflare Workers Static Assets', role: '静态托管', comment: '静态产物直接上边缘，没有运行时；301 和缓存头用两个文本文件说清楚。' },
-      { name: 'Pagefind', role: '静态全文搜索', comment: '构建期生成索引，运行时按需加载，不依赖任何搜索服务。' },
-      { name: 'Tailwind CSS', role: '样式系统', comment: '配合一套 CSS 变量做设计令牌，改色板只改一处，全站不跑偏。' },
-      { name: 'OpenCode / Codex / Pi', role: 'AI 编码代理', comment: '轻活派 Pi 提速，重活交给 Codex 与 OpenCode，实质代码变动统一做 Review。' },
-      { name: 'Git + GitHub', role: '版本与备份', comment: '每次改动都有记录，回滚只需要一条命令；私有仓库与公开仓库分开。' },
-    ],
-  },
-  {
-    title: '效率软件',
-    icon: '◐',
-    note: '少而精，能离线、能导出',
-    items: [
-      { name: 'Obsidian', role: '本地知识库与写作', comment: 'Markdown 纯文本落盘，随时能搬走；笔记按「一条只回答一个问题」来写。' },
-      { name: 'Raycast', role: '启动器与快捷动作', comment: '搜索、剪贴板历史、常用脚本都在一个入口，省掉大量窗口切换。' },
-      { name: '微信读书', role: '阅读与划线', comment: '划线导出后进知识库，读完一本书至少留三条自己的判断。' },
-      { name: 'iOS 备忘录 + 相机', role: '随手记与随拍', comment: '生活栏目的大部分照片和片段都来自手机，先记下来，再慢慢整理。' },
-      { name: 'Notion', role: '资料收集与导出源', comment: '不再作为线上运行时依赖，只当资料中转站；导出成 Markdown 再进站点。' },
-    ],
-  },
-];
 
 const projects = [
   {
@@ -50,41 +19,29 @@ const projects = [
     index: '01',
     title: 'AI Agent 实践',
     tagline: '把多 Agent 协作做成可验收的日常工作流',
-    description:
-      '围绕 Planner / Executor / Reviewer 三个角色和本地知识库，搭建一套个人每天在用的 AI 工作流：所有中间产物落盘、关键结论带出处、高风险动作必须人工确认。',
-    tags: ['多 Agent 协作', '本地知识库', 'MCP', '验收闸口'],
-    status: '持续迭代中',
     links: [
-      { label: '读实战指南：从 0 到 1 搭建个人 AI 工作流', href: '/articles/personal-ai-workflow' },
-      { label: '模板：把零散记录变成工程交接', href: '/templates/handoff' },
+      { label: '读实战指南', href: '/articles/personal-ai-workflow' },
+      { label: '工程交接模板', href: '/templates/handoff' },
     ],
   },
   {
     id: 'knowledge-system',
     index: '02',
     title: '个人知识系统',
-    tagline: '让采集、整理、沉淀、复用连成一条线',
-    description:
-      '以本地 Markdown 为真源，把剪藏、阅读划线、项目记录按「来源—笔记—主题」分层管理；网站上的文章与模板，都是这套系统里被反复引用过的内容。',
-    tags: ['知识库', 'Markdown', '主题聚合', '写作'],
-    status: '稳定运行',
+    tagline: '本地 Markdown 真源，采集、整理、沉淀、复用连成一条线',
     links: [
-      { label: '读长文：为什么我放弃 NotionNext 重建数字空间', href: '/articles/why-i-left-notionnext' },
-      { label: '看专题：个人知识系统', href: '/topics/knowledge-system' },
+      { label: '读长文', href: '/articles/why-i-left-notionnext' },
+      { label: '看专题', href: '/topics/knowledge-system' },
     ],
   },
   {
     id: 'loonge-home',
     index: '03',
     title: '110216.xyz 个人空间',
-    tagline: '一座 暖纸书卷风格的个人站',
-    description:
-      '用 Astro 5 静态生成 + Pagefind 全文搜索 + Cloudflare Workers Static Assets 重建：实战指南、AI 模板、生活随拍与思考沉淀共用一套视觉语言，零运行时依赖，随时可以搬走。',
-    tags: ['Astro 5', 'Tailwind CSS', 'Pagefind', 'Cloudflare'],
-    status: '2026.12 全新上线',
+    tagline: 'Astro 5 静态生成 + Pagefind + Cloudflare 边缘托管',
     links: [
-      { label: '逛 AI 模板工作台', href: '/templates' },
-      { label: '翻生活时间线', href: '/life' },
+      { label: '逛 AI 模板', href: '/templates' },
+      { label: '工具与好物', href: '/picks' },
     ],
   },
 ];
@@ -112,218 +69,207 @@ const jsonLd = [
     '@type': 'BreadcrumbList',
     itemListElement: [
       { '@type': 'ListItem', position: 1, name: '首页', item: SITE.url },
-      { '@type': 'ListItem', position: 2, name: '关于', item: `${SITE.url}/about` },
+      { '@type': 'ListItem', position: 2, name: '关于与生活', item: `${SITE.url}/about` },
     ],
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'CollectionPage',
+    name: '日常胶片 · 生活随拍',
+    url: `${SITE.url}/about#life`,
+    inLanguage: 'zh-CN',
+    hasPart: lifeEntries.map((e) => ({
+      '@type': 'BlogPosting',
+      headline: e.data.title,
+      datePublished: isoDate(e.data.date),
+      url: `${SITE.url}/about#${e.id}`,
+    })),
   },
 ];
 ---
 
 <BaseLayout
-  title="关于 Loong"
-  description="关于 Loong：AI × Engineering × Life。现在在做什么、在用的 AI 模型与工具清单、三个核心实践项目，以及 X / GitHub / 公众号 / RSS 入口。"
+  title="关于与生活"
+  description="关于 Loong 与日常胶片：在 AI、工程与生活之间的精炼简介、订阅与联系方式，以及按时间倒序的生活随拍时间线。"
   navKey="about"
   ogType="profile"
   ogImage="/images/portrait.jpg"
   ogImageAlt="Loong 的肖像"
   jsonLd={jsonLd}
 >
-  <div class="wrap">
-    <!-- 作者简介 -->
-    <header class="page-head">
-      <p class="eyebrow">About / 关于</p>
-      <h1 class="page-title">Loong <span class="font-normal text-ink3">/</span> 在 AI、工程与生活之间</h1>
-    </header>
+  <!-- 上半部：精炼个人简介 -->
+  <header class="page-head pb-6">
+    <p class="eyebrow">About &amp; Life / 关于与生活</p>
+    <h1 class="page-title">Loong <span class="font-normal text-ink3">/</span> 在 AI、工程与生活之间</h1>
+  </header>
 
-    <section class="grid items-center gap-8 md:grid-cols-[minmax(0,340px)_minmax(0,1fr)] md:gap-12" aria-label="作者简介">
-      <div class="about-portrait">
-        <img src="/images/portrait.jpg" alt="Loong 的肖像：黑色外套、白色内搭，站在清水混凝土墙前" width="1100" height="733" class="h-auto w-full object-cover" fetchpriority="high" />
+  <section class="about-profile" aria-label="作者简介">
+    <a href="#life" class="about-avatar" aria-label="跳到日常胶片" data-about-avatar>
+      <img src="/images/avatar.png" alt="Loong 的头像" width="72" height="72" fetchpriority="high" />
+    </a>
+    <div class="min-w-0">
+      <p class="font-display text-[1.25rem] font-bold leading-snug tracking-tight sm:text-[1.4rem]">你好，我是 Loong（龙哥）。</p>
+      <p class="mt-2 text-[0.94rem] leading-relaxed text-ink2">
+        一个把 AI 当工具、也当方法论的实践者。白天做工程，晚上把做过的事写下来：能照着复现的做法放进<strong class="font-semibold text-ink">实战指南</strong>，做出来的提示词放进<strong class="font-semibold text-ink">AI 模板</strong>，好用的工具收进<strong class="font-semibold text-ink">工具与好物</strong>，剩下的交给<strong class="font-semibold text-ink">日常胶片</strong>。
+      </p>
+      <p class="mt-2 text-[0.94rem] leading-relaxed text-ink2">
+        我相信三件事：好的内容应该能被复用，而不是被收藏；个人数字空间应该掌握在自己手里，随时拿得走；陪孩子把一个问题想明白，和把一套系统搭稳定，本质上是一回事。
+      </p>
+      <div class="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-[0.86rem]">
+        <a class="link" href={SITE.x} target="_blank" rel="noopener noreferrer">X（Twitter）↗</a>
+        <a class="link" href={SITE.github} target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+        <a class="link" href="#contact">公众号</a>
+        <a class="link" href="/rss.xml">RSS 订阅</a>
+        <a class="link" href="/picks">工具与好物</a>
       </div>
+    </div>
+  </section>
+
+  <!-- 联系方式 + 实践项目（精炼索引） -->
+  <section id="contact" class="about-contact scroll-mt-24" aria-label="联系方式与在做的项目">
+    <div class="min-w-0">
+      <p class="eyebrow">Contact / 找到我</p>
+      <p class="mt-2 text-[0.9rem] leading-relaxed text-ink2">
+        {SITE.wechat}。长文会同步发在公众号；Pro 指南与模板的单篇解锁、永久 Pro 买断咨询，请在公众号后台回复「<strong class="font-semibold text-ink">解锁</strong>」，或通过公众号留言联系我。
+      </p>
+      <p class="mt-2 text-[0.78rem] leading-relaxed text-ink3">
+        说明：站内 Pro 解锁卡片目前为展示占位，未接入在线支付，不会产生任何扣费。最近更新于 {nowUpdated}。
+      </p>
+    </div>
+    <ul class="about-links">
+      <li><span class="text-ink2">X（Twitter）</span><a class="link" href={SITE.x} target="_blank" rel="noopener noreferrer">@realoong ↗</a></li>
+      <li><span class="text-ink2">GitHub</span><a class="link" href={SITE.github} target="_blank" rel="noopener noreferrer">github.com/realoong ↗</a></li>
+      <li><span class="text-ink2">RSS</span><a class="link" href="/rss.xml">/rss.xml</a></li>
+      <li><span class="text-ink2">Sitemap</span><a class="link" href="/sitemap-index.xml">/sitemap-index.xml</a></li>
+    </ul>
+  </section>
+
+  <section id="projects" class="scroll-mt-24 pt-8" aria-labelledby="projects-title">
+    <div class="flex items-baseline justify-between gap-3 border-b border-line pb-3">
+      <h2 id="projects-title" class="font-display text-[1.2rem] font-bold tracking-tight">长期在做的三件事</h2>
+      <span class="font-mono text-[0.68rem] tracking-[0.08em] text-ink3">PROJECTS</span>
+    </div>
+    <div class="mt-4 grid gap-4 sm:grid-cols-3">
+      {
+        projects.map((p) => (
+          <article id={p.id} class="about-project scroll-mt-24" aria-labelledby={`${p.id}-title`}>
+            <span class="font-mono text-[0.64rem] tracking-[0.14em] text-ink3">PROJECT {p.index}</span>
+            <h3 id={`${p.id}-title`} class="mt-2 font-display text-[1.08rem] font-bold leading-snug tracking-tight">{p.title}</h3>
+            <p class="mt-1.5 text-[0.84rem] leading-relaxed text-ink2">{p.tagline}</p>
+            <div class="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-[0.8rem]">
+              {p.links.map((link) => (
+                <a href={link.href} class="text-ink2 transition-colors hover:text-amber-ink">{link.label} →</a>
+              ))}
+            </div>
+          </article>
+        ))
+      }
+    </div>
+  </section>
+
+  <!-- 下半部：日常胶片（生活时间线 + 完整灯箱交互） -->
+  <section id="life" class="scroll-mt-24 pt-12" aria-labelledby="life-title">
+    <div class="flex flex-wrap items-end justify-between gap-3 border-b border-line pb-4">
       <div>
-        <p class="font-display text-[1.3rem] font-bold leading-snug tracking-tight sm:text-[1.45rem]">你好，我是 Loong（龙哥）。</p>
-        <p class="mt-3 text-[0.96rem] leading-relaxed text-ink2">
-          一个把 AI 当工具、也当方法论的实践者。白天做工程，晚上把做过的事写下来：能照着复现的做法放进<strong class="font-semibold text-ink">实战指南</strong>，做出来的提示词放进<strong class="font-semibold text-ink">AI 模板</strong>，想透或没想透的问题放进<strong class="font-semibold text-ink">思考沉淀</strong>，剩下的交给<strong class="font-semibold text-ink">生活</strong>。
+        <p class="eyebrow">Life / 日常胶片</p>
+        <h2 id="life-title" class="mt-1.5 font-display text-[1.6rem] font-bold tracking-tight sm:text-[1.8rem]">一卷日常胶片</h2>
+        <p class="mt-2 max-w-[52ch] text-[0.92rem] leading-relaxed text-ink2">
+          几张随拍、一段短片、一些当时没来得及说完的话。按时间倒序，点照片可以放大看。
         </p>
-        <p class="mt-3 text-[0.96rem] leading-relaxed text-ink2">
-          我相信三件事：好的内容应该能被复用，而不是被收藏；个人数字空间应该掌握在自己手里，随时拿得走；以及，陪孩子把一个问题想明白，和把一套系统搭稳定，本质上是一回事。
-        </p>
-        <div class="mt-5 flex flex-wrap gap-2">
-          <a href="#projects" class="btn btn-primary btn-sm">看实践项目</a>
-          <a href="#now" class="btn btn-sm">我现在在做什么</a>
-          <a href="#tools" class="btn btn-sm">工具与 AI 清单</a>
-        </div>
-        <div class="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-[0.86rem]">
-          <a class="link" href={SITE.x} target="_blank" rel="noopener noreferrer">X（Twitter）↗</a>
-          <a class="link" href={SITE.github} target="_blank" rel="noopener noreferrer">GitHub ↗</a>
-          <a class="link" href="#contact">公众号</a>
-          <a class="link" href="/rss.xml">RSS 订阅</a>
-        </div>
       </div>
-    </section>
-
-    <hr class="rule mt-14" />
-
-    <!-- Now -->
-    <section id="now" class="scroll-mt-24 pt-12" aria-labelledby="now-title">
-      <div class="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <p class="eyebrow">Now / 此刻</p>
-          <h2 id="now-title" class="mt-1.5 font-display text-[1.7rem] font-bold tracking-tight">我现在在做什么</h2>
-        </div>
-        <p class="font-mono text-[0.72rem] text-ink3">更新于 {nowUpdated}</p>
-      </div>
-      <div class="mt-6 grid gap-4 sm:grid-cols-2">
-        <div class="card p-5">
-          <span class="badge badge-guide">在做</span>
-          <h3 class="mt-3 font-display text-[1.1rem] font-bold">把 110216.xyz 重建成一座能长期维护的静态站</h3>
-          <p class="mt-2 text-[0.9rem] leading-relaxed text-ink2">从 NotionNext 迁移到 Astro 5 + Cloudflare，把发布闸口、全文搜索、主题聚合和阅读体验一件件打磨到位；下一步是导入历史生活记录。</p>
-        </div>
-        <div class="card p-5">
-          <span class="badge badge-guide">在搭</span>
-          <h3 class="mt-3 font-display text-[1.1rem] font-bold">多 Agent 协作 + 本地知识库的日常工作流</h3>
-          <p class="mt-2 text-[0.9rem] leading-relaxed text-ink2">Planner / Executor / Reviewer 三个角色已经跑顺，最近在补的是路由规则、失败熔断和每日复盘，让它从「能用」变成「稳定」。相关做法都写在 Pro 指南里。</p>
-        </div>
-        <div class="card p-5">
-          <span class="badge badge-note">在练</span>
-          <h3 class="mt-3 font-display text-[1.1rem] font-bold">乒乓球：先把步法练到比手快</h3>
-          <p class="mt-2 text-[0.9rem] leading-relaxed text-ink2">每周三次，每次只盯一个指标。最近的重点是左右两点步法和击球后的还原，练完写三行复盘。</p>
-        </div>
-        <div class="card p-5">
-          <span class="badge badge-life">在过</span>
-          <h3 class="mt-3 font-display text-[1.1rem] font-bold">陪孩子把「为什么」问到底</h3>
-          <p class="mt-2 text-[0.9rem] leading-relaxed text-ink2">每天晚饭后散步是固定的提问时间。最近在试「复述、找漏洞、打比方」三步对话法，效果比讲标准答案好得多。</p>
-        </div>
-      </div>
-    </section>
-
-    <hr class="rule mt-14" />
-
-    <!-- 工具与 AI 模型 -->
-    <section id="tools" class="scroll-mt-24 pt-12" aria-labelledby="tools-title">
-      <p class="eyebrow">Stack / 龙哥推荐清单</p>
-      <h2 id="tools-title" class="mt-1.5 font-display text-[1.7rem] font-bold tracking-tight">我在用的工具与 AI 模型</h2>
-      <p class="page-lead">只列真正在用的，并写一句大实话式的简评。工具会换，判断标准不变：能离线、能导出、出了问题我知道去哪儿找。</p>
-
-      <div class="mt-7 grid gap-5 lg:grid-cols-3">
-        {
-          toolGroups.map((group) => (
-            <section class="card p-5" aria-label={group.title}>
-              <div class="flex items-center gap-2.5 border-b border-line pb-4">
-                <span class="flex h-8 w-8 items-center justify-center rounded-lg border border-line bg-paper font-mono text-[0.86rem] text-ink2" aria-hidden="true">{group.icon}</span>
-                <div>
-                  <h3 class="font-display text-[1.15rem] font-bold leading-tight">{group.title}</h3>
-                  <p class="mt-0.5 text-[0.74rem] text-ink3">{group.note}</p>
-                </div>
-              </div>
-              <ul class="mt-2 divide-y divide-line">
-                {group.items.map((item) => (
-                  <li class="py-3.5">
-                    <div class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
-                      <span class="text-[0.95rem] font-semibold">{item.name}</span>
-                      <span class="font-mono text-[0.68rem] uppercase tracking-[0.04em] text-ink3">{item.role}</span>
-                    </div>
-                    <p class="mt-1.5 text-[0.85rem] leading-relaxed text-ink2">{item.comment}</p>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          ))
-        }
-      </div>
-    </section>
-
-    <hr class="rule mt-14" />
-
-    <!-- 实践项目 -->
-    <section id="projects" class="scroll-mt-24 pt-12" aria-labelledby="projects-title">
-      <p class="eyebrow">Projects / 实践项目</p>
-      <h2 id="projects-title" class="mt-1.5 font-display text-[1.7rem] font-bold tracking-tight">我的实践项目</h2>
-      <p class="page-lead">三个长期在做的项目，彼此之间互相喂养：工作流沉淀出指南，知识系统支撑写作，个人站把两者装订成册。</p>
-
-      <div class="mt-7 grid gap-5 lg:grid-cols-3">
-        {
-          projects.map((p) => (
-            <article id={p.id} class="card card-hover flex scroll-mt-24 flex-col p-6" aria-labelledby={`${p.id}-title`}>
-              <div class="flex items-center justify-between">
-                <span class="font-mono text-[0.68rem] font-medium tracking-[0.16em] text-ink3">PROJECT {p.index}</span>
-                <span class="badge badge-free">{p.status}</span>
-              </div>
-              <h3 id={`${p.id}-title`} class="mt-4 font-display text-[1.4rem] font-bold leading-tight tracking-tight">{p.title}</h3>
-              <p class="mt-1 text-[0.86rem] font-medium text-ink2">{p.tagline}</p>
-              <p class="mt-3 text-[0.9rem] leading-relaxed text-ink2">{p.description}</p>
-              <div class="mt-4 flex flex-wrap gap-1.5">
-                {p.tags.map((tag) => (
-                  <span class="badge-topic">#{tag}</span>
-                ))}
-              </div>
-              <ul class="mt-auto space-y-2 border-t border-line pt-4">
-                {p.links.map((link) => (
-                  <li>
-                    <a href={link.href} class="group flex items-start gap-2 text-[0.86rem] font-medium text-ink transition-colors hover:text-amber-ink">
-                      <span class="mt-[1px] text-ink3 transition-colors group-hover:text-amber-ink" aria-hidden="true">→</span>
-                      <span>{link.label}</span>
-                    </a>
-                  </li>
-                ))}
-              </ul>
-            </article>
-          ))
-        }
-      </div>
-    </section>
-
-    <hr class="rule mt-14" />
-
-    <!-- 联系 -->
-    <section id="contact" class="scroll-mt-24 pt-12" aria-labelledby="contact-title">
-      <p class="eyebrow">Contact / 联系</p>
-      <h2 id="contact-title" class="mt-1.5 font-display text-[1.7rem] font-bold tracking-tight">找到我</h2>
-      <div class="mt-6 grid gap-4 md:grid-cols-2">
-        <div class="paper-panel p-6">
-          <h3 class="font-display text-[1.1rem] font-bold">公众号 / 微信</h3>
-          <p class="mt-2 text-[0.9rem] leading-relaxed text-ink2">
-            {SITE.wechat}。长文会同步发在公众号；Pro 指南与模板的单篇解锁、永久 Pro 买断咨询，请在公众号后台回复「<strong class="font-semibold text-ink">解锁</strong>」，或通过公众号留言联系我。
-          </p>
-          <p class="mt-3 rounded-xl border border-dashed border-line bg-paper px-3.5 py-2.5 text-[0.8rem] leading-relaxed text-ink3">
-            说明：站内 Pro 解锁卡片目前为展示占位，未接入在线支付，不会产生任何扣费。
-          </p>
-        </div>
-        <div class="paper-panel p-6">
-          <h3 class="font-display text-[1.1rem] font-bold">其他入口</h3>
-          <ul class="mt-3 space-y-3 text-[0.92rem]">
-            <li class="flex items-center justify-between gap-3">
-              <span class="text-ink2">X（Twitter）</span>
-              <a class="link" href={SITE.x} target="_blank" rel="noopener noreferrer">@realoong ↗</a>
-            </li>
-            <li class="flex items-center justify-between gap-3">
-              <span class="text-ink2">GitHub</span>
-              <a class="link" href={SITE.github} target="_blank" rel="noopener noreferrer">github.com/realoong ↗</a>
-            </li>
-            <li class="flex items-center justify-between gap-3">
-              <span class="text-ink2">RSS</span>
-              <a class="link" href="/rss.xml">/rss.xml</a>
-            </li>
-            <li class="flex items-center justify-between gap-3">
-              <span class="text-ink2">Sitemap</span>
-              <a class="link" href="/sitemap-index.xml">/sitemap-index.xml</a>
-            </li>
-          </ul>
-        </div>
-      </div>
-    </section>
-  </div>
+      <a href="/life" class="more-link text-[0.82rem] text-ink3 hover:text-ink">独立入口 /life →</a>
+    </div>
+    <div class="mt-6">
+      <LifeFilm />
+    </div>
+  </section>
 </BaseLayout>
 
 <style>
-  .about-portrait {
-    padding: 4px;
+  .about-profile {
+    display: grid;
+    grid-template-columns: 72px minmax(0, 1fr);
+    gap: 18px;
+    align-items: start;
+    max-width: 860px;
+  }
+
+  .about-avatar {
+    display: block;
+    padding: 3px;
     border: 1px solid var(--c-line);
     border-radius: 16px;
     background: var(--c-card);
     box-shadow: var(--shadow-paper);
+    transition:
+      border-color 0.2s ease-out,
+      transform 0.2s ease-out;
   }
 
-  .about-portrait img {
+  .about-avatar:hover {
+    border-color: var(--c-line-strong);
+    transform: translateY(-1px);
+  }
+
+  .about-avatar img {
     display: block;
+    width: 64px;
+    height: 64px;
     border-radius: 11px;
+    object-fit: cover;
+  }
+
+  .about-contact {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px 32px;
+    margin-top: 24px;
+    padding: 16px 18px;
+    border: 1px solid var(--c-line);
+    border-radius: 16px;
+    background: color-mix(in srgb, var(--c-card) 72%, transparent);
+  }
+
+  .about-links {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px 20px;
+    font-size: 0.86rem;
+    align-content: start;
+  }
+
+  .about-links li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 4px 10px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid var(--c-line);
+  }
+
+  .about-project {
+    padding: 14px 2px 2px;
+    border-top: 1px solid var(--c-line);
+  }
+
+  .more-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding-bottom: 3px;
+    border-bottom: 1px solid var(--c-line-strong);
+  }
+
+  @media (min-width: 768px) {
+    .about-profile {
+      grid-template-columns: 79px minmax(0, 1fr);
+      gap: 24px;
+    }
+
+    .about-contact {
+      grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+      padding: 20px 24px;
+    }
   }
 </style>

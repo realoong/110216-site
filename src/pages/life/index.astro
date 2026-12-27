@@ -1,18 +1,15 @@
 ---
-import { render } from 'astro:content';
+/**
+ * /life/ 保留为可访问的独立生活胶片入口，复用与「关于与生活」相同的 LifeFilm 组件；
+ * 内容完全并入 /about/#life，两边不再各自维护一份灯箱逻辑。
+ */
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import LifeFilm from '../../components/LifeFilm.astro';
 import { SITE } from '../../lib/site';
 import { getPublishedLife } from '../../lib/content';
-import { formatDate, isoDate } from '../../lib/format';
-import { topicHref } from '../../lib/topics';
+import { isoDate } from '../../lib/format';
 
 const entries = await getPublishedLife();
-const rendered = await Promise.all(
-  entries.map(async (entry) => {
-    const { Content } = await render(entry);
-    return { entry, Content };
-  }),
-);
 
 const jsonLd = {
   '@context': 'https://schema.org',
@@ -32,189 +29,17 @@ const jsonLd = {
 ---
 
 <BaseLayout
-  title="生活 · 一卷日常胶片"
+  title="生活胶片 · 一卷日常胶片"
   description="Loong 的生活随拍与生活碎片：午后的书桌、雨停以后的街巷、把个人首页重新搭一遍。按时间倒序，克制地记录。"
   navKey="life"
   ogImage={entries[0]?.data.images[0]?.src ?? SITE.ogImage}
   jsonLd={jsonLd}
 >
-  <div class="wrap">
-    <header class="page-head">
-      <p class="eyebrow">Life / 生活</p>
-      <h1 class="page-title">一卷日常胶片</h1>
-      <p class="page-lead life-lead">这里只放生活本身：几张随拍、一段短片、一些当时没来得及说完的话。按时间倒序，慢慢翻。</p>
-    </header>
+  <header class="page-head pb-6">
+    <p class="eyebrow">Life / 生活胶片</p>
+    <h1 class="page-title">一卷日常胶片</h1>
+    <p class="page-lead">完整内容已并入 <a href="/about/#life" class="link">关于与生活</a> 的下半部，这里是独立入口，方便直接分享某一卷胶片。</p>
+  </header>
 
-    <div class="relative">
-      {
-        rendered.map(({ entry, Content }, index) => {
-          const d = entry.data;
-          const count = d.images.length;
-          const Body = Content;
-          return (
-            <article id={entry.id} class="life-entry relative grid gap-5 border-t border-line py-9 first:border-t-0 first:pt-2 md:grid-cols-[150px_minmax(0,1fr)] md:gap-8" data-life-id={entry.id}>
-              <div class="md:sticky md:top-24 md:self-start">
-                <p class="font-display text-[2rem] font-bold leading-none tracking-tight text-ink">
-                  {String(d.date.getUTCDate()).padStart(2, '0')}
-                </p>
-                <p class="mt-2 font-mono text-[0.72rem] uppercase tracking-[0.08em] text-ink3">
-                  {formatDate(d.date)}
-                </p>
-                {d.location && <p class="mt-1.5 text-[0.82rem] text-ink2">{d.location}</p>}
-              </div>
-
-              <div class="min-w-0">
-                {count > 0 && (
-                  <div class="life-grid" data-count={count}>
-                    {d.images.map((img) => (
-                      <button
-                        type="button"
-                        data-lightbox
-                        data-src={img.src}
-                        data-alt={img.alt}
-                        data-caption={img.caption ?? d.title}
-                        aria-label={`放大查看图片：${img.alt}`}
-                      >
-                        <img src={img.src} alt={img.alt} width="768" height="512" loading={index === 0 ? 'eager' : 'lazy'} />
-                      </button>
-                    ))}
-                  </div>
-                )}
-
-                {d.video && (
-                  <figure class="mt-4">
-                    <div class="life-video-frame">
-                      <video controls playsinline preload="metadata" poster={d.videoPoster ?? d.images[0]?.src} src={d.video} class="aspect-video w-full" aria-label={`${d.title}，6 秒无声短片`} />
-                    </div>
-                    <figcaption class="mt-2 text-center font-mono text-[0.68rem] tracking-[0.02em] text-ink3">6 秒 / 无声 / 原创演示剪辑</figcaption>
-                  </figure>
-                )}
-
-                <h2 class="mt-5 font-display text-[1.5rem] font-bold leading-snug tracking-tight sm:text-[1.7rem]">
-                  <a href={`#${entry.id}`} class="transition-colors hover:text-amber-ink">{d.title}</a>
-                </h2>
-                <div class="life-prose prose-oil mt-3">
-                  <Body />
-                </div>
-                <div class="mt-4 flex flex-wrap items-center gap-1.5">
-                  <a href={topicHref(d.topic)} class="badge-topic hover:border-amber hover:bg-amber-bg">{d.topic}</a>
-                  {d.tags.map((tag) => (
-                    <span class="badge-topic">#{tag}</span>
-                  ))}
-                  <time class="ml-auto font-mono text-[0.7rem] text-ink3" datetime={isoDate(d.date)}>{formatDate(d.date)}</time>
-                </div>
-              </div>
-            </article>
-          );
-        })
-      }
-    </div>
-
-    <div class="mt-8 flex flex-col items-start gap-3 border-t border-line pt-6 sm:flex-row sm:items-center sm:justify-between">
-      <p class="max-w-[60ch] text-[0.86rem] leading-relaxed text-ink2">
-        历史生活记录整理完成后会按同一格式继续并入这条时间线；想先看看别的，可以去读一篇实战指南。
-      </p>
-      <div class="flex shrink-0 gap-2">
-        <a href="/articles" class="btn btn-sm">读文章</a>
-        <a href="/about" class="btn btn-sm">关于 Loong</a>
-      </div>
-    </div>
-  </div>
-
-  <!-- 灯箱 -->
-  <div id="lightbox" class="lightbox fixed inset-0 z-[100] hidden" role="dialog" aria-modal="true" aria-label="图片放大预览">
-    <div class="overlay" data-lb-close></div>
-    <div class="relative z-[90] flex h-full flex-col items-center justify-center gap-4 px-4 py-14 pointer-events-none">
-      <button type="button" class="icon-btn pointer-events-auto absolute right-4 top-4 border-white/25 bg-black/30 text-white hover:border-white hover:bg-black/50" data-lb-close aria-label="关闭预览">
-        <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg>
-      </button>
-      <button type="button" class="icon-btn pointer-events-auto absolute left-3 top-1/2 hidden -translate-y-1/2 border-white/25 bg-black/30 text-white hover:border-white hover:bg-black/50 sm:inline-flex" data-lb-prev aria-label="上一张">
-        <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"></path></svg>
-      </button>
-      <button type="button" class="icon-btn pointer-events-auto absolute right-3 top-1/2 hidden -translate-y-1/2 border-white/25 bg-black/30 text-white hover:border-white hover:bg-black/50 sm:inline-flex" data-lb-next aria-label="下一张">
-        <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg>
-      </button>
-      <img id="lightbox-img" src="" alt="" class="lightbox-img pointer-events-auto" />
-      <div class="pointer-events-auto max-w-xl text-center">
-        <p id="lightbox-caption" class="text-[0.9rem] leading-relaxed text-white/90"></p>
-        <p id="lightbox-counter" class="mt-1.5 font-mono text-[0.7rem] tracking-wider text-white/55"></p>
-      </div>
-    </div>
-  </div>
+  <LifeFilm />
 </BaseLayout>
-
-<style>
-  /* 副标题放宽到一行完整容纳，并保留 pretty 折行策略，消除 1366px 下的末行孤字 */
-  .life-lead {
-    max-width: 44rem;
-    text-wrap: pretty;
-  }
-
-  .life-video-frame {
-    padding: 4px;
-    border: 1px solid var(--c-line);
-    border-radius: 14px;
-    background: var(--c-card);
-  }
-
-  .life-video-frame video {
-    display: block;
-    border-radius: 9px;
-  }
-</style>
-
-<script>
-  const box = document.getElementById('lightbox');
-  const imgEl = document.getElementById('lightbox-img') as HTMLImageElement | null;
-  const capEl = document.getElementById('lightbox-caption');
-  const counterEl = document.getElementById('lightbox-counter');
-  const prevBtn = document.querySelector<HTMLButtonElement>('[data-lb-prev]');
-  const nextBtn = document.querySelector<HTMLButtonElement>('[data-lb-next]');
-
-  let group: HTMLButtonElement[] = [];
-  let index = 0;
-
-  function show(i: number) {
-    if (!group.length) return;
-    index = (i + group.length) % group.length;
-    const btn = group[index]!;
-    if (imgEl) {
-      imgEl.src = btn.dataset.src ?? '';
-      imgEl.alt = btn.dataset.alt ?? '';
-    }
-    if (capEl) capEl.textContent = btn.dataset.caption ?? '';
-    if (counterEl) counterEl.textContent = group.length > 1 ? `${index + 1} / ${group.length}` : '';
-    const multi = group.length > 1;
-    prevBtn?.classList.toggle('hidden', !multi);
-    nextBtn?.classList.toggle('hidden', !multi);
-  }
-
-  function openLightbox(btn: HTMLButtonElement) {
-    const entry = btn.closest('.life-entry');
-    group = [...(entry?.querySelectorAll<HTMLButtonElement>('[data-lightbox]') ?? [btn])];
-    show(group.indexOf(btn));
-    box?.classList.remove('hidden');
-    document.body.style.overflow = 'hidden';
-  }
-
-  function closeLightbox() {
-    box?.classList.add('hidden');
-    document.body.style.overflow = '';
-  }
-
-  document.querySelectorAll<HTMLButtonElement>('[data-lightbox]').forEach((btn) => {
-    btn.addEventListener('click', () => openLightbox(btn));
-  });
-  box?.addEventListener('click', (event) => {
-    const target = event.target as Element | null;
-    if (target === event.currentTarget || target?.closest('[data-lb-close]')) closeLightbox();
-    else if (target?.closest('[data-lb-prev]')) show(index - 1);
-    else if (target?.closest('[data-lb-next]')) show(index + 1);
-  });
-  document.addEventListener('keydown', (event) => {
-    if (!box || box.classList.contains('hidden')) return;
-    if (event.key === 'Escape') closeLightbox();
-    else if (event.key === 'ArrowLeft') show(index - 1);
-    else if (event.key === 'ArrowRight') show(index + 1);
-  });
-</script>

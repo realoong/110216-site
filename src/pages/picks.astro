@@ -1,0 +1,344 @@
+---
+/**
+ * 工具与好物：仿实用工具箱气质的暖纸卡片网格（同心圆角）。
+ * 首版只收录 6 个真实、公开、无敏感隐私的代表工具，每张卡片给一句真实推荐理由与官网外链。
+ */
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { SITE } from '../lib/site';
+
+const categories = [
+  { key: 'all', label: '全部' },
+  { key: 'build', label: '建站与开发' },
+  { key: 'ai', label: 'AI 与效率' },
+] as const;
+
+const picks = [
+  {
+    id: 'astro',
+    name: 'Astro 5',
+    cat: 'build',
+    catLabel: '建站与开发',
+    glyph: 'A',
+    reason: '内容型个人站首选：默认零运行时 JS，MDX 与内容集合开箱即用，构建出来就是一组纯静态文件。',
+    href: 'https://astro.build/',
+    domain: 'astro.build',
+    tag: '静态站框架',
+  },
+  {
+    id: 'cloudflare-workers',
+    name: 'Cloudflare Workers Static Assets',
+    cat: 'build',
+    catLabel: '建站与开发',
+    glyph: '☁',
+    reason: '静态产物直接分发到边缘节点，301 和缓存头用两个文本文件就能说清，没有服务器要养。',
+    href: 'https://developers.cloudflare.com/workers/static-assets/',
+    domain: 'developers.cloudflare.com',
+    tag: '静态托管',
+  },
+  {
+    id: 'pagefind',
+    name: 'Pagefind',
+    cat: 'build',
+    catLabel: '建站与开发',
+    glyph: '⌕',
+    reason: '构建期生成静态全文索引，运行时按需加载分片，不依赖任何第三方搜索服务，隐私和速度都稳。',
+    href: 'https://pagefind.app/',
+    domain: 'pagefind.app',
+    tag: '站内搜索',
+  },
+  {
+    id: 'tailwindcss',
+    name: 'Tailwind CSS v4',
+    cat: 'build',
+    catLabel: '建站与开发',
+    glyph: '▚',
+    reason: '配合一套 CSS 变量做设计令牌，改色板只改一处；栅格、留白和响应式随手可用，样式不乱跑。',
+    href: 'https://tailwindcss.com/',
+    domain: 'tailwindcss.com',
+    tag: '样式系统',
+  },
+  {
+    id: 'playwright',
+    name: 'Playwright',
+    cat: 'ai',
+    catLabel: 'AI 与效率',
+    glyph: '▷',
+    reason: '一套脚本同时驱动桌面与移动端真机浏览器：AI 改完的页面在真实环境里自动回归和截图，不靠嘴上说完成。',
+    href: 'https://playwright.dev/',
+    domain: 'playwright.dev',
+    tag: '真机自测',
+  },
+  {
+    id: 'markdown-vault',
+    name: 'Markdown 本地知识库工作流',
+    cat: 'ai',
+    catLabel: 'AI 与效率',
+    glyph: '#',
+    reason: '笔记以纯文本落盘、按主题归并（例如 Obsidian），随时能搬走，也方便直接交给 AI 检索、引用和复用。',
+    href: 'https://obsidian.md/',
+    domain: 'obsidian.md',
+    tag: '本地知识库',
+  },
+] as const;
+
+const counts = Object.fromEntries(
+  categories.map((c) => [c.key, c.key === 'all' ? picks.length : picks.filter((p) => p.cat === c.key).length]),
+);
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'CollectionPage',
+  name: '工具与好物 · 实践工具箱',
+  description: 'Loong 在真实工作流里长期使用的工具清单：建站与开发、AI 与效率，每个工具一句真实推荐理由与官网外链。',
+  url: `${SITE.url}/picks`,
+  inLanguage: 'zh-CN',
+  isPartOf: { '@type': 'WebSite', url: SITE.url, name: SITE.name },
+  mainEntity: {
+    '@type': 'ItemList',
+    itemListElement: picks.map((p, i) => ({
+      '@type': 'ListItem',
+      position: i + 1,
+      name: p.name,
+      url: p.href,
+    })),
+  },
+};
+---
+
+<BaseLayout
+  title="工具与好物 · 实践工具箱"
+  description="Loong 在真实工作流里长期使用的工具清单：Astro 5、Cloudflare Workers、Pagefind、Tailwind CSS v4、Playwright 与 Markdown 本地知识库工作流，每个都有一句真实推荐理由和官网外链。"
+  navKey="picks"
+  jsonLd={jsonLd}
+>
+  <header class="page-head pb-6">
+    <p class="eyebrow">Picks / 工具与好物</p>
+    <h1 class="page-title">实践工具箱</h1>
+    <p class="page-lead">
+      只放真正在用的东西，每件配一句大实话式的推荐理由和官网外链。工具会换，判断标准不变：能离线、能导出、出了问题知道去哪儿找。
+    </p>
+  </header>
+
+  <section aria-label="工具与好物" data-picks>
+    <div class="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-4">
+      <div class="flex flex-wrap items-center gap-2" role="group" aria-label="按分类筛选工具" data-pagefind-ignore>
+        {
+          categories.map((c) => (
+            <button type="button" class="chip" data-pick-cat={c.key} aria-pressed={c.key === 'all' ? 'true' : 'false'}>
+              {c.label} <span class="chip-count">{counts[c.key]}</span>
+            </button>
+          ))
+        }
+      </div>
+      <p class="font-mono text-[0.7rem] tabular-nums tracking-[0.04em] text-ink3" id="picks-count" aria-live="polite">
+        共 {picks.length} 件 / 外部官网直链
+      </p>
+    </div>
+
+    <div class="picks-grid mt-6">
+      {
+        picks.map((p, i) => (
+          <a
+            class="pick-card group"
+            href={p.href}
+            target="_blank"
+            rel="noopener noreferrer"
+            data-pick-id={p.id}
+            data-cat={p.cat}
+            aria-label={`${p.name}（${p.catLabel}）官网：${p.domain}`}
+          >
+            <div class="pick-card-top">
+              <span class="pick-glyph" aria-hidden="true">{p.glyph}</span>
+              <span class="pick-index" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span>
+            </div>
+            <p class="pick-cat">{p.catLabel} <span aria-hidden="true">/</span> {p.tag}</p>
+            <h2 class="pick-name">{p.name}</h2>
+            <p class="pick-reason">{p.reason}</p>
+            <span class="pick-link">
+              官网 {p.domain}
+              <span class="pick-arrow" aria-hidden="true">↗</span>
+            </span>
+          </a>
+        ))
+      }
+    </div>
+
+    <div id="picks-empty" class="hidden rounded-[16px] border border-dashed border-line-strong px-6 py-12 text-center">
+      <p class="font-display text-[1.1rem] font-bold">这个分类下暂时没有收录</p>
+      <button type="button" class="btn btn-sm mt-4" id="picks-reset">看全部工具</button>
+    </div>
+
+    <p class="mt-8 max-w-[64ch] text-[0.86rem] leading-relaxed text-ink2">
+      清单会随实际工作流更新；没有付费推广，也不放邀请码。想补充某个具体场景下的用法，欢迎从
+      <a href="/about/#contact" class="link">关于与生活</a>
+      找到我。
+    </p>
+  </section>
+</BaseLayout>
+
+<style>
+  .picks-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+
+  @media (min-width: 640px) {
+    .picks-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 18px;
+    }
+  }
+
+  @media (min-width: 1100px) {
+    .picks-grid {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+
+  /* 同心圆角：外 16px / 内嵌 1px 发丝框 + 10px 图标格 → 内 9px */
+  .pick-card {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    padding: 18px 18px 16px;
+    border: 1px solid var(--c-line);
+    border-radius: 16px;
+    background: var(--c-card);
+    box-shadow: var(--shadow-paper);
+    transition:
+      border-color 0.2s ease-out,
+      box-shadow 0.2s ease-out,
+      transform 0.2s ease-out;
+  }
+
+  .pick-card:hover {
+    border-color: var(--c-line-strong);
+    box-shadow: var(--shadow-lift);
+    transform: translateY(-2px);
+  }
+
+  .pick-card.is-hidden {
+    display: none;
+  }
+
+  .pick-card-top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    margin-bottom: 14px;
+  }
+
+  .pick-glyph {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    border: 1px solid var(--c-line);
+    border-radius: 12px;
+    background: var(--c-paper-2);
+    color: var(--c-ink);
+    font-family: var(--font-display);
+    font-size: 1.2rem;
+    font-weight: 700;
+    line-height: 1;
+  }
+
+  .pick-index {
+    font-family: var(--font-mono);
+    font-size: 0.66rem;
+    letter-spacing: 0.08em;
+    color: var(--c-ink-3);
+  }
+
+  .pick-cat {
+    font-family: var(--font-mono);
+    font-size: 0.66rem;
+    letter-spacing: 0.08em;
+    color: var(--c-ink-3);
+  }
+
+  .pick-cat span {
+    margin-inline: 0.2em;
+    color: var(--c-line-strong);
+  }
+
+  .pick-name {
+    margin-top: 8px;
+    font-family: var(--font-display);
+    font-size: 1.22rem;
+    font-weight: 700;
+    line-height: 1.3;
+    letter-spacing: -0.018em;
+    color: var(--c-ink);
+    transition: color 0.2s ease-out;
+  }
+
+  .pick-card:hover .pick-name {
+    color: var(--c-amber-ink);
+  }
+
+  .pick-reason {
+    margin-top: 8px;
+    font-size: 0.88rem;
+    line-height: 1.7;
+    color: var(--c-ink-2);
+    text-wrap: pretty;
+  }
+
+  .pick-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    margin-top: auto;
+    padding-top: 16px;
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    letter-spacing: 0.02em;
+    color: var(--c-ink-3);
+    transition: color 0.2s ease-out;
+  }
+
+  .pick-card:hover .pick-link {
+    color: var(--c-ink);
+  }
+
+  .pick-arrow {
+    display: inline-block;
+    transition: transform 0.2s ease-out;
+  }
+
+  .pick-card:hover .pick-arrow {
+    transform: translate(2px, -2px);
+  }
+</style>
+
+<script>
+  const cards = [...document.querySelectorAll<HTMLAnchorElement>('.pick-card')];
+  const chips = [...document.querySelectorAll<HTMLButtonElement>('[data-pick-cat]')];
+  const countEl = document.getElementById('picks-count');
+  const emptyEl = document.getElementById('picks-empty');
+  const resetBtn = document.getElementById('picks-reset');
+
+  let active = 'all';
+  function apply(cat: string) {
+    active = cat;
+    let visible = 0;
+    cards.forEach((card) => {
+      const show = cat === 'all' || card.dataset.cat === cat;
+      card.classList.toggle('is-hidden', !show);
+      if (show) visible += 1;
+    });
+    chips.forEach((chip) => chip.setAttribute('aria-pressed', String(chip.dataset.pickCat === cat)));
+    if (countEl) {
+      const label = cat === 'all' ? '全部' : (chips.find((c) => c.dataset.pickCat === cat)?.textContent ?? '').trim().split(/\s+/)[0];
+      countEl.textContent = `${label} ${visible} / ${cards.length} 件 · 外部官网直链`;
+    }
+    emptyEl?.classList.toggle('hidden', visible !== 0);
+  }
+
+  chips.forEach((chip) => chip.addEventListener('click', () => apply(chip.dataset.pickCat ?? 'all')));
+  resetBtn?.addEventListener('click', () => apply('all'));
+  apply(active);
+</script>

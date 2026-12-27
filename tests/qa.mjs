@@ -52,11 +52,14 @@ async function loadPublishedExpectations() {
       const date = data.date instanceof Date ? data.date : new Date(String(data.date));
       if (Number.isNaN(date.valueOf())) continue;
       const topic = typeof data.topic === 'string' ? data.topic.trim() : '';
+      const sourceType =
+        type === 'template' ? 'template' : type === 'article' && data.sourceType === 'curated' ? 'curated' : 'original';
       items.push({
         type,
         date,
         tier: data.tier === 'pro' ? 'pro' : 'free',
         topic: topic || (type === 'life' ? '生活随拍' : ''),
+        sourceType,
       });
     }
   }
@@ -80,11 +83,29 @@ async function loadPublishedExpectations() {
       return [key, counts];
     }),
   );
+  const subCounts = Object.fromEntries(
+    Object.entries(NAVAL_SUB_MAP).map(([slug, labels]) => [slug, items.filter((i) => labels.includes(i.topic)).length]),
+  );
+  const sourceCounts = {
+    all: items.length,
+    original: items.filter((i) => i.sourceType === 'original').length,
+    curated: items.filter((i) => i.sourceType === 'curated').length,
+    template: items.filter((i) => i.sourceType === 'template').length,
+  };
+  const dimSourceCounts = Object.fromEntries(
+    Object.entries(NAVAL_MAP).map(([key, topics]) => [
+      key,
+      Object.fromEntries(['original', 'curated', 'template'].map((s) => [s, items.filter((i) => topics.includes(i.topic) && i.sourceType === s).length])),
+    ]),
+  );
   return {
     timelineTotal: items.length,
     dimCounts,
     dimTotal,
     dimMonthCounts,
+    subCounts,
+    sourceCounts,
+    dimSourceCounts,
     topics: [...new Set(items.map((i) => i.topic).filter(Boolean))],
     months: [...new Set(items.map((i) => monthKey(i.date)))],
     types: [...new Set(items.map((i) => i.type))].sort(),
@@ -97,11 +118,27 @@ const LOCKED_HEADING = '第五步：失败、熔断与每日复盘';
 
 /** 纳瓦尔四维映射（与 src/lib/topics.ts 的 NAVAL_DIMENSIONS 对齐，用于动态计算期望条数） */
 const NAVAL_MAP = {
-  leverage: ['AI 与 Agent 工程', 'Prompt 与创作', '个人知识系统'],
-  wealth: ['项目灵感'],
-  health: ['乒乓球与运动'],
-  relation: ['儿童教育', '生活随拍'],
+  leverage: ['AI 与 Agent 工程', 'Prompt 与创作', '个人知识系统', '代码与 AI', '媒体与创作', '知识系统'],
+  wealth: ['项目灵感', '项目与产品', '商业与认知'],
+  health: ['乒乓球与运动', '运动与乒乓', '精力与习惯'],
+  relation: ['儿童教育', '家庭与育儿', '人际与协作'],
 };
+
+/** 纳瓦尔 4 维 9 子类（slug ← 内容 topic 标签别名） */
+const NAVAL_SUB_MAP = {
+  'ai-agent': ['代码与 AI', 'AI 与 Agent 工程'],
+  prompt: ['媒体与创作', 'Prompt 与创作'],
+  'knowledge-system': ['知识系统', '个人知识系统'],
+  projects: ['项目与产品', '项目灵感'],
+  'business-cognition': ['商业与认知'],
+  'table-tennis': ['运动与乒乓', '乒乓球与运动'],
+  'energy-habits': ['精力与习惯'],
+  'kids-education': ['家庭与育儿', '儿童教育'],
+  interpersonal: ['人际与协作'],
+  'life-notes': ['生活随拍'],
+};
+const NAV_SUB_LABELS = ['代码与 AI', '媒体与创作', '知识系统', '项目与产品', '商业与认知', '运动与乒乓', '精力与习惯', '家庭与育儿', '人际与协作'];
+const EMPTY_SUB_SLUGS = ['business-cognition', 'energy-habits', 'interpersonal'];
 
 const MIME = {
   '.html': 'text/html; charset=utf-8',
@@ -356,7 +393,26 @@ async function main() {
     const rssItems = (rss.match(/<item>/g) ?? []).length;
     expect('rss.xml 收录 7 条（4 文章 + 3 生活）', rssItems === 7, `items=${rssItems}`);
     const sitemapUrls = (sitemap.match(/<loc>/g) ?? []).length;
-    expect('sitemap-0.xml 已生成且包含文章/模板/主题页', sitemapUrls === 21 && sitemap.includes('/articles/personal-ai-workflow') && sitemap.includes('/templates/handoff') && sitemap.includes('/topics/ai-agent'), `urls=${sitemapUrls}`);
+    expect(
+      'sitemap-0.xml 已生成且包含文章/模板/工具好物/主题页（25 个 URL）',
+      sitemapUrls === 25 &&
+        sitemap.includes('/articles/personal-ai-workflow') &&
+        sitemap.includes('/templates/handoff') &&
+        sitemap.includes('/picks/') &&
+        sitemap.includes('/topics/ai-agent') &&
+        sitemap.includes('/topics/business-cognition'),
+      `urls=${sitemapUrls}`,
+    );
+    expect('dist 包含 /picks/ 与合并后的 /about/', (await exists(path.join(DIST, 'picks', 'index.html'))) && (await exists(path.join(DIST, 'about', 'index.html'))));
+    // 禁用特征词（不区分大小写）全产物巡检
+    const forbidden = /OIL\s*BOOK/i;
+    const forbiddenHits = [];
+    for (const f of allFiles) {
+      const ext = path.extname(f).toLowerCase();
+      if (['.mp4', '.jpg', '.png', '.webp', '.wasm'].includes(ext)) continue;
+      if (forbidden.test((await readFile(f)).toString('utf8'))) forbiddenHits.push(path.relative(DIST, f));
+    }
+    expect('dist 全文不含禁用特征词', forbiddenHits.length === 0, forbiddenHits.join(' ; '));
     const redirectsRaw = await readFile(path.join(DIST, '_redirects'), 'utf8').catch(() => '');
     expect('_redirects 已进入 dist 且包含 5 条旧路由', ['/archive', '/practice', '/api/rss', '/rss/feed.xml', '/category/生活记录'].every((p) => redirectsRaw.includes(p)), '');
     expect('_headers 已进入 dist', await exists(path.join(DIST, '_headers')));
@@ -392,6 +448,7 @@ async function main() {
     { route: '/templates', d: 'desktop-templates.png', m: 'mobile-templates.png' },
     { route: '/templates/handoff', d: 'desktop-templates-detail.png', m: 'mobile-templates-detail.png' },
     { route: '/templates/rain-shot', d: null, m: null },
+    { route: '/picks', d: 'desktop-picks.png', m: 'mobile-picks.png' },
     { route: '/life', d: 'desktop-life.png', m: 'mobile-life.png' },
     { route: '/about', d: 'desktop-about.png', m: 'mobile-about.png' },
     { route: '/topics', d: 'desktop-topics.png', m: null },
@@ -399,6 +456,9 @@ async function main() {
     { route: '/topics/kids-education', d: null, m: null },
     { route: '/topics/table-tennis', d: null, m: null },
     { route: '/topics/life-notes', d: null, m: null },
+    { route: '/topics/business-cognition', d: null, m: null },
+    { route: '/topics/energy-habits', d: null, m: null },
+    { route: '/topics/interpersonal', d: null, m: null },
   ];
 
   const lightBg = 'rgb(250, 248, 244)';
@@ -419,23 +479,17 @@ async function main() {
     await page.goto(`${base}/`, { waitUntil: 'networkidle' });
     await page.waitForTimeout(250);
     await page.screenshot({ path: path.join(SHOTS, 'desktop-home-fold.png'), fullPage: false });
-    const avatar = await page.evaluate(() => {
-      const img = document.querySelector('section[aria-labelledby="intro-title"] img');
-      const r = img?.getBoundingClientRect();
-      const fs = img?.parentElement ? getComputedStyle(img.parentElement) : null;
-      return {
-        w: Math.round(r?.width ?? 0),
-        h: Math.round(r?.height ?? 0),
-        src: img?.getAttribute('src'),
-        radius: fs?.borderRadius ?? '',
-        padding: fs?.paddingTop ?? '',
-        border: fs?.borderTopWidth ?? '',
-      };
+    const heroState0 = await page.evaluate(() => {
+      const hero = document.querySelector('section[aria-labelledby="intro-title"]');
+      const h1 = hero?.querySelector('h1');
+      const r = h1?.getBoundingClientRect();
+      const imgs = hero?.querySelectorAll('img').length ?? -1;
+      return { heroImgs: imgs, title: (h1?.textContent ?? '').replace(/\s+/g, ' ').trim(), h1Height: Math.round(r?.height ?? 0), h1Font: parseFloat(getComputedStyle(h1).fontSize) };
     });
     expect(
-      '作者肖像：132×132 方图 + 16px 纸框（4px 内边距 / 1px 发丝边框）',
-      avatar.w === 132 && avatar.h === 132 && avatar.src === '/images/avatar.png' && avatar.radius === '16px' && avatar.padding === '4px' && avatar.border === '1px',
-      JSON.stringify(avatar),
+      '首页 Hero 去掉大头像，单行大标题 AI × Engineering × Life（1366 下单行高度 ≤ 1.4 倍字号）',
+      heroState0.heroImgs === 0 && heroState0.title === 'AI × Engineering × Life' && heroState0.h1Height <= heroState0.h1Font * 1.4,
+      JSON.stringify(heroState0),
     );
     const heroState = await page.evaluate(() => ({
       heroCard: !!document.querySelector('section[aria-labelledby="intro-title"] .card'),
@@ -448,17 +502,27 @@ async function main() {
       !heroState.heroCard && heroState.timelineTopicPills === 0 && heroState.itemCount > 0 && heroState.thumbs === heroState.itemCount,
       JSON.stringify(heroState),
     );
-    const pills = await page.locator('.topic-rail .rail-subs a[data-topic]').allTextContents();
-    const pillTexts = pills.map((t) => t.replace(/\s+/g, ' ').trim());
-    const missingTopics = expectedSite.topics.filter((topic) => !pillTexts.some((t) => t.includes(topic)));
-    expect(
-      `左侧快切栏按已发布内容动态展示 ${expectedSite.topics.length} 个非空子主题直达项`,
-      expectedSite.topics.length > 0 && pills.length === expectedSite.topics.length && missingTopics.length === 0,
-      `subs=${pillTexts.join(' | ')}${missingTopics.length ? ` missing=${missingTopics.join(',')}` : ''}`,
+    const subEls = await page.locator('.app-rail .rail-subs a.rail-sub:not(.rail-life)').evaluateAll((els) =>
+      els.map((a) => ({
+        slug: a.dataset.topic,
+        label: a.querySelector('.rail-sub-label')?.textContent?.trim() ?? '',
+        count: Number(a.querySelector('.rail-sub-count')?.textContent ?? NaN),
+        empty: a.classList.contains('is-empty'),
+        href: a.getAttribute('href'),
+      })),
     );
-    const dimLabels = await page.locator('.topic-rail .rail-dim-link .rail-label').allTextContents();
+    const subLabels = subEls.map((s) => s.label);
     expect(
-      '左侧快切栏呈现纳瓦尔四维分组（杠杆 / 财富 / 健康 / 关系）',
+      `左贴边竖栏纳瓦尔四维呈现 ${NAV_SUB_LABELS.length} 个二级子类直达项（名称 / slug / 动态条数）`,
+      subEls.length === 9 &&
+        subLabels.join(',') === NAV_SUB_LABELS.join(',') &&
+        subEls.every((s) => s.href === `/topics/${s.slug}` && s.count === expectedSite.subCounts[s.slug]) &&
+        subEls.every((s) => (EMPTY_SUB_SLUGS.includes(s.slug) ? s.empty && s.count === 0 : s.count > 0)),
+      subEls.map((s) => `${s.label}(${s.slug})=${s.count}${s.empty ? '*empty' : ''}`).join(' | '),
+    );
+    const dimLabels = await page.locator('.app-rail .rail-dim-link .rail-label').allTextContents();
+    expect(
+      '左贴边竖栏呈现纳瓦尔四维分组（杠杆 / 财富 / 健康 / 关系）',
       dimLabels.map((t) => t.trim()).join(',') === '杠杆,财富,健康,关系',
       dimLabels.join(','),
     );
@@ -488,7 +552,7 @@ async function main() {
       `count=${proBadges} expected=${expectedSite.proBadges}`,
     );
     const ctas = await page.locator('section[aria-labelledby="intro-title"] a.btn').allTextContents();
-    expect('名片按钮：读实战指南 / 逛 AI 模板', ctas.join('|') === '读实战指南|逛 AI 模板', ctas.join('|'));
+    expect('名片按钮：逛 AI 模板 / 看工具好物', ctas.join('|') === '逛 AI 模板|看工具好物', ctas.join('|'));
     await page.locator('.timeline-item h4 a').first().click();
     await page.waitForLoadState('networkidle');
     expect('时间线条目可点击跳转详情', page.url() !== `${base}/` && page.url().startsWith(base), page.url());
@@ -772,7 +836,11 @@ async function main() {
       const p = prose?.getBoundingClientRect();
       return { asideW: Math.round(a?.width ?? 0), asideLeft: Math.round(a?.left ?? 0), articleLeft: Math.round(b?.left ?? 0), articleW: Math.round(b?.width ?? 0), proseW: Math.round(p?.width ?? 0), sticky: aside ? getComputedStyle(aside.firstElementChild).position : '' };
     });
-    expect('桌面三栏：左 228px 粘性目录 + 中 780px 正文', layout.asideW === 228 && layout.sticky === 'sticky' && layout.articleW === 780 && layout.proseW <= 780, JSON.stringify(layout));
+    expect(
+      '桌面阅读器：左 216px 粘性目录 + 中栏宽阔正文容器，正文阅读宽保持 65ch 舒适上限',
+      layout.asideW === 216 && layout.sticky === 'sticky' && layout.articleW >= 740 && layout.articleW <= 820 && layout.proseW >= 520 && layout.proseW <= 700,
+      JSON.stringify(layout),
+    );
     await page.screenshot({ path: path.join(SHOTS, 'desktop-guide-reader-top.png'), fullPage: false });
 
     const tocInfo = await page.evaluate(() => {
@@ -852,15 +920,21 @@ async function main() {
     // 暗黑模式下的统一色板抽检（首页）
     await page.goto(`${base}/`, { waitUntil: 'networkidle' });
     const homeDark = await page.evaluate(() => {
-      const sample = document.querySelector('.card, [data-paper-card]');
+      const rail = document.querySelector('.app-rail');
+      const railCs = rail ? getComputedStyle(rail) : null;
       return {
         dark: document.documentElement.classList.contains('dark'),
         bg: getComputedStyle(document.body).backgroundColor,
-        card: sample ? getComputedStyle(sample).backgroundColor : '',
-        line: sample ? getComputedStyle(sample).borderTopColor : '',
+        railLine: railCs?.borderRightColor ?? '',
+        railBg: railCs?.backgroundColor ?? '',
+        paper2: getComputedStyle(document.documentElement).getPropertyValue('--c-paper-2').trim(),
       };
     });
-    expect('暗黑模式跨页统一（首页底色/纸框/边框 #33302B）', homeDark.dark && homeDark.bg === 'rgb(23, 22, 20)' && homeDark.card === 'rgb(33, 31, 28)' && homeDark.line === 'rgb(51, 48, 43)', JSON.stringify(homeDark));
+    expect(
+      '暗黑模式跨页统一（首页底色 #171614 / 左栏发丝线 #33302B / 暗色暖纸令牌）',
+      homeDark.dark && homeDark.bg === 'rgb(23, 22, 20)' && homeDark.railLine === 'rgb(51, 48, 43)' && homeDark.railBg !== '' && homeDark.paper2 === '#1d1b18',
+      JSON.stringify(homeDark),
+    );
     await page.screenshot({ path: path.join(SHOTS, 'desktop-home-dark.png'), fullPage: true });
 
     // 切回亮色
@@ -886,17 +960,50 @@ async function main() {
     await page.goto(`${base}/`, { waitUntil: 'networkidle' });
     await page.waitForTimeout(300);
     await page.screenshot({ path: path.join(SHOTS, 'mobile-home-top.png'), fullPage: false });
-    expect('移动端：桌面导航隐藏、汉堡按钮可见', !(await page.locator('nav[aria-label="主导航"]').isVisible()) && (await page.locator('#mobile-menu-toggle').isVisible()));
+    const mobileHeader = await page.evaluate(() => {
+      const brand = document.querySelector('.mobile-brand');
+      const brandImg = brand?.querySelector('img')?.getBoundingClientRect();
+      const search = document.querySelector('.search-trigger');
+      return {
+        hamburger: !!document.getElementById('mobile-menu-toggle')?.offsetParent,
+        brandVisible: !!brand?.offsetParent,
+        brandImgW: Math.round(brandImg?.width ?? 0),
+        brandText: (brand?.textContent ?? '').trim(),
+        desktopSearchVisible: !!search?.offsetParent,
+        railVisible: !!document.querySelector('.app-rail')?.offsetParent,
+      };
+    });
+    expect(
+      '移动端顶栏：28×28 小头像 + Loong 品牌 + 汉堡按钮；桌面搜索条与左栏隐藏',
+      mobileHeader.hamburger && mobileHeader.brandVisible && mobileHeader.brandImgW === 28 && mobileHeader.brandText.includes('Loong') && !mobileHeader.desktopSearchVisible && !mobileHeader.railVisible,
+      JSON.stringify(mobileHeader),
+    );
     await page.click('#mobile-menu-toggle');
     await page.waitForTimeout(200);
-    expect('移动端折叠菜单展开并含 5 个入口', (await page.locator('#mobile-menu').isVisible()) && (await page.locator('#mobile-menu nav a').count()) >= 5);
+    const drawer = await page.evaluate(() => {
+      const menu = document.getElementById('mobile-menu');
+      if (!menu || !menu.offsetParent) return null;
+      return {
+        topLinks: [...menu.querySelectorAll('.drawer-top-link')].map((a) => `${(a.querySelector('span')?.textContent ?? '').trim()}→${a.getAttribute('href')}`),
+        dims: [...menu.querySelectorAll('[data-drawer-dim]')].map((d) => d.dataset.drawerDim),
+        subCount: menu.querySelectorAll('.drawer-sub').length,
+      };
+    });
+    expect(
+      '移动端抽屉直达：首页 / AI 模板 / 工具与好物 / 关于与生活 + 纳瓦尔四维（各自子类直达）',
+      !!drawer &&
+        drawer.topLinks.join('|') === '首页→/|AI 模板→/templates|工具与好物→/picks|关于与生活→/about' &&
+        drawer.dims.join(',') === 'leverage,wealth,health,relation' &&
+        drawer.subCount >= 9,
+      JSON.stringify(drawer),
+    );
     await page.screenshot({ path: path.join(SHOTS, 'mobile-home-menu.png'), fullPage: false });
-    await page.click('#mobile-menu a[href="/articles"]');
+    await page.click('#mobile-menu a[href="/picks"]');
     await page.waitForLoadState('networkidle');
-    expect('移动端菜单可跳转到 /articles', new URL(page.url()).pathname === '/articles', page.url());
+    expect('移动端抽屉可直达 /picks 工具与好物', new URL(page.url()).pathname === '/picks' && (await page.locator('.pick-card').count()) === 6, page.url());
 
     // 移动端搜索按钮
-    await page.click('[data-search-open]');
+    await page.click('.header-tools [data-search-open]');
     await page.waitForSelector('#search-modal:not(.hidden)');
     await page.fill('#search-input', '工作流');
     await page.waitForSelector('#search-results .search-result', { timeout: 6000 });
@@ -1034,13 +1141,18 @@ async function main() {
     // 移动端关于页
     await page.goto(`${base}/about`, { waitUntil: 'networkidle' });
     const about = await page.evaluate(() => ({
-      portrait: (() => { const r = document.querySelector('section[aria-label="作者简介"] img')?.getBoundingClientRect(); return r ? { w: Math.round(r.width), h: Math.round(r.height) } : null; })(),
+      avatar: (() => { const r = document.querySelector('[data-about-avatar] img')?.getBoundingClientRect(); return r ? { w: Math.round(r.width), h: Math.round(r.height) } : null; })(),
       projects: document.querySelectorAll('#projects article').length,
-      toolGroups: document.querySelectorAll('#tools section[aria-label]').length,
-      hasNow: !!document.getElementById('now'),
       contact: !!document.getElementById('contact'),
+      lifeEntries: document.querySelectorAll('#life .life-entry').length,
+      hasLightbox: !!document.getElementById('lightbox'),
+      bigPortrait: document.querySelectorAll('main img[src="/images/portrait.jpg"]').length,
     }));
-    expect('关于页：自然比例肖像 + Now + 3 组工具 + 3 个项目 + 联系', about.projects === 3 && about.toolGroups === 3 && about.hasNow && about.contact && about.portrait && Math.abs(about.portrait.w / about.portrait.h - 1100 / 733) < 0.03, JSON.stringify(about));
+    expect(
+      '关于与生活：低调小头像（64×64）+ 联系方式 + 3 个项目 + 下半部 3 条日常胶片与灯箱',
+      about.projects === 3 && about.contact && about.avatar && about.avatar.w === 64 && about.avatar.h === 64 && about.lifeEntries === 3 && about.hasLightbox && about.bigPortrait === 0,
+      JSON.stringify(about),
+    );
 
     expect('移动端交互流程无 console error', errors.length === 0, errors.join(' | '));
     await ctx.close();
@@ -1059,8 +1171,8 @@ async function main() {
     expect('切换「实战指南」→ 2 篇', (await cardCount()) === 2 && new URL(page.url()).searchParams.get('kind') === 'guide', `count=${await cardCount()} url=${page.url()}`);
     await page.click('[data-filter-kind="note"]');
     expect('切换「思考沉淀」→ 2 篇', (await cardCount()) === 2, `count=${await cardCount()}`);
-    await page.click('[data-filter-topic="儿童教育"]');
-    expect('再按主题「儿童教育」→ 1 篇（费曼学习法）', (await cardCount()) === 1 && (await page.locator('.article-card:not(.hidden)').getAttribute('data-slug')) === 'feynman-for-kids', `count=${await cardCount()}`);
+    await page.click('[data-filter-topic="家庭与育儿"]');
+    expect('再按主题「家庭与育儿」→ 1 篇（费曼学习法）', (await cardCount()) === 1 && (await page.locator('.article-card:not(.hidden)').getAttribute('data-slug')) === 'feynman-for-kids', `count=${await cardCount()}`);
     await page.click('[data-filter-kind="guide"]');
     expect('无匹配组合时展示空状态', await page.locator('#article-empty').isVisible());
     await page.click('#article-reset');
@@ -1082,7 +1194,12 @@ async function main() {
     expect('主题 /topics/kids-education 聚合儿童教育思考', (await page.locator('main').innerText()).includes('从费曼学习法看儿童启蒙'));
     await page.goto(`${base}/topics`, { waitUntil: 'networkidle' });
     const topicCards = await page.locator('main article.card').count();
-    expect('/topics 按已发布内容动态列出 7 个主题（含「生活随拍」）', topicCards === 7, `cards=${topicCards}`);
+    expect('/topics 列出纳瓦尔 4 维 9 子类 + 生活随拍共 10 个主题（含 3 个 0 条规划子类）', topicCards === 10, `cards=${topicCards}`);
+    await page.goto(`${base}/topics/business-cognition`, { waitUntil: 'networkidle' });
+    expect(
+      '/topics/business-cognition（0 条规划子类）返回 200 并展示优雅空态与复位入口',
+      (await page.locator('main').innerText()).includes('还在留白中') && (await page.locator('[data-topic-empty] a[href="/"]').count()) === 1 && (await page.locator('.app-rail').count()) === 1,
+    );
 
     // 生活
     await page.goto(`${base}/life`, { waitUntil: 'networkidle' });
@@ -1093,8 +1210,12 @@ async function main() {
     // 关于
     await page.goto(`${base}/about`, { waitUntil: 'networkidle' });
     const aboutText = await page.locator('main').innerText();
-    expect('关于页含 Now / 工具与 AI 模型 / 实践项目 / 联系', aboutText.includes('我现在在做什么') && aboutText.includes('我在用的工具与 AI 模型') && aboutText.includes('我的实践项目') && aboutText.includes('找到我'));
-    expect('关于页项目锚点 #ai-agent / #knowledge-system / #loonge-home 存在', (await page.locator('#projects #ai-agent').count()) === 1 && (await page.locator('#projects #knowledge-system').count()) === 1 && (await page.locator('#projects #loonge-home').count()) === 1);
+    expect(
+      '关于与生活：精炼简介 + 联系方式 + 长期在做的事 + 日常胶片合并',
+      aboutText.includes('你好，我是 Loong') && aboutText.includes('找到我') && aboutText.includes('长期在做的三件事') && aboutText.includes('一卷日常胶片') && (await page.locator('#life .life-entry').count()) === 3,
+      aboutText.slice(0, 80).replace(/\n/g, ' '),
+    );
+    expect('关于页项目锚点 #ai-agent / #knowledge-system / #loonge-home 与 #life 存在', (await page.locator('#projects #ai-agent').count()) === 1 && (await page.locator('#projects #knowledge-system').count()) === 1 && (await page.locator('#projects #loonge-home').count()) === 1 && (await page.locator('#life').count()) === 1);
 
     // 404
     const resp404 = await page.goto(`${base}/this-page-does-not-exist`, { waitUntil: 'load' });
@@ -1110,17 +1231,19 @@ async function main() {
   }
 
   // =====================================================================
-  group('九、v4 暖纸方格底纹 × 可折叠左侧快切栏 × 纳瓦尔四维');
+  group('九、v5 全宽 App Shell × 纳瓦尔 4 维 9 子类 × 工具好物 × 关于生活合并');
   // =====================================================================
   {
     const ctx = await browser.newContext({ viewport: DESKTOP });
     const page = await ctx.newPage();
     const errors = [];
-    page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
+    page.on('console', (m) => {
+      if (m.type() === 'error') errors.push(m.text());
+    });
     page.on('pageerror', (e) => errors.push(e.message));
     await page.goto(`${base}/`, { waitUntil: 'networkidle' });
-    await page.waitForTimeout(300);
-    await page.screenshot({ path: path.join(SHOTS, 'v4-desktop-home.png'), fullPage: false });
+    await page.waitForTimeout(340);
+    await page.screenshot({ path: path.join(SHOTS, 'v5-desktop-home.png'), fullPage: false });
 
     // 1) 暖纸方格底纹 + 顶部暖金光晕
     const bgLayer = await page.evaluate(() => {
@@ -1154,38 +1277,114 @@ async function main() {
         /rgba\(38,\s*36,\s*33,\s*0\.032?\)/.test(bgLayer.bgImage) &&
         (bgLayer.bgImage.match(/linear-gradient/g) ?? []).length === 2 &&
         /32px 32px/.test(bgLayer.bgSize),
-      `${bgLayer?.bgColor} | ${bgLayer?.bgSize} | ${String(bgLayer?.bgImage).slice(0, 220)}`,
+      `${bgLayer?.bgColor} | ${bgLayer?.bgSize} | ${String(bgLayer?.bgImage).slice(0, 200)}`,
     );
 
-    // 2) 左侧可折叠快切栏：默认展开 196px
-    const railState = await page.evaluate(() => {
-      const rail = document.querySelector('.topic-rail');
-      const layout = document.querySelector('[data-topic-layout]');
-      const body = document.getElementById('topic-layout-body');
-      const toggle = document.querySelector('[data-rail-toggle]');
-      if (!rail || !layout || !body || !toggle) return null;
-      const cols = getComputedStyle(layout).gridTemplateColumns.split(' ').map((v) => Math.round(parseFloat(v)));
+    // 2) 全宽 App Shell：左栏 fixed 贴左边缘全高，右侧主区域吃满剩余画布
+    const shell = await page.evaluate(() => {
+      const rail = document.querySelector('[data-app-rail]');
+      const main = document.getElementById('main');
+      const header = document.querySelector('[data-site-header]');
+      const wrap = main?.querySelector('.wrap');
+      const footer = document.querySelector('.app-footer');
+      const rr = rail?.getBoundingClientRect();
+      const mr = main?.getBoundingClientRect();
+      const hr = header?.getBoundingClientRect();
+      const wr = wrap?.getBoundingClientRect();
+      const fr = footer?.getBoundingClientRect();
+      const rcs = rail ? getComputedStyle(rail) : null;
       return {
-        railWidth: Math.round(rail.getBoundingClientRect().width),
-        cols,
-        bodyWidth: Math.round(body.getBoundingClientRect().width),
-        toggleText: (toggle.textContent ?? '').trim(),
-        toggleVisible: toggle.getBoundingClientRect().width > 0 && toggle.getBoundingClientRect().height > 0,
-        ariaExpanded: toggle.getAttribute('aria-expanded'),
-        rootRail: document.documentElement.dataset.rail ?? '',
+        railPos: rcs?.position ?? '',
+        railW: Math.round(rr?.width ?? 0),
+        railH: Math.round(rr?.height ?? 0),
+        railLeft: Math.round(rr?.left ?? 0),
+        railTop: Math.round(rr?.top ?? 0),
+        railLine: rcs?.borderRightWidth ?? '',
+        railBg: rcs?.backgroundColor ?? '',
+        mainLeft: Math.round(mr?.left ?? 0),
+        mainW: Math.round(mr?.width ?? 0),
+        footerLeft: Math.round(fr?.left ?? 0),
+        headerLeft: Math.round(hr?.left ?? 0),
+        headerH: Math.round(hr?.height ?? 0),
+        wrapW: Math.round(wr?.width ?? 0),
+        wrapMax: wrap ? getComputedStyle(wrap).maxWidth : '',
+        bodyBg: getComputedStyle(document.body).backgroundColor,
       };
     });
     expect(
-      '左侧快切栏默认展开 196px（贴左轨，底部 ◧ 折叠按钮可见）',
-      !!railState && railState.railWidth === 196 && railState.cols[0] === 196 && railState.cols[1] > 600 && railState.toggleText === '◧' && railState.toggleVisible && railState.ariaExpanded === 'true',
-      JSON.stringify(railState),
+      '全宽 App Shell：左栏 fixed 贴紧最左边缘 224px×全高（独立浅暖纸底 + 1px 发丝线），主区域 / 顶栏 / 页脚让出 224px 吃满剩余画布',
+      shell.railPos === 'fixed' &&
+        shell.railW === 224 &&
+        shell.railLeft === 0 &&
+        shell.railTop === 0 &&
+        shell.railH === DESKTOP.height &&
+        shell.railLine === '1px' &&
+        shell.railBg !== shell.bodyBg &&
+        shell.mainLeft === 224 &&
+        shell.mainW === DESKTOP.width - 224 &&
+        shell.footerLeft === 224 &&
+        shell.headerLeft === 224 &&
+        shell.headerH >= 64 &&
+        shell.headerH <= 65,
+      JSON.stringify(shell),
+    );
+    expect(
+      '内容容器放宽至 max-width 1280px，1366 桌面下实际内容宽度 ≥ 1000px（彻底消除居中窄盒挤压感）',
+      shell.wrapMax === '1280px' && shell.wrapW >= 1000,
+      `wrapW=${shell.wrapW} max=${shell.wrapMax}`,
     );
 
-    // 3) 纳瓦尔四维：图标 / 名称 / 条数 / 子主题
+    // 3) 极简工具顶栏：无重复主导航 + 宽搜索触发条 + 30×30 头像入口
+    const topbar = await page.evaluate(() => {
+      const header = document.querySelector('[data-site-header]');
+      const trigger = header?.querySelector('.search-trigger');
+      const tr = trigger?.getBoundingClientRect();
+      const avatar = header?.querySelector('.header-avatar');
+      const img = avatar?.querySelector('img')?.getBoundingClientRect();
+      const toggle = header?.querySelector('[data-theme-toggle]');
+      const visibleNavLinks = header
+        ? [...header.querySelectorAll('a')]
+            .filter((a) => a.offsetParent && !a.classList.contains('header-avatar') && /^\/($|articles\/?$|templates\/?$|picks\/?$|about\/?$|life\/?$)/.test(a.getAttribute('href') ?? ''))
+            .map((a) => a.getAttribute('href'))
+        : [];
+      return {
+        navCount: header ? [...header.querySelectorAll('nav')].filter((n) => !!n.offsetParent).length : -1,
+        visibleNavLinks,
+        triggerVisible: !!trigger?.offsetParent,
+        triggerW: Math.round(tr?.width ?? 0),
+        triggerH: Math.round(tr?.height ?? 0),
+        triggerText: (trigger?.textContent ?? '').replace(/\s+/g, ' ').trim(),
+        triggerKbd: trigger?.querySelector('kbd')?.textContent?.trim() ?? '',
+        avatarHref: avatar?.getAttribute('href') ?? '',
+        avatarVisible: !!avatar?.offsetParent,
+        avatarImgW: Math.round(img?.width ?? 0),
+        avatarImgH: Math.round(img?.height ?? 0),
+        themeVisible: !!toggle?.offsetParent,
+        hamburgerVisible: !!document.getElementById('mobile-menu-toggle')?.offsetParent,
+        mobileBrandVisible: !!document.querySelector('.mobile-brand')?.offsetParent,
+      };
+    });
+    expect(
+      '顶栏移除重复的 5 个栏目链接：header 内无栏目 nav、无可点栏目入口；桌面隐藏汉堡与移动品牌',
+      topbar.navCount === 0 && topbar.visibleNavLinks.length === 0 && !topbar.hamburgerVisible && !topbar.mobileBrandVisible,
+      JSON.stringify({ navCount: topbar.navCount, links: topbar.visibleNavLinks, ham: topbar.hamburgerVisible, brand: topbar.mobileBrandVisible }),
+    );
+    expect(
+      '顶栏左侧宽大搜索触发条（搜索指南、热点转化、AI 模板或工具... + ⌘K）',
+      topbar.triggerVisible && topbar.triggerW >= 420 && topbar.triggerW <= 580 && topbar.triggerH >= 34 && topbar.triggerText.includes('搜索指南、热点转化、AI 模板或工具...') && topbar.triggerKbd === '⌘K',
+      JSON.stringify({ w: topbar.triggerW, h: topbar.triggerH, text: topbar.triggerText, kbd: topbar.triggerKbd }),
+    );
+    expect(
+      '顶栏右侧：暗黑切换 + 30×30 精致小圆角头像入口直达 /about/',
+      topbar.themeVisible && topbar.avatarVisible && topbar.avatarHref === '/about/' && topbar.avatarImgW === 30 && topbar.avatarImgH === 30,
+      JSON.stringify({ href: topbar.avatarHref, w: topbar.avatarImgW, h: topbar.avatarImgH, theme: topbar.themeVisible }),
+    );
+
+    // 4) 左栏纳瓦尔四维：图标 / 名称 / 条数 / 子类 / 精选与个人 / 生活胶片索引
     const railDims = await page.evaluate(() =>
-      [...document.querySelectorAll('.topic-rail .rail-dim')].map((li) => {
+      [...document.querySelectorAll('.app-rail .rail-dim')].map((li) => {
         const link = li.querySelector('.rail-dim-link');
-        const icon = li.querySelector('.rail-dim-link .rail-icon svg');
+        const icon = link?.querySelector('.rail-icon svg');
         const ir = icon?.getBoundingClientRect();
         return {
           key: li.dataset.dim,
@@ -1194,79 +1393,117 @@ async function main() {
           iconW: Math.round(ir?.width ?? 0),
           iconH: Math.round(ir?.height ?? 0),
           iconStroke: icon ? getComputedStyle(icon).stroke : '',
-          subs: [...li.querySelectorAll('.rail-subs a[data-topic]')].map((a) => ({ slug: a.dataset.topic, href: a.getAttribute('href'), label: a.querySelector('.rail-sub-label')?.textContent?.trim() ?? '', count: Number(a.querySelector('.rail-sub-count')?.textContent ?? NaN) })),
+          subs: [...li.querySelectorAll('.rail-subs a.rail-sub:not(.rail-life)')].map((a) => ({
+            slug: a.dataset.topic,
+            href: a.getAttribute('href'),
+            label: a.querySelector('.rail-sub-label')?.textContent?.trim() ?? '',
+            count: Number(a.querySelector('.rail-sub-count')?.textContent ?? NaN),
+          })),
         };
       }),
     );
     expect(
-      '纳瓦尔四维分组：杠杆 / 财富 / 健康 / 关系 + 16px 线性 SVG 图标 + 条数与已发布内容一致',
+      '左贴边竖栏纳瓦尔四维：杠杆 / 财富 / 健康 / 关系 + 16px 线性 SVG 图标 + 条数与已发布内容一致',
       railDims.length === 4 &&
         railDims.map((d) => d.label).join(',') === '杠杆,财富,健康,关系' &&
-        railDims.every((d) => d.key === ['leverage', 'wealth', 'health', 'relation'][railDims.indexOf(d)]) &&
+        railDims.every((d, i) => d.key === ['leverage', 'wealth', 'health', 'relation'][i]) &&
         railDims.every((d) => d.count === expectedSite.dimCounts[d.key]) &&
         railDims.every((d) => d.iconW === 16 && d.iconH === 16) &&
         railDims.every((d) => d.iconStroke !== 'none' && d.iconStroke !== ''),
       JSON.stringify(railDims.map((d) => ({ key: d.key, label: d.label, count: d.count, icon: `${d.iconW}x${d.iconH}` }))) + ` expected=${JSON.stringify(expectedSite.dimCounts)}`,
     );
-    const subLinks = railDims.flatMap((d) => d.subs);
-    const expectedSlugs = { 'AI 与 Agent 工程': 'ai-agent', 'Prompt 与创作': 'prompt', '项目灵感': 'projects', '儿童教育': 'kids-education', '乒乓球与运动': 'table-tennis', '个人知识系统': 'knowledge-system', '生活随拍': 'life-notes' };
     expect(
-      '快切栏子主题按四维归组并保留全部 7 个 /topics/<slug>/ 直达路由（条数动态）',
-      subLinks.length === expectedSite.topics.length &&
-        subLinks.length === 7 &&
-        subLinks.every((s) => s.href === `/topics/${expectedSlugs[s.label]}` && s.slug === expectedSlugs[s.label] && s.count > 0) &&
-        railDims.find((d) => d.key === 'leverage').subs.map((s) => s.label).join(',') === 'AI 与 Agent 工程,Prompt 与创作,个人知识系统' &&
-        railDims.find((d) => d.key === 'wealth').subs.map((s) => s.label).join(',') === '项目灵感' &&
-        railDims.find((d) => d.key === 'health').subs.map((s) => s.label).join(',') === '乒乓球与运动' &&
-        railDims.find((d) => d.key === 'relation').subs.map((s) => s.label).join(',') === '儿童教育,生活随拍',
-      subLinks.map((s) => `${s.label}→${s.href}(${s.count})`).join(' | '),
+      '四维子类按 3 / 2 / 2 / 2 分组并保留全部 /topics/<slug>/ 直达路由（条数动态）',
+      railDims.map((d) => d.subs.length).join(',') === '3,2,2,2' &&
+        railDims.flatMap((d) => d.subs).length === 9 &&
+        railDims[0].subs.map((s) => `${s.label}:${s.slug}`).join(',') === '代码与 AI:ai-agent,媒体与创作:prompt,知识系统:knowledge-system' &&
+        railDims[1].subs.map((s) => `${s.label}:${s.slug}`).join(',') === '项目与产品:projects,商业与认知:business-cognition' &&
+        railDims[2].subs.map((s) => `${s.label}:${s.slug}`).join(',') === '运动与乒乓:table-tennis,精力与习惯:energy-habits' &&
+        railDims[3].subs.map((s) => `${s.label}:${s.slug}`).join(',') === '家庭与育儿:kids-education,人际与协作:interpersonal' &&
+        railDims.flatMap((d) => d.subs).every((s) => s.href === `/topics/${s.slug}` && s.count === expectedSite.subCounts[s.slug]),
+      railDims.flatMap((d) => d.subs.map((s) => `${s.label}→${s.href}(${s.count})`)).join(' | '),
+    );
+    const railPersonal = await page.evaluate(() => ({
+      links: [...document.querySelectorAll('.app-rail .rail-personal a')].map((a) => `${a.querySelector('.rail-label')?.textContent?.trim()}→${a.getAttribute('href')}`),
+      life: (() => {
+        const a = document.querySelector('.app-rail a.rail-life');
+        return a ? { href: a.getAttribute('href'), topic: a.dataset.topic, count: Number(a.querySelector('.rail-sub-count')?.textContent ?? NaN) } : null;
+      })(),
+      brand: (() => {
+        const img = document.querySelector('.app-rail .rail-avatar')?.getBoundingClientRect();
+        return { w: Math.round(img?.width ?? 0), h: Math.round(img?.height ?? 0) };
+      })(),
+      home: (() => {
+        const a = document.querySelector('.app-rail .rail-home');
+        return { label: a?.querySelector('.rail-label')?.textContent?.trim(), count: Number(a?.querySelector('.rail-count')?.textContent ?? NaN) };
+      })(),
+    }));
+    expect(
+      '左栏：32×32 品牌头像 + 首页（全部内容数）+ 底段「精选与个人」AI 模板 / 工具与好物 / 关于与生活 + 生活随拍胶片索引',
+      railPersonal.brand.w === 32 &&
+        railPersonal.brand.h === 32 &&
+        railPersonal.home.label === '首页' &&
+        railPersonal.home.count === expectedSite.timelineTotal &&
+        railPersonal.links.join('|') === 'AI 模板→/templates|工具与好物→/picks|关于与生活→/about' &&
+        !!railPersonal.life &&
+        railPersonal.life.href === '/topics/life-notes' &&
+        railPersonal.life.topic === 'life-notes' &&
+        railPersonal.life.count === expectedSite.subCounts['life-notes'],
+      JSON.stringify(railPersonal),
     );
 
-    // 4) 折叠成 56px 窄图标格
+    // 5) 折叠态 60px：纯图标格 + Tooltip + 刷新记忆
     await page.click('[data-rail-toggle]');
     await page.waitForTimeout(420);
     const collapsed = await page.evaluate(() => {
-      const rail = document.querySelector('.topic-rail');
-      const layout = document.querySelector('[data-topic-layout]');
-      const body = document.getElementById('topic-layout-body');
+      const rail = document.querySelector('[data-app-rail]');
+      const main = document.getElementById('main');
+      const header = document.querySelector('[data-site-header]');
       const toggle = document.querySelector('[data-rail-toggle]');
-      const squares = [...document.querySelectorAll('.topic-rail .rail-nav > .rail-item, .topic-rail .rail-dim > .rail-item')].map((a) => {
+      const rr = rail?.getBoundingClientRect();
+      const icons = [...document.querySelectorAll('.app-rail .rail-item')].map((a) => {
         const r = a.getBoundingClientRect();
-        return { w: Math.round(r.width), h: Math.round(r.height), filter: a.dataset.railFilter };
+        return { w: Math.round(r.width), h: Math.round(r.height), label: a.querySelector('.rail-label')?.textContent?.trim() };
       });
-      const labels = [...document.querySelectorAll('.topic-rail .rail-item .rail-label')].map((l) => ({ display: getComputedStyle(l).display, text: (l.textContent ?? '').trim() }));
-      const tips = [...document.querySelectorAll('.topic-rail .rail-tip')];
-      const subsVisible = [...document.querySelectorAll('.topic-rail .rail-subs')].some((s) => getComputedStyle(s).display !== 'none');
+      const labels = [...document.querySelectorAll('.app-rail .rail-label')];
       return {
-        railWidth: Math.round(rail.getBoundingClientRect().width),
-        cols: getComputedStyle(layout).gridTemplateColumns.split(' ').map((v) => Math.round(parseFloat(v))),
-        bodyWidth: Math.round(body.getBoundingClientRect().width),
+        railW: Math.round(rr?.width ?? 0),
+        mainLeft: Math.round(main?.getBoundingClientRect().left ?? 0),
+        headerLeft: Math.round(header?.getBoundingClientRect().left ?? 0),
         stored: localStorage.getItem('oil-rail'),
         rootRail: document.documentElement.dataset.rail ?? '',
-        ariaExpanded: toggle.getAttribute('aria-expanded'),
-        squares,
-        labelsHidden: labels.every((l) => l.display === 'none'),
-        labelCount: labels.length,
-        tipCount: tips.length,
-        subsVisible,
-        railScrollW: rail.scrollWidth,
-        railClientW: rail.clientWidth,
+        ariaExpanded: toggle?.getAttribute('aria-expanded'),
+        labelsHidden: labels.every((l) => getComputedStyle(l).display === 'none'),
+        subsVisible: [...document.querySelectorAll('.app-rail .rail-subs')].some((s) => getComputedStyle(s).display !== 'none'),
+        icons,
+        tipCount: document.querySelectorAll('.app-rail .rail-tip').length,
+        brandTextHidden: getComputedStyle(document.querySelector('.app-rail .rail-brand-text')).display === 'none',
       };
     });
     expect(
-      '点 ◧ 折叠：左栏瞬间收为 56px 窄图标格，主内容区加宽 >100px，状态写入 localStorage',
-      collapsed.railWidth === 56 && collapsed.cols[0] === 56 && collapsed.bodyWidth > railState.bodyWidth + 100 && collapsed.stored === 'collapsed' && collapsed.rootRail === 'collapsed' && collapsed.ariaExpanded === 'false',
-      JSON.stringify({ railWidth: collapsed.railWidth, cols: collapsed.cols, bodyBefore: railState.bodyWidth, bodyAfter: collapsed.bodyWidth, stored: collapsed.stored }),
+      '点 ◧ 折叠：左栏收为 60px 纯图标格，主区域与顶栏左缘同步回收到 60px，状态写入 localStorage',
+      collapsed.railW === 60 &&
+        collapsed.mainLeft === 60 &&
+        collapsed.headerLeft === 60 &&
+        collapsed.stored === 'collapsed' &&
+        collapsed.rootRail === 'collapsed' &&
+        collapsed.ariaExpanded === 'false',
+      JSON.stringify({ railW: collapsed.railW, mainLeft: collapsed.mainLeft, headerLeft: collapsed.headerLeft, stored: collapsed.stored }),
     );
     expect(
-      '折叠态只显示「全部 + 杠杆 / 财富 / 健康 / 关系」5 个方正图标格（40×40），文字与子主题收起',
-      collapsed.squares.length === 5 && collapsed.squares.every((s) => s.w === 40 && s.h === 40) && collapsed.squares.map((s) => s.filter).join(',') === 'all,leverage,wealth,health,relation' && collapsed.labelsHidden && collapsed.labelCount === 5 && collapsed.tipCount === 5 && !collapsed.subsVisible,
-      JSON.stringify(collapsed.squares) + ` labels=${JSON.stringify(collapsed.labelsHidden)} tips=${collapsed.tipCount}`,
+      '折叠态只显示纯图标格（首页 + 四维 + 3 个个人入口均为 42×42 方正格），文字 / 条数 / 子类 / 品牌文字收起',
+      collapsed.icons.length === 8 &&
+        collapsed.icons.every((i) => i.w === 42 && i.h === 42) &&
+        collapsed.labelsHidden &&
+        collapsed.brandTextHidden &&
+        !collapsed.subsVisible &&
+        collapsed.tipCount === 9,
+      JSON.stringify(collapsed.icons.map((i) => `${i.label}:${i.w}x${i.h}`)) + ` tips=${collapsed.tipCount}`,
     );
-    await page.hover('.topic-rail .rail-dim[data-dim="leverage"] .rail-dim-link');
+    await page.hover('.app-rail .rail-dim[data-dim="leverage"] .rail-dim-link');
     await page.waitForTimeout(260);
     const tip = await page.evaluate(() => {
-      const link = document.querySelector('.topic-rail .rail-dim[data-dim="leverage"] .rail-dim-link');
+      const link = document.querySelector('.app-rail .rail-dim[data-dim="leverage"] .rail-dim-link');
       const el = link?.querySelector('.rail-tip');
       if (!el) return null;
       const cs = getComputedStyle(el);
@@ -1274,165 +1511,184 @@ async function main() {
       const lr = link.getBoundingClientRect();
       return { opacity: cs.opacity, text: (el.textContent ?? '').trim(), toRight: r.left >= lr.right, visible: r.width > 0 && r.height > 0 };
     });
-    expect('折叠态 hover 图标格显示向右弹出的简洁 Tooltip', !!tip && tip.opacity === '1' && tip.text.includes('杠杆') && tip.toRight && tip.visible, JSON.stringify(tip));
+    expect('折叠态 hover 图标格向右弹出简洁 Tooltip', !!tip && tip.opacity === '1' && tip.text.includes('杠杆') && tip.toRight && tip.visible, JSON.stringify(tip));
+    await page.mouse.move(600, 400);
+    await page.waitForTimeout(200);
+    await page.screenshot({ path: path.join(SHOTS, 'v5-desktop-home-collapsed.png'), fullPage: false });
 
-    // 5) 刷新后保持折叠（无闪烁）
     await page.reload({ waitUntil: 'domcontentloaded' });
     const early = await page.evaluate(() => ({ rail: document.documentElement.dataset.rail ?? '', stored: localStorage.getItem('oil-rail') }));
     await page.waitForLoadState('networkidle');
-    await page.waitForTimeout(300);
+    await page.waitForTimeout(320);
     const afterReload = await page.evaluate(() => ({
-      railWidth: Math.round(document.querySelector('.topic-rail').getBoundingClientRect().width),
+      railW: Math.round(document.querySelector('[data-app-rail]').getBoundingClientRect().width ?? 0),
+      mainLeft: Math.round(document.getElementById('main').getBoundingClientRect().left ?? 0),
       ariaExpanded: document.querySelector('[data-rail-toggle]').getAttribute('aria-expanded'),
     }));
-    await page.screenshot({ path: path.join(SHOTS, 'v4-desktop-home-collapsed.png'), fullPage: false });
     expect(
-      '刷新后保持 56px 折叠态（head 内联脚本在首屏前恢复 data-rail，无闪烁）',
-      early.rail === 'collapsed' && early.stored === 'collapsed' && afterReload.railWidth === 56 && afterReload.ariaExpanded === 'false',
+      '刷新后保持 60px 折叠态（head 内联脚本在首屏前恢复 data-rail，无闪烁）',
+      early.rail === 'collapsed' && early.stored === 'collapsed' && afterReload.railW === 60 && afterReload.mainLeft === 60 && afterReload.ariaExpanded === 'false',
       JSON.stringify({ early, afterReload }),
     );
-
-    // 6) 再点 ◧ 恢复展开态
     await page.click('[data-rail-toggle]');
     await page.waitForTimeout(420);
     const expandedAgain = await page.evaluate(() => ({
-      railWidth: Math.round(document.querySelector('.topic-rail').getBoundingClientRect().width),
+      railW: Math.round(document.querySelector('[data-app-rail]').getBoundingClientRect().width ?? 0),
+      mainLeft: Math.round(document.getElementById('main').getBoundingClientRect().left ?? 0),
       ariaExpanded: document.querySelector('[data-rail-toggle]').getAttribute('aria-expanded'),
       stored: localStorage.getItem('oil-rail'),
       rootRail: document.documentElement.dataset.rail ?? '',
     }));
-    expect('再点 ◧ 恢复 196px 展开态并记忆为 expanded', expandedAgain.railWidth === 196 && expandedAgain.ariaExpanded === 'true' && expandedAgain.stored === 'expanded' && expandedAgain.rootRail === 'expanded', JSON.stringify(expandedAgain));
+    expect(
+      '再点 ◧ 恢复 224px 展开态并记忆为 expanded',
+      expandedAgain.railW === 224 && expandedAgain.mainLeft === 224 && expandedAgain.ariaExpanded === 'true' && expandedAgain.stored === 'expanded' && expandedAgain.rootRail === 'expanded',
+      JSON.stringify(expandedAgain),
+    );
 
-    // 7) 首页点左侧「杠杆」→ 实时筛选时间线
-    await page.click('.topic-rail .rail-dim[data-dim="leverage"] .rail-dim-link');
-    await page.waitForTimeout(320);
-    const filterLeverage = await page.evaluate(() => {
+    // 6) 首页内容形态轻胶囊筛选（全部 / 原创实战 / 热点转化 / AI 模板）
+    const sourceChips = await page.evaluate(() =>
+      [...document.querySelectorAll('.source-chip')].map((c) => ({
+        key: c.dataset.sourceFilter,
+        label: (c.childNodes[0]?.textContent ?? '').trim(),
+        count: Number(c.querySelector('.source-count')?.textContent ?? NaN),
+        pressed: c.getAttribute('aria-pressed'),
+      })),
+    );
+    expect(
+      '首页时间线上方内容形态轻胶囊：全部 / 原创实战 / 热点转化 / AI 模板，条数与真源一致',
+      sourceChips.length === 4 &&
+        sourceChips.map((c) => `${c.key}:${c.label}`).join(',') === 'all:全部,original:原创实战,curated:热点转化,template:AI 模板' &&
+        sourceChips.every((c) => c.count === expectedSite.sourceCounts[c.key]) &&
+        sourceChips[0].pressed === 'true',
+      JSON.stringify(sourceChips) + ` expected=${JSON.stringify(expectedSite.sourceCounts)}`,
+    );
+
+    const readVisible = () =>
+      page.evaluate(() => {
+        const items = [...document.querySelectorAll('.timeline-item')];
+        const visible = items.filter((i) => getComputedStyle(i).display !== 'none');
+        const months = [...document.querySelectorAll('[data-month]')];
+        const visibleMonths = months.filter((m) => getComputedStyle(m).display !== 'none');
+        const bar = document.querySelector('[data-timeline-filter]');
+        return {
+          search: location.search,
+          visible: visible.length,
+          hidden: items.length - visible.length,
+          sources: [...new Set(visible.map((i) => i.dataset.source))],
+          dimsMatch: (dim) => visible.every((i) => (i.dataset.dims || '').split(/\s+/).includes(dim)),
+          monthsHiddenOk: months.every((m) => (m.classList.contains('is-filter-hidden') ? m.querySelectorAll('.timeline-item:not(.is-filter-hidden)').length === 0 : m.querySelectorAll('.timeline-item:not(.is-filter-hidden)').length > 0)),
+          monthCountMatch: visibleMonths.every((m) => Number((m.querySelector('[data-month-count]')?.textContent ?? '0').trim().split(/\s+/)[0]) === m.querySelectorAll('.timeline-item:not(.is-filter-hidden)').length),
+          barHidden: bar?.hidden ?? true,
+          barText: (bar?.textContent ?? '').replace(/\s+/g, ' ').trim(),
+          chips: [...document.querySelectorAll('.source-chip[aria-pressed="true"]')].map((c) => c.dataset.sourceFilter),
+          railActive: [...document.querySelectorAll('.app-rail [data-rail-filter].is-active')].map((e) => e.dataset.railFilter),
+          cellActive: [...document.querySelectorAll('[data-dim-cell].is-active')].map((e) => e.dataset.dimCell),
+          emptyVisible: !document.querySelector('[data-timeline-empty]')?.classList.contains('hidden'),
+        };
+      });
+
+    // 热点转化（当前 0 条）→ 优雅空态 + 一键复位
+    await page.click('.source-chip[data-source-filter="curated"]');
+    await page.waitForTimeout(240);
+    const curatedState = await readVisible();
+    expect(
+      `点「热点转化」→ 无刷新筛选（${expectedSite.sourceCounts.curated} 条）；为 0 时展示优雅空态与一键复位`,
+      curatedState.search === '?source=curated' &&
+        curatedState.visible === expectedSite.sourceCounts.curated &&
+        curatedState.chips.join(',') === 'curated' &&
+        !curatedState.barHidden &&
+        curatedState.barText.includes('热点转化') &&
+        (expectedSite.sourceCounts.curated === 0
+          ? curatedState.emptyVisible && (await page.locator('[data-timeline-empty] [data-filter-reset]').isVisible())
+          : !curatedState.emptyVisible),
+      JSON.stringify(curatedState),
+    );
+    if (expectedSite.sourceCounts.curated === 0) {
+      await page.click('[data-timeline-empty] [data-filter-reset]');
+      await page.waitForTimeout(240);
+      const resetEmpty = await readVisible();
+      expect('空态里点「显示全部」一键复位：恢复全部条目并清掉 URL 参数', resetEmpty.search === '' && resetEmpty.visible === expectedSite.timelineTotal && !resetEmpty.emptyVisible && resetEmpty.chips.join(',') === 'all' && resetEmpty.barHidden, JSON.stringify(resetEmpty));
+    }
+
+    // AI 模板 → 只看模板；与四维联动（杠杆 ∩ AI 模板）
+    await page.click('.source-chip[data-source-filter="template"]');
+    await page.waitForTimeout(240);
+    const tplState = await readVisible();
+    expect(
+      `点「AI 模板」→ 只看模板形态（${expectedSite.sourceCounts.template} 条），月份计数同步`,
+      tplState.search === '?source=template' && tplState.visible === expectedSite.sourceCounts.template && tplState.sources.join(',') === 'template' && tplState.chips.join(',') === 'template' && tplState.monthCountMatch && tplState.monthsHiddenOk,
+      JSON.stringify({ search: tplState.search, visible: tplState.visible, sources: tplState.sources, monthsOk: tplState.monthCountMatch }),
+    );
+    await page.click('.app-rail .rail-dim[data-dim="leverage"] .rail-dim-link');
+    await page.waitForTimeout(260);
+    const combo = await page.evaluate(() => {
       const items = [...document.querySelectorAll('.timeline-item')];
       const visible = items.filter((i) => getComputedStyle(i).display !== 'none');
-      const months = [...document.querySelectorAll('[data-month]')];
-      const visibleMonths = months.filter((m) => getComputedStyle(m).display !== 'none');
       const bar = document.querySelector('[data-timeline-filter]');
       return {
         search: location.search,
-        path: location.pathname,
         visible: visible.length,
-        hidden: items.length - visible.length,
-        allMatch: visible.every((i) => (i.dataset.dims || '').split(/\s+/).includes('leverage')),
-        visibleMonths: visibleMonths.length,
-        monthCountSum: visibleMonths.reduce((sum, m) => sum + Number((m.querySelector('[data-month-count]')?.textContent ?? '0').trim().split(/\s+/)[0]), 0),
+        allCombo: visible.every((i) => (i.dataset.dims || '').split(/\s+/).includes('leverage') && i.dataset.source === 'template'),
         barHidden: bar?.hidden ?? true,
         barText: (bar?.textContent ?? '').replace(/\s+/g, ' ').trim(),
-        railActive: [...document.querySelectorAll('.topic-rail [data-rail-filter].is-active')].map((e) => e.dataset.railFilter),
-        cellActive: [...document.querySelectorAll('[data-dim-cell].is-active')].map((e) => e.dataset.dimCell),
-        activeMonthCountsMatch: visibleMonths.every((m) => Number((m.querySelector('[data-month-count]')?.textContent ?? '0').trim().split(/\s+/)[0]) === m.querySelectorAll('.timeline-item:not(.is-dim-hidden)').length),
+        railActive: [...document.querySelectorAll('.app-rail [data-rail-filter].is-active')].map((e) => e.dataset.railFilter).join(','),
+        cellActive: [...document.querySelectorAll('[data-dim-cell].is-active')].map((e) => e.dataset.dimCell).join(','),
+        chips: [...document.querySelectorAll('.source-chip[aria-pressed="true"]')].map((c) => c.dataset.sourceFilter).join(','),
+        monthsOk: [...document.querySelectorAll('[data-month]')].every((m) => (m.classList.contains('is-filter-hidden') ? m.querySelectorAll('.timeline-item:not(.is-filter-hidden)').length === 0 : m.querySelectorAll('.timeline-item:not(.is-filter-hidden)').length > 0)),
       };
     });
     expect(
-      `首页点左侧「杠杆」→ 无刷新即时筛选时间线（${expectedSite.dimCounts.leverage}/${expectedSite.timelineTotal} 条，月份标题与计数同步）`,
-      filterLeverage.path === '/' &&
-        filterLeverage.search === '?dim=leverage' &&
-        filterLeverage.visible === expectedSite.dimCounts.leverage &&
-        filterLeverage.hidden === expectedSite.timelineTotal - expectedSite.dimCounts.leverage &&
-        filterLeverage.allMatch &&
-        !filterLeverage.barHidden &&
-        filterLeverage.barText.includes('杠杆') &&
-        filterLeverage.barText.includes('显示全部') &&
-        filterLeverage.railActive.join(',') === 'leverage' &&
-        filterLeverage.cellActive.join(',') === 'leverage' &&
-        filterLeverage.visibleMonths > 0 &&
-        filterLeverage.monthCountSum === filterLeverage.visible &&
-        filterLeverage.activeMonthCountsMatch,
-      JSON.stringify(filterLeverage),
+      `四维 × 形态联动：杠杆 ∩ AI 模板 = ${expectedSite.dimSourceCounts.leverage.template} 条，三处高亮同步、月份同步`,
+      combo.search === '?dim=leverage&source=template' &&
+        combo.visible === expectedSite.dimSourceCounts.leverage.template &&
+        combo.allCombo &&
+        !combo.barHidden &&
+        combo.barText.includes('杠杆 · AI 模板') &&
+        combo.railActive === 'leverage' &&
+        combo.cellActive === 'leverage' &&
+        combo.chips === 'template' &&
+        combo.monthsOk,
+      JSON.stringify(combo),
     );
-
-    // 8) 「显示全部」快捷复位
     await page.click('[data-timeline-filter] [data-filter-reset]');
-    await page.waitForTimeout(300);
-    const afterReset = await page.evaluate(() => {
-      const items = [...document.querySelectorAll('.timeline-item')];
-      return {
-        search: location.search,
-        visible: items.filter((i) => getComputedStyle(i).display !== 'none').length,
-        monthsVisible: [...document.querySelectorAll('[data-month]')].filter((m) => getComputedStyle(m).display !== 'none').length,
-        totalMonths: document.querySelectorAll('[data-month]').length,
-        barHidden: document.querySelector('[data-timeline-filter]')?.hidden ?? false,
-        railActive: [...document.querySelectorAll('.topic-rail [data-rail-filter].is-active')].map((e) => e.dataset.railFilter).join(','),
-        cellActive: document.querySelectorAll('[data-dim-cell].is-active').length,
-      };
-    });
+    await page.waitForTimeout(240);
+    const afterResetAll = await readVisible();
     expect(
-      '点「显示全部」复位：时间线全部恢复、月份计数还原、URL 去掉 ?dim、高亮回到全部内容',
-      afterReset.search === '' && afterReset.visible === expectedSite.timelineTotal && afterReset.monthsVisible === afterReset.totalMonths && afterReset.barHidden && afterReset.railActive === 'all' && afterReset.cellActive === 0,
-      JSON.stringify(afterReset),
+      '「显示全部」同时复位维度与形态：时间线恢复全部、URL 去掉 ?dim 与 ?source、高亮回到全部',
+      afterResetAll.search === '' && afterResetAll.visible === expectedSite.timelineTotal && afterResetAll.barHidden && afterResetAll.railActive.join(',') === 'all' && afterResetAll.cellActive.length === 0 && afterResetAll.chips.join(',') === 'all',
+      JSON.stringify(afterResetAll),
     );
 
-    // 9) 点首屏四维定位栏「健康」→ 同样实时筛选并双向高亮
-    await page.click('[data-dim-cell="health"]');
-    await page.waitForTimeout(300);
-    const filterHealth = await page.evaluate(() => {
-      const visible = [...document.querySelectorAll('.timeline-item')].filter((i) => getComputedStyle(i).display !== 'none');
-      return {
-        search: location.search,
-        visible: visible.length,
-        allMatch: visible.every((i) => (i.dataset.dims || '').split(/\s+/).includes('health')),
-        railActive: [...document.querySelectorAll('.topic-rail [data-rail-filter].is-active')].map((e) => e.dataset.railFilter).join(','),
-        cellActive: [...document.querySelectorAll('[data-dim-cell].is-active')].map((e) => e.dataset.dimCell).join(','),
-        barHidden: document.querySelector('[data-timeline-filter]')?.hidden ?? true,
-      };
-    });
+    // 7) 可分享的组合直达：/?dim=leverage&source=template
+    await page.goto(`${base}/?dim=leverage&source=template`, { waitUntil: 'networkidle' });
+    await page.waitForTimeout(280);
+    const deepCombo = await readVisible();
     expect(
-      `首页点四维定位栏「健康」→ 时间线只看乒乓球与运动（${expectedSite.dimCounts.health} 条），侧栏同步高亮`,
-      filterHealth.search === '?dim=health' && filterHealth.visible === expectedSite.dimCounts.health && filterHealth.allMatch && filterHealth.railActive === 'health' && filterHealth.cellActive === 'health' && !filterHealth.barHidden,
-      JSON.stringify(filterHealth),
+      `直接打开 /?dim=leverage&source=template 即应用组合筛选（${expectedSite.dimSourceCounts.leverage.template} 条）`,
+      deepCombo.visible === expectedSite.dimSourceCounts.leverage.template && deepCombo.railActive.join(',') === 'leverage' && deepCombo.cellActive.join(',') === 'leverage' && deepCombo.chips.join(',') === 'template' && !deepCombo.barHidden,
+      JSON.stringify(deepCombo),
+    );
+    await page.goto(`${base}/?dim=relation&source=curated`, { waitUntil: 'networkidle' });
+    await page.waitForTimeout(260);
+    const deepEmpty = await readVisible();
+    expect(
+      '组合无结果时（/?dim=relation&source=curated）展示优雅空态并保留复位按钮',
+      deepEmpty.visible === expectedSite.dimSourceCounts.relation.curated && (deepEmpty.visible > 0 || deepEmpty.emptyVisible) && !deepEmpty.barHidden,
+      JSON.stringify({ visible: deepEmpty.visible, empty: deepEmpty.emptyVisible, bar: deepEmpty.barText }),
     );
 
-    // 10) 可分享的维度入口：直接打开 /?dim=relation
-    await page.goto(`${base}/?dim=relation`, { waitUntil: 'networkidle' });
-    await page.waitForTimeout(300);
-    const deepLink = await page.evaluate(() => {
-      const visible = [...document.querySelectorAll('.timeline-item')].filter((i) => getComputedStyle(i).display !== 'none');
-      return {
-        visible: visible.length,
-        allMatch: visible.every((i) => (i.dataset.dims || '').split(/\s+/).includes('relation')),
-        railActive: [...document.querySelectorAll('.topic-rail [data-rail-filter].is-active')].map((e) => e.dataset.railFilter).join(','),
-        cellActive: [...document.querySelectorAll('[data-dim-cell].is-active')].map((e) => e.dataset.dimCell).join(','),
-        barHidden: document.querySelector('[data-timeline-filter]')?.hidden ?? true,
-      };
-    });
-    expect(
-      `直接打开 /?dim=relation 即按「关系」筛选（${expectedSite.dimCounts.relation} 条）`,
-      deepLink.visible === expectedSite.dimCounts.relation && deepLink.allMatch && deepLink.railActive === 'relation' && deepLink.cellActive === 'relation' && !deepLink.barHidden,
-      JSON.stringify(deepLink),
-    );
-
-    // 9a) 切换维度保留其他 query 参数与 #hash
-    await page.goto(`${base}/?foo=bar&dim=leverage#timeline`, { waitUntil: 'networkidle' });
-    await page.waitForTimeout(200);
-    await page.click('.topic-rail .rail-dim[data-dim="wealth"] .rail-dim-link');
-    await page.waitForTimeout(200);
-    const urlPreserved = await page.evaluate(() => ({
-      search: location.search,
-      hash: location.hash,
-      visible: [...document.querySelectorAll('.timeline-item')].filter((i) => getComputedStyle(i).display !== 'none').length,
-    }));
-    expect(
-      '切换维度保留其他 query 参数与 #hash',
-      urlPreserved.search === '?foo=bar&dim=wealth' && urlPreserved.hash === '#timeline' && urlPreserved.visible === expectedSite.dimCounts.wealth,
-      JSON.stringify(urlPreserved),
-    );
-
-    // 9b) 四维筛选逐月计数核对（每月标题计数与实际可见条目、真源逐月统计一致）
+    // 8) 四维逐月计数精确核对（无形态筛选时）
     await page.goto(`${base}/`, { waitUntil: 'networkidle' });
-    await page.waitForTimeout(250);
+    await page.waitForTimeout(260);
     const dimLabelsForMonth = { leverage: '杠杆', wealth: '财富', health: '健康', relation: '关系' };
     for (const key of ['leverage', 'wealth', 'health', 'relation']) {
-      await page.click(`.topic-rail .rail-dim[data-dim="${key}"] .rail-dim-link`);
+      await page.click(`.app-rail .rail-dim[data-dim="${key}"] .rail-dim-link`);
       await page.waitForTimeout(220);
       const monthly = await page.evaluate(() =>
         [...document.querySelectorAll('[data-month]')].map((m) => ({
           month: m.getAttribute('data-month') ?? '',
           hidden: getComputedStyle(m).display === 'none',
-          items: m.querySelectorAll('.timeline-item:not(.is-dim-hidden)').length,
+          items: m.querySelectorAll('.timeline-item:not(.is-filter-hidden)').length,
           countText: (m.querySelector('[data-month-count]')?.textContent ?? '').replace(/\s+/g, ' ').trim(),
         })),
       );
@@ -1445,15 +1701,15 @@ async function main() {
       });
       const visibleMonthTotal = monthly.reduce((sum, m) => sum + m.items, 0);
       expect(
-        `四维「${dimLabelsForMonth[key]}」筛选逐月计数精确一致（${visibleMonthTotal} 条，逐月=${JSON.stringify(monthly.map((m) => [m.month, m.countText, m.hidden ? 'hidden' : 'shown']))}）`,
+        `四维「${dimLabelsForMonth[key]}」筛选逐月计数精确一致（${visibleMonthTotal} 条）`,
         perMonthOk && visibleMonthTotal === expectedSite.dimCounts[key],
-        JSON.stringify({ key, visibleMonthTotal, expected: expectedSite.dimCounts[key], expectedMonthMap, monthly }),
+        JSON.stringify({ key, visibleMonthTotal, expected: expectedSite.dimCounts[key], expectedMonthMap }),
       );
     }
 
-    // 11) 非首页点侧栏维度 → 跳转首页并应用筛选
+    // 9) 非首页点左栏维度 → 跳转首页并应用筛选
     await page.goto(`${base}/articles`, { waitUntil: 'networkidle' });
-    await page.click('.topic-rail .rail-dim[data-dim="wealth"] .rail-dim-link');
+    await page.click('.app-rail .rail-dim[data-dim="wealth"] .rail-dim-link');
     await page.waitForLoadState('networkidle');
     await page.waitForTimeout(350);
     const fromArticles = await page.evaluate(() => {
@@ -1467,29 +1723,29 @@ async function main() {
       };
     });
     expect(
-      '文章页点侧栏「财富」→ 跳转首页并应用「财富」维度筛选',
+      '文章页点左栏「财富」→ 跳转首页并应用「财富」维度筛选',
       fromArticles.path === '/' && fromArticles.search === '?dim=wealth' && fromArticles.visible === expectedSite.dimCounts.wealth && fromArticles.allMatch && !fromArticles.barHidden,
       JSON.stringify(fromArticles),
     );
 
-    // 12) 非首页点侧栏子主题 → 直达 /topics/<slug>/ 并高亮
+    // 10) 非首页点左栏子类 → 直达 /topics/<slug>/ 并高亮子类与所属维度
     await page.goto(`${base}/templates`, { waitUntil: 'networkidle' });
-    await page.click('.topic-rail .rail-subs a[data-topic="prompt"]');
+    await page.click('.app-rail .rail-subs a[data-topic="prompt"]');
     await page.waitForLoadState('networkidle');
     await page.waitForTimeout(250);
     const topicNav = await page.evaluate(() => ({
       path: location.pathname,
-      activeSub: document.querySelector('.topic-rail .rail-sub.is-active .rail-sub-label')?.textContent?.trim() ?? '',
-      activeDim: document.querySelector('.topic-rail .rail-dim-link.is-active .rail-label')?.textContent?.trim() ?? '',
+      activeSub: document.querySelector('.app-rail .rail-sub.is-active .rail-sub-label')?.textContent?.trim() ?? '',
+      activeDim: document.querySelector('.app-rail .rail-dim-link.is-active .rail-label')?.textContent?.trim() ?? '',
       text: document.querySelector('main')?.innerText ?? '',
     }));
     expect(
-      '模板页点侧栏子主题「Prompt 与创作」→ 优雅跳转 /topics/prompt 并高亮子主题与所属维度',
-      topicNav.path === '/topics/prompt' && topicNav.activeSub === 'Prompt 与创作' && topicNav.activeDim === '杠杆' && topicNav.text.includes('Prompt 与创作'),
+      '模板页点左栏子类「媒体与创作」→ 同类目录页 /topics/prompt 并高亮子类与「杠杆」',
+      topicNav.path === '/topics/prompt' && topicNav.activeSub === '媒体与创作' && topicNav.activeDim === '杠杆' && topicNav.text.includes('媒体与创作'),
       JSON.stringify({ path: topicNav.path, activeSub: topicNav.activeSub, activeDim: topicNav.activeDim }),
     );
 
-    // 13) 时间线日期旁柔和暖金微点
+    // 11) 时间线日期旁柔和暖金微点
     await page.goto(`${base}/`, { waitUntil: 'networkidle' });
     await page.waitForTimeout(250);
     const dots = await page.evaluate(() => {
@@ -1513,52 +1769,184 @@ async function main() {
       JSON.stringify(dots),
     );
 
-    // 14) 暗黑模式底纹配方 + v4 截图
-    await page.click('header [data-theme-toggle]');
+    // 12) 暗黑模式：底纹配方 + v5 截图
+    await page.click('[data-theme-toggle]');
     await page.waitForTimeout(380);
     const darkBg = await page.evaluate(() => {
       const cs = getComputedStyle(document.querySelector('[data-paper-bg]'));
+      const rail = getComputedStyle(document.querySelector('[data-app-rail]'));
       return {
         dark: document.documentElement.classList.contains('dark'),
         bgColor: cs.backgroundColor,
         bgImage: cs.backgroundImage,
         bodyBg: getComputedStyle(document.body).backgroundColor,
+        railLine: rail.borderRightColor,
+        railBg: rail.backgroundColor,
       };
     });
     expect(
-      '暗色底纹配方：#171614 底 + 32px 浅暖细方格 rgba(242,239,233,0.035) + 极淡顶光 rgba(234,185,73,0.07)',
+      '暗色底纹配方：#171614 底 + 32px 浅暖细方格 rgba(242,239,233,0.035) + 极淡顶光 rgba(234,185,73,0.07)，暗色左栏同步换肤',
       darkBg.dark &&
         darkBg.bgColor === 'rgb(23, 22, 20)' &&
         darkBg.bodyBg === 'rgb(23, 22, 20)' &&
         /rgba\(234,\s*185,\s*73,\s*0\.07\)/.test(darkBg.bgImage) &&
-        /rgba\(242,\s*239,\s*233,\s*0\.035\)/.test(darkBg.bgImage),
-      `${darkBg.bgColor} | ${darkBg.bgImage.slice(0, 220)}`,
+        /rgba\(242,\s*239,\s*233,\s*0\.035\)/.test(darkBg.bgImage) &&
+        darkBg.railLine === 'rgb(51, 48, 43)' &&
+        darkBg.railBg !== 'rgb(250, 248, 244)',
+      `${darkBg.bgColor} | ${darkBg.bgImage.slice(0, 160)} | rail=${darkBg.railBg}`,
     );
     await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
     await page.waitForTimeout(260);
-    await page.screenshot({ path: path.join(SHOTS, 'v4-desktop-home-dark.png'), fullPage: false });
-    await page.click('header [data-theme-toggle]');
+    await page.screenshot({ path: path.join(SHOTS, 'v5-desktop-home-dark.png'), fullPage: false });
+    await page.click('[data-theme-toggle]');
     await page.waitForTimeout(250);
 
-    // 15) 模板画廊页（带左侧快切栏）+ v4 截图
+    // 13) AI 模板画廊页（共享同一条贴边左栏）+ v5 截图
     await page.goto(`${base}/templates`, { waitUntil: 'networkidle' });
     await page.waitForTimeout(320);
     const tplRail = await page.evaluate(() => ({
-      rail: Math.round(document.querySelector('.topic-rail')?.getBoundingClientRect().width ?? 0),
+      rail: Math.round(document.querySelector('[data-app-rail]')?.getBoundingClientRect().width ?? 0),
+      mainLeft: Math.round(document.getElementById('main')?.getBoundingClientRect().left ?? 0),
       cards: document.querySelectorAll('.tpl-card').length,
-      gridCols: getComputedStyle(document.querySelector('[data-topic-layout]')).gridTemplateColumns,
     }));
-    await page.screenshot({ path: path.join(SHOTS, 'v4-desktop-templates.png'), fullPage: false });
+    expect('模板画廊页沿用同一条 224px 贴边左栏且画廊正常渲染', tplRail.rail === 224 && tplRail.mainLeft === 224 && tplRail.cards === 4, JSON.stringify(tplRail));
+    await page.screenshot({ path: path.join(SHOTS, 'v5-desktop-templates.png'), fullPage: false });
+
+    // 14) 工具与好物 /picks/
+    await page.goto(`${base}/picks`, { waitUntil: 'networkidle' });
+    await page.waitForTimeout(320);
+    const picksInfo = await page.evaluate(() => ({
+      rail: Math.round(document.querySelector('[data-app-rail]')?.getBoundingClientRect().width ?? 0),
+      title: document.querySelector('main h1')?.textContent?.trim() ?? '',
+      cats: [...document.querySelectorAll('[data-pick-cat]')].map((c) => ({ key: c.dataset.pickCat, label: (c.childNodes[0]?.textContent ?? '').trim(), pressed: c.getAttribute('aria-pressed') })),
+      cards: [...document.querySelectorAll('.pick-card')].map((c) => ({
+        id: c.dataset.pickId,
+        cat: c.dataset.cat,
+        href: c.getAttribute('href') ?? '',
+        target: c.getAttribute('target') ?? '',
+        rel: c.getAttribute('rel') ?? '',
+        name: c.querySelector('.pick-name')?.textContent?.trim() ?? '',
+        reasonLen: (c.querySelector('.pick-reason')?.textContent ?? '').trim().length,
+        linkVisible: !!c.querySelector('.pick-link')?.textContent?.trim(),
+      })),
+    }));
+    const pickNames = picksInfo.cards.map((c) => c.name).join(' | ');
     expect(
-      '模板画廊页沿用同一个可折叠左侧快切栏（196px）且画廊正常渲染',
-      tplRail.rail === 196 && tplRail.cards === 4 && tplRail.gridCols.startsWith('196px'),
-      JSON.stringify(tplRail),
+      '/picks/ 共享 224px 贴边左栏，暖纸卡片网格首版收录 6 个真实代表工具（官网外链 + 真实推荐理由）',
+      picksInfo.rail === 224 &&
+        picksInfo.title === '实践工具箱' &&
+        picksInfo.cards.length === 6 &&
+        picksInfo.cards.every((c) => c.href.startsWith('https://') && c.target === '_blank' && c.rel.includes('noopener') && c.reasonLen >= 16 && c.linkVisible) &&
+        ['Astro 5', 'Cloudflare Workers Static Assets', 'Pagefind', 'Tailwind CSS v4', 'Playwright', 'Markdown 本地知识库工作流'].every((n) => picksInfo.cards.some((c) => c.name === n)),
+      pickNames,
     );
-    expect('桌面 v4 交互流程 0 console/page error', errors.length === 0, errors.join(' | ').slice(0, 300));
+    expect(
+      '工具与好物分类筛选：全部 / 建站与开发 / AI 与效率（含条数）',
+      picksInfo.cats.map((c) => `${c.key}:${c.label}`).join(',') === 'all:全部,build:建站与开发,ai:AI 与效率' && picksInfo.cats[0].pressed === 'true',
+      JSON.stringify(picksInfo.cats),
+    );
+    await page.screenshot({ path: path.join(SHOTS, 'v5-desktop-picks.png'), fullPage: false });
+    const visiblePicks = () => page.locator('.pick-card:not(.is-hidden)').count();
+    await page.click('[data-pick-cat="ai"]');
+    await page.waitForTimeout(200);
+    const aiPicks = await page.locator('.pick-card:not(.is-hidden)').evaluateAll((els) => els.map((e) => e.dataset.cat));
+    expect('点「AI 与效率」→ 只剩 2 张该分类卡片', (await visiblePicks()) === 2 && aiPicks.every((c) => c === 'ai') && (await page.locator('[data-pick-cat="ai"]').getAttribute('aria-pressed')) === 'true', `count=${await visiblePicks()} cats=${aiPicks.join(',')}`);
+    await page.click('[data-pick-cat="build"]');
+    await page.waitForTimeout(200);
+    expect('点「建站与开发」→ 4 张', (await visiblePicks()) === 4, `count=${await visiblePicks()}`);
+    await page.click('[data-pick-cat="all"]');
+    await page.waitForTimeout(200);
+    expect('点「全部」→ 恢复 6 张', (await visiblePicks()) === 6, `count=${await visiblePicks()}`);
+
+    // 15) 关于与生活合并：简介 + 日常胶片 + 完整灯箱交互（实点关闭按钮 / 遮罩 / Esc / 键盘切换）
+    await page.goto(`${base}/about`, { waitUntil: 'networkidle' });
+    await page.waitForTimeout(320);
+    const aboutInfo = await page.evaluate(() => ({
+      rail: Math.round(document.querySelector('[data-app-rail]')?.getBoundingClientRect().width ?? 0),
+      avatar: (() => {
+        const r = document.querySelector('[data-about-avatar] img')?.getBoundingClientRect();
+        return r ? { w: Math.round(r.width), h: Math.round(r.height) } : null;
+      })(),
+      bigPortrait: document.querySelectorAll('main img[src="/images/portrait.jpg"]').length,
+      entries: [...document.querySelectorAll('#life .life-entry')].map((e) => e.id),
+      entriesInMain: [...document.querySelectorAll('main .life-entry')].map((e) => e.id),
+      contact: !!document.getElementById('contact'),
+      projects: document.querySelectorAll('#projects article').length,
+      headerSearchVisible: !!document.querySelector('.search-trigger')?.offsetParent,
+    }));
+    expect(
+      '关于与生活合并页：精炼简介 + 低调小头像（64×64，无巨幅肖像）+ 联系方式 + 3 个项目 + 下半部 3 条日常胶片',
+      aboutInfo.rail === 224 &&
+        !!aboutInfo.avatar &&
+        aboutInfo.avatar.w === 64 &&
+        aboutInfo.avatar.h === 64 &&
+        aboutInfo.bigPortrait === 0 &&
+        aboutInfo.entries.join(',') === 'after-the-rain,afternoon-desk,rebuild-home' &&
+        aboutInfo.contact &&
+        aboutInfo.projects === 3 &&
+        aboutInfo.headerSearchVisible,
+      JSON.stringify(aboutInfo),
+    );
+    await page.screenshot({ path: path.join(SHOTS, 'v5-desktop-about.png'), fullPage: false });
+
+    // 灯箱：打开 → 关闭按钮实点
+    await page.locator('#life .life-entry#after-the-rain [data-lightbox]').first().click();
+    await page.waitForTimeout(280);
+    const lbOpen = await page.evaluate(() => ({
+      visible: !document.getElementById('lightbox')?.classList.contains('hidden'),
+      src: document.getElementById('lightbox-img')?.getAttribute('src'),
+      overflow: document.body.style.overflow,
+    }));
+    expect('关于与生活页点照片 → 灯箱放大且锁定滚动', lbOpen.visible && lbOpen.src === '/images/rain.jpg' && lbOpen.overflow === 'hidden', JSON.stringify(lbOpen));
+    const lbHit = await page.evaluate(() => {
+      const btn = document.querySelector('#lightbox button[data-lb-close]');
+      if (!btn) return null;
+      const r = btn.getBoundingClientRect();
+      const cx = r.left + r.width / 2;
+      const cy = r.top + r.height / 2;
+      const hit = document.elementFromPoint(cx, cy);
+      return { w: Math.round(r.width), h: Math.round(r.height), hitIsCloseBtn: hit === btn || btn.contains(hit) };
+    });
+    expect('合并页灯箱右上角关闭按钮位于最上层（elementFromPoint 命中关闭按钮）', !!lbHit && lbHit.w > 0 && lbHit.h > 0 && lbHit.hitIsCloseBtn, JSON.stringify(lbHit));
+    await page.locator('#lightbox button[data-lb-close]').click();
+    await page.waitForFunction(() => document.getElementById('lightbox')?.classList.contains('hidden'), undefined, { timeout: 4000 });
+    expect('合并页灯箱：真实点击关闭按钮 → 关闭并恢复滚动', await page.evaluate(() => document.getElementById('lightbox').classList.contains('hidden') && document.body.style.overflow === ''));
+
+    // 灯箱：点击空白遮罩关闭
+    await page.locator('#life .life-entry#after-the-rain [data-lightbox]').first().click();
+    await page.waitForTimeout(240);
+    await page.locator('#lightbox .overlay').click({ position: { x: 8, y: 8 } });
+    await page.waitForFunction(() => document.getElementById('lightbox')?.classList.contains('hidden'), undefined, { timeout: 4000 });
+    expect('合并页灯箱：点击空白遮罩 → 关闭并恢复滚动', await page.evaluate(() => document.getElementById('lightbox').classList.contains('hidden') && document.body.style.overflow === ''));
+
+    // 灯箱：Esc 关闭 + 键盘左右切换多图
+    await page.locator('#life .life-entry#rebuild-home [data-lightbox]').first().click();
+    await page.waitForTimeout(220);
+    const c1 = (await page.locator('#lightbox-counter').textContent())?.trim();
+    await page.keyboard.press('ArrowRight');
+    await page.waitForTimeout(160);
+    const c2 = (await page.locator('#lightbox-counter').textContent())?.trim();
+    await page.keyboard.press('ArrowLeft');
+    await page.waitForTimeout(160);
+    const c3 = (await page.locator('#lightbox-counter').textContent())?.trim();
+    await page.keyboard.press('Escape');
+    await page.waitForFunction(() => document.getElementById('lightbox')?.classList.contains('hidden'), undefined, { timeout: 4000 });
+    expect('合并页多图灯箱：键盘 → / ← 切换（1 / 2 → 2 / 2 → 1 / 2），Esc 关闭', c1 === '1 / 2' && c2 === '2 / 2' && c3 === '1 / 2', `${c1} → ${c2} → ${c3}`);
+
+    // /life 独立入口仍可访问，展示同一套胶片
+    await page.goto(`${base}/life`, { waitUntil: 'networkidle' });
+    const lifeStandalone = await page.evaluate(() => ({
+      entries: document.querySelectorAll('.life-entry').length,
+      hasLightbox: !!document.getElementById('lightbox'),
+      linkToAbout: !!document.querySelector('main a[href^="/about"]'),
+    }));
+    expect('/life 独立入口保留且复用同一套日常胶片与灯箱（无 404）', lifeStandalone.entries === 3 && lifeStandalone.hasLightbox && lifeStandalone.linkToAbout, JSON.stringify(lifeStandalone));
+
+    expect('桌面 v5 交互流程 0 console/page error', errors.length === 0, errors.join(' | ').slice(0, 300));
     await ctx.close();
   }
 
-  // ---------- 移动端：单行横向快切条 + 首屏截图 ----------
+  // ---------- 移动端 v5：顶栏 + 内容形态 / 四维联动 + 首屏截图 ----------
   {
     const ctx = await browser.newContext({ viewport: MOBILE, deviceScaleFactor: 1 });
     const page = await ctx.newPage();
@@ -1567,55 +1955,64 @@ async function main() {
     page.on('pageerror', (e) => errors.push(e.message));
     await page.goto(`${base}/`, { waitUntil: 'networkidle' });
     await page.waitForTimeout(320);
-    await page.screenshot({ path: path.join(SHOTS, 'v4-mobile-home.png'), fullPage: false });
+    await page.screenshot({ path: path.join(SHOTS, 'v5-mobile-home.png'), fullPage: false });
     const mob = await page.evaluate(() => {
-      const rail = document.querySelector('.topic-rail');
-      const nav = document.querySelector('.rail-nav');
-      const items = [...nav.querySelectorAll(':scope > .rail-item, .rail-dims > .rail-dim > .rail-item')];
-      const toggle = document.querySelector('[data-rail-toggle]');
-      const rr = rail.getBoundingClientRect();
-      const tops = items.map((a) => Math.round(a.getBoundingClientRect().top));
+      const rail = document.querySelector('[data-app-rail]');
+      const strip = document.querySelector('.naval-strip');
+      const cells = [...document.querySelectorAll('[data-dim-cell]')];
+      const chips = [...document.querySelectorAll('.source-chip')];
+      const main = document.getElementById('main');
+      const wrap = main.querySelector('.wrap');
+      const cols = strip ? getComputedStyle(strip).gridTemplateColumns.split(' ').length : 0;
       return {
-        direction: getComputedStyle(nav).flexDirection,
-        visible: items.filter((a) => a.getBoundingClientRect().width > 0).map((a) => a.querySelector('.rail-label')?.textContent?.trim() ?? ''),
-        tops,
-        sameRow: tops.every((t) => Math.abs(t - tops[0]) <= 1),
-        toggleVisible: toggle ? getComputedStyle(toggle).display !== 'none' && toggle.getBoundingClientRect().width > 0 : false,
-        subsVisible: [...document.querySelectorAll('.rail-subs')].some((s) => getComputedStyle(s).display !== 'none'),
-        railTop: Math.round(rr.top),
-        railHeight: Math.round(rr.height),
-        scrollW: nav.scrollWidth,
-        clientW: nav.clientWidth,
+        railHidden: !rail || !rail.offsetParent || getComputedStyle(rail).display === 'none',
+        mainLeft: Math.round(main.getBoundingClientRect().left),
+        wrapW: Math.round(wrap.getBoundingClientRect().width),
+        stripCols: cols,
+        cellsVisible: cells.filter((c) => c.getBoundingClientRect().width > 0).map((c) => c.dataset.dimCell),
+        chipsVisible: chips.filter((c) => c.getBoundingClientRect().width > 0).map((c) => c.dataset.sourceFilter),
+        hamburgerVisible: !!document.getElementById('mobile-menu-toggle')?.offsetParent,
+        scrollW: document.documentElement.scrollWidth,
+        innerW: window.innerWidth,
       };
     });
     expect(
-      '移动端（390×844）左栏收为紧凑单行横向快切条：全部 / 杠杆 / 财富 / 健康 / 关系同排可见，不遮挡首屏',
-      mob.direction === 'row' && mob.visible.join(',') === '全部内容,杠杆,财富,健康,关系' && mob.sameRow && !mob.toggleVisible && !mob.subsVisible && mob.railHeight < 64 && mob.railTop < 90,
+      '移动端（390×844）：左栏隐藏、顶栏汉堡可见、首屏无横向溢出；四维定位栏收为 2×2、形态胶囊可见',
+      mob.railHidden && mob.mainLeft === 0 && mob.wrapW === 390 && mob.hamburgerVisible && mob.scrollW <= mob.innerW + 1 && mob.stripCols === 2 && mob.cellsVisible.join(',') === 'leverage,wealth,health,relation' && mob.chipsVisible.join(',') === 'all,original,curated,template',
       JSON.stringify(mob),
     );
-    expect('移动端快切条 5 项在 390px 内一屏排下（无横向溢出）', mob.scrollW <= mob.clientW + 1, `scrollW=${mob.scrollW} clientW=${mob.clientW}`);
-    await page.click('.topic-rail .rail-dim[data-dim="leverage"] .rail-dim-link');
-    await page.waitForTimeout(300);
-    const mobFilter = await page.evaluate(() => ({
+
+    // 移动端：形态胶囊 + 定位栏四维联动
+    await page.click('.source-chip[data-source-filter="template"]');
+    await page.waitForTimeout(240);
+    const mobTpl = await page.evaluate(() => ({
       search: location.search,
       visible: [...document.querySelectorAll('.timeline-item')].filter((i) => getComputedStyle(i).display !== 'none').length,
-      railActive: [...document.querySelectorAll('.topic-rail [data-rail-filter].is-active')].map((e) => e.dataset.railFilter).join(','),
+      sources: [...new Set([...document.querySelectorAll('.timeline-item')].filter((i) => getComputedStyle(i).display !== 'none').map((i) => i.dataset.source))],
+    }));
+    expect('移动端点「AI 模板」形态胶囊 → 只显示模板条目', mobTpl.search === '?source=template' && mobTpl.visible === expectedSite.sourceCounts.template && mobTpl.sources.join(',') === 'template', JSON.stringify(mobTpl));
+
+    await page.click('[data-dim-cell="leverage"]');
+    await page.waitForTimeout(260);
+    const mobCombo = await page.evaluate(() => ({
+      search: location.search,
+      visible: [...document.querySelectorAll('.timeline-item')].filter((i) => getComputedStyle(i).display !== 'none').length,
       cellActive: [...document.querySelectorAll('[data-dim-cell].is-active')].map((e) => e.dataset.dimCell).join(','),
-      barHidden: document.querySelector('[data-timeline-filter]')?.hidden ?? true,
+      chipActive: [...document.querySelectorAll('.source-chip[aria-pressed="true"]')].map((e) => e.dataset.sourceFilter).join(','),
     }));
     expect(
-      '移动端快切条点「杠杆」同样即时筛选时间线并高亮定位栏',
-      mobFilter.search === '?dim=leverage' && mobFilter.visible === expectedSite.dimCounts.leverage && mobFilter.railActive === 'leverage' && mobFilter.cellActive === 'leverage' && !mobFilter.barHidden,
-      JSON.stringify(mobFilter),
+      '移动端点四维定位栏「杠杆」→ 与形态胶囊联动筛选（杠杆 ∩ AI 模板）',
+      mobCombo.search === '?dim=leverage&source=template' && mobCombo.visible === expectedSite.dimSourceCounts.leverage.template && mobCombo.cellActive === 'leverage' && mobCombo.chipActive === 'template',
+      JSON.stringify(mobCombo),
     );
-    await page.click('.topic-rail .rail-item[data-rail-filter="all"]');
-    await page.waitForTimeout(280);
+    await page.click('[data-timeline-filter] [data-filter-reset]');
+    await page.waitForTimeout(240);
     const mobReset = await page.evaluate(() => ({
       search: location.search,
       visible: [...document.querySelectorAll('.timeline-item')].filter((i) => getComputedStyle(i).display !== 'none').length,
     }));
-    expect('移动端点「全部内容」复位时间线', mobReset.search === '' && mobReset.visible === expectedSite.timelineTotal, JSON.stringify(mobReset));
-    expect('移动端 v4 交互 0 console/page error', errors.length === 0, errors.join(' | ').slice(0, 300));
+    expect('移动端点「显示全部」复位时间线', mobReset.search === '' && mobReset.visible === expectedSite.timelineTotal, JSON.stringify(mobReset));
+    expect('移动端 v5 交互 0 console/page error', errors.length === 0, errors.join(' | ').slice(0, 300));
     await ctx.close();
   }
 

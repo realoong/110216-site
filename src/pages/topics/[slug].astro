@@ -18,12 +18,20 @@ const summaryParts = [
   topic.counts.template ? `AI 模板 ${topic.counts.template}` : '',
   topic.counts.life ? `生活记录 ${topic.counts.life}` : '',
 ].filter(Boolean);
+const topicLead =
+  topic.count === 0
+    ? `「${topic.label}」子类已经预留，暂时还没有已发布内容。发布第一篇打上对应 topic 标签的内容后，会自动出现在这里。`
+    : `站内关于「${topic.label}」的全部已发布内容，共 ${topic.count} 条（${summaryParts.join(' / ')}）。新增内容只要打上同一个主题标签，就会自动出现在这里。`;
+const topicDesc =
+  topic.count === 0
+    ? `110216.xyz 的「${topic.label}」子类已预留，暂时还没有已发布内容。`
+    : `110216.xyz 上关于「${topic.label}」的全部已发布内容：${summaryParts.join('、')}。`;
 
 const jsonLd = {
   '@context': 'https://schema.org',
   '@type': 'CollectionPage',
   name: `${topic.label} · 主题聚合`,
-  description: `110216.xyz 上关于「${topic.label}」的全部已发布内容：${summaryParts.join('、')}。`,
+  description: topicDesc,
   url: `${SITE.url}/topics/${encodeURIComponent(topic.slug)}`,
   inLanguage: 'zh-CN',
   isPartOf: { '@type': 'WebSite', url: SITE.url, name: SITE.name },
@@ -39,7 +47,7 @@ const jsonLd = {
 
 <BaseLayout
   title={`${topic.label} · 主题聚合`}
-  description={`110216.xyz 上关于「${topic.label}」的全部已发布内容：${summaryParts.join('、')}。`}
+  description={topicDesc}
   navKey="home"
   jsonLd={jsonLd}
 >
@@ -55,10 +63,22 @@ const jsonLd = {
     <header class="page-head pb-5">
       <p class="eyebrow">Topic / 主题聚合</p>
       <h1 class="page-title">{topic.label}</h1>
-      <p class="page-lead">
-        站内关于「{topic.label}」的全部已发布内容，共 {topic.count} 条（{summaryParts.join(' / ')}）。新增内容只要打上同一个主题标签，就会自动出现在这里。
-      </p>
+      <p class="page-lead">{topicLead}</p>
     </header>
+
+    {topic.count === 0 && (
+      <div class="mt-4 rounded-[16px] border border-dashed border-line-strong px-6 py-14 text-center" data-topic-empty>
+        <p class="font-display text-[1.25rem] font-bold text-ink">「{topic.label}」还在留白中</p>
+        <p class="mx-auto mt-2 max-w-[46ch] text-[0.9rem] leading-relaxed text-ink2">
+          这个子类是纳瓦尔四维里预留的位置，暂时还没有已发布内容。可以先回首页看看别的维度，或者翻翻全部主题。
+        </p>
+        <div class="mt-5 flex flex-wrap justify-center gap-2.5">
+          <a href="/" class="btn btn-primary btn-sm">回首页看全部</a>
+          <a href="/topics" class="btn btn-sm">全部主题</a>
+          <a href="/picks" class="btn btn-sm">工具与好物</a>
+        </div>
+      </div>
+    )}
 
     <!-- 文章 -->
     {

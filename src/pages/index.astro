@@ -2,24 +2,25 @@
 import TopicLayout from '../components/TopicLayout.astro';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { SITE } from '../lib/site';
-import { getTimeline, getTopics, type TimelineItem } from '../lib/content';
-import { NAVAL_DIMENSIONS, dimensionHref, dimensionOfTopic, type NavalKey } from '../lib/topics';
+import { getTimeline, type TimelineItem } from '../lib/content';
+import { getNavModel, SOURCE_FILTERS } from '../lib/nav';
+import { dimensionHref, dimensionOfTopic, type NavalKey } from '../lib/topics';
 import { groupByMonth, shortDate, isoDate } from '../lib/format';
 
 type HomeTimelineItem = TimelineItem & { dims: NavalKey[] };
 
-const [rawTimeline, topics] = await Promise.all([getTimeline(), getTopics()]);
+const [rawTimeline, nav] = await Promise.all([getTimeline(), getNavModel()]);
 const timeline: HomeTimelineItem[] = rawTimeline.map((item) => ({
   ...item,
   dims: [...new Set(item.topics.map(dimensionOfTopic).filter((d): d is NavalKey => d !== null))],
 }));
 const months = groupByMonth(timeline);
+const dimensions = nav.dimensions;
 
-const topicCount = new Map(topics.map((t) => [t.label, t.count]));
-const dimensions = NAVAL_DIMENSIONS.map((dim) => ({
-  ...dim,
-  count: dim.topics.reduce((sum, label) => sum + (topicCount.get(label) ?? 0), 0),
-}));
+const sourceCounts: Record<string, number> = { all: timeline.length };
+for (const s of SOURCE_FILTERS) {
+  if (s.key !== 'all') sourceCounts[s.key] = timeline.filter((item) => item.sourceType === s.key).length;
+}
 
 const jsonLd = [
   {
@@ -39,7 +40,7 @@ const jsonLd = [
     url: `${SITE.url}/about`,
     image: `${SITE.url}/images/portrait.jpg`,
     jobTitle: 'AI × Engineering × Life',
-    knowsAbout: topics.map((t) => t.label),
+    knowsAbout: ['AI Agent', '个人知识系统', '静态网站工程', '儿童教育', '乒乓球'],
     sameAs: [SITE.github, SITE.x],
   },
 ];
@@ -47,31 +48,18 @@ const jsonLd = [
 
 <BaseLayout navKey="home" jsonLd={jsonLd}>
   <TopicLayout>
-    <!-- 开篇：暖纸方格纸上的编辑刊头 + 纳瓦尔四维定位栏 -->
-    <section class="hero-masthead pt-7 sm:pt-10 lg:pt-12" aria-labelledby="intro-title">
-      <div class="hero-grid">
-        <div class="min-w-0">
-          <p class="hero-kicker">Loong <span aria-hidden="true">/</span> 个人空间</p>
-          <h1 id="intro-title" class="hero-title">
-            AI × Engineering <span class="hero-title-tail">× Life</span>
-          </h1>
-          <p class="hero-lead mt-4">
-            在 AI、工程与生活之间，把做过的事和正在想的问题，写成一卷可以慢慢翻的暖纸书。
-          </p>
-          <div class="hero-actions mt-6 flex flex-wrap items-center gap-3">
-            <a href="/articles" class="btn btn-primary btn-sm">读实战指南</a>
-            <a href="/templates" class="btn btn-ghost btn-sm">逛 AI 模板</a>
-          </div>
-        </div>
-        <a href="/about" class="hero-portrait group" aria-label="关于 Loong" data-paper-card>
-          <img
-            src="/images/avatar.png"
-            alt="Loong 的肖像"
-            width="160"
-            height="160"
-            fetchpriority="high"
-          />
-        </a>
+    <!-- 开篇：宽广聚焦的单行大标题 + 克制双按钮 + 纳瓦尔四维定位栏 -->
+    <section class="hero-masthead pt-7 sm:pt-10 lg:pt-12" aria-labelledby="intro-title" data-hero>
+      <p class="hero-kicker">Loong <span aria-hidden="true">/</span> 个人空间</p>
+      <h1 id="intro-title" class="hero-title">
+        AI × Engineering <span class="hero-title-tail">× Life</span>
+      </h1>
+      <p class="hero-lead mt-4">
+        在 AI、工程与生活之间，把做过的事和正在想的问题，写成一份可以直接拿走复用的实战笔记。
+      </p>
+      <div class="hero-actions mt-6 flex flex-wrap items-center gap-3">
+        <a href="/templates" class="btn btn-primary btn-sm">逛 AI 模板</a>
+        <a href="/picks" class="btn btn-sm">看工具好物</a>
       </div>
 
       <!-- 纳瓦尔四维定位栏：4 列细竖线，点击即时筛选下方时间线 -->
@@ -97,8 +85,8 @@ const jsonLd = [
       </nav>
     </section>
 
-    <!-- 按月翻卷：暖纸编年史式时间线 -->
-    <section class="mt-12 sm:mt-14" aria-labelledby="timeline-title">
+    <!-- 内容形态筛选 + 按月翻卷时间线 -->
+    <section class="mt-12 sm:mt-14" aria-labelledby="timeline-title" id="timeline">
       <div class="timeline-head">
         <h2 id="timeline-title" class="section-heading">最近更新</h2>
         <div class="timeline-head-tools">
@@ -109,6 +97,22 @@ const jsonLd = [
           </span>
           <span class="font-mono text-[0.68rem] tracking-[0.12em] text-ink3">按月翻卷</span>
         </div>
+      </div>
+
+      <div class="source-bar" role="group" aria-label="按内容形态筛选" data-source-bar data-pagefind-ignore>
+        {
+          SOURCE_FILTERS.map((s) => (
+            <button
+              type="button"
+              class="source-chip"
+              data-source-filter={s.key}
+              aria-pressed={s.key === 'all' ? 'true' : 'false'}
+            >
+              {s.label}
+              <span class="source-count">{sourceCounts[s.key] ?? 0}</span>
+            </button>
+          ))
+        }
       </div>
 
       {
@@ -128,6 +132,7 @@ const jsonLd = [
                   data-type={item.type}
                   data-kind={item.badgeKey}
                   data-dims={item.dims.join(' ')}
+                  data-source={item.sourceType}
                 >
                   <time class="timeline-date" datetime={isoDate(item.date)}>
                     <span class="timeline-dot" aria-hidden="true"></span>
@@ -159,8 +164,8 @@ const jsonLd = [
       }
 
       <div class="timeline-empty hidden" data-timeline-empty>
-        <p class="timeline-empty-title">这个维度下暂时还没有内容</p>
-        <p class="timeline-empty-desc">换一个维度看看，或者点「显示全部」复位时间线。</p>
+        <p class="timeline-empty-title" data-empty-title>这个筛选下暂时还没有内容</p>
+        <p class="timeline-empty-desc" data-empty-desc>换一个维度或内容形态看看，或者点「显示全部」复位时间线。</p>
         <button type="button" class="btn btn-sm mt-4" data-filter-reset>显示全部</button>
       </div>
 
@@ -174,38 +179,6 @@ const jsonLd = [
 </BaseLayout>
 
 <style>
-  .hero-grid {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: 1rem;
-  }
-
-  .hero-portrait {
-    order: -1;
-    justify-self: start;
-    display: block;
-    padding: 4px;
-    border: 1px solid var(--c-line);
-    border-radius: 16px;
-    background: var(--c-card);
-    transition:
-      border-color 0.2s ease-out,
-      transform 0.2s ease-out;
-  }
-
-  .hero-portrait img {
-    display: block;
-    width: 68px;
-    height: 68px;
-    border-radius: 11px;
-    object-fit: cover;
-  }
-
-  .hero-portrait:hover {
-    border-color: var(--c-line-strong);
-    transform: translateY(-2px);
-  }
-
   .hero-kicker {
     font-family: var(--font-mono);
     font-size: 0.7rem;
@@ -221,26 +194,25 @@ const jsonLd = [
   .hero-title {
     margin-top: 0.7rem;
     font-family: var(--font-display);
-    font-size: clamp(2rem, 3.1vw, 2.65rem);
+    font-size: clamp(2rem, 3.4vw, 2.9rem);
     font-weight: 700;
     line-height: 1.12;
     letter-spacing: -0.028em;
     text-wrap: wrap;
   }
 
-  /* 移动端允许自然折行，但 × Life 作为一组不拆开，避免 × 落单 */
   .hero-title-tail {
     white-space: nowrap;
   }
 
-  @media (min-width: 640px) {
+  @media (min-width: 600px) {
     .hero-title {
       white-space: nowrap;
     }
   }
 
   .hero-lead {
-    max-width: 46ch;
+    max-width: 50ch;
     font-size: 0.98rem;
     line-height: 1.75;
     color: var(--c-ink-2);
@@ -366,7 +338,7 @@ const jsonLd = [
     }
   }
 
-  /* ---------- 时间线头部与筛选态 ---------- */
+  /* ---------- 时间线头部 / 内容形态轻胶囊 / 筛选态 ---------- */
   .timeline-head {
     display: flex;
     flex-wrap: wrap;
@@ -427,6 +399,54 @@ const jsonLd = [
     background: var(--c-paper-2);
   }
 
+  .source-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    margin-top: 14px;
+  }
+
+  .source-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 30px;
+    padding: 0 12px;
+    border: 1px solid transparent;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--c-ink-2);
+    font-size: 0.8rem;
+    font-weight: 500;
+    line-height: 1;
+    white-space: nowrap;
+    cursor: pointer;
+    transition:
+      color 0.18s ease-out,
+      background-color 0.18s ease-out,
+      border-color 0.18s ease-out;
+  }
+
+  .source-chip:hover {
+    color: var(--c-ink);
+    background: color-mix(in srgb, var(--c-paper-2) 64%, transparent);
+  }
+
+  .source-chip[aria-pressed='true'] {
+    color: var(--c-ink);
+    background: var(--c-paper-2);
+    border-color: var(--c-line-strong);
+    font-weight: 600;
+  }
+
+  .source-count {
+    font-family: var(--font-mono);
+    font-size: 0.64rem;
+    font-variant-numeric: tabular-nums;
+    color: var(--c-ink-3);
+  }
+
   .timeline-empty {
     margin-top: 2rem;
     padding: 2.2rem 1.5rem;
@@ -483,26 +503,108 @@ const jsonLd = [
     border-color: var(--c-ink);
   }
 
-  .timeline-item.is-dim-hidden,
-  [data-month].is-dim-hidden {
+  .timeline-item.is-filter-hidden,
+  [data-month].is-filter-hidden {
     display: none;
   }
-
-  @media (min-width: 640px) {
-    .hero-grid {
-      grid-template-columns: minmax(0, 1fr) auto;
-      align-items: end;
-      gap: 2rem;
-    }
-
-    .hero-portrait {
-      order: 0;
-      margin-bottom: 0.3rem;
-    }
-
-    .hero-portrait img {
-      width: 132px;
-      height: 132px;
-    }
-  }
 </style>
+
+<script>
+  /* ---------- 首页：纳瓦尔四维 × 内容形态 双条件联动筛选（无刷新） ---------- */
+  const items = [...document.querySelectorAll<HTMLElement>('.timeline-item')];
+  const dimLinks = [...document.querySelectorAll<HTMLAnchorElement>('[data-rail-filter]')];
+  const sourceChips = [...document.querySelectorAll<HTMLButtonElement>('[data-source-filter]')];
+  const dimNames: Record<string, string> = { leverage: '杠杆', wealth: '财富', health: '健康', relation: '关系' };
+  const sourceNames: Record<string, string> = { all: '全部', original: '原创实战', curated: '热点转化', template: 'AI 模板' };
+  const isHomeFilter = items.length > 0;
+
+  if (isHomeFilter) {
+    const months = [...document.querySelectorAll<HTMLElement>('[data-month]')];
+    const bar = document.querySelector<HTMLElement>('[data-timeline-filter]');
+    const barName = document.querySelector<HTMLElement>('[data-filter-name]');
+    const barCount = document.querySelector<HTMLElement>('[data-filter-count]');
+    const emptyEl = document.querySelector<HTMLElement>('[data-timeline-empty]');
+    const emptyTitle = document.querySelector<HTMLElement>('[data-empty-title]');
+    const emptyDesc = document.querySelector<HTMLElement>('[data-empty-desc]');
+    const resetBtns = [...document.querySelectorAll<HTMLButtonElement>('[data-filter-reset]')];
+
+    const state = { dim: 'all', source: 'all' };
+
+    const apply = (next: Partial<typeof state>, push = true) => {
+      if (next.dim !== undefined) state.dim = next.dim;
+      if (next.source !== undefined) state.source = next.source;
+      if (state.dim !== 'all' && !(state.dim in dimNames)) state.dim = 'all';
+      if (state.source !== 'all' && !(state.source in sourceNames)) state.source = 'all';
+
+      const filtered = state.dim !== 'all' || state.source !== 'all';
+      let visible = 0;
+      items.forEach((item) => {
+        const dims = (item.dataset.dims ?? '').split(/\s+/).filter(Boolean);
+        const dimOk = state.dim === 'all' || dims.includes(state.dim);
+        const srcOk = state.source === 'all' || item.dataset.source === state.source;
+        const show = dimOk && srcOk;
+        item.classList.toggle('is-filter-hidden', !show);
+        if (show) visible += 1;
+      });
+      months.forEach((month) => {
+        const n = month.querySelectorAll('.timeline-item:not(.is-filter-hidden)').length;
+        month.classList.toggle('is-filter-hidden', n === 0);
+        const counter = month.querySelector<HTMLElement>('[data-month-count]');
+        if (counter) counter.textContent = `${String(n).padStart(2, '0')} 条`;
+      });
+      dimLinks.forEach((link) => {
+        const on = (link.dataset.railFilter ?? 'all') === state.dim;
+        link.classList.toggle('is-active', on);
+        if (on) link.setAttribute('aria-current', 'true');
+        else link.removeAttribute('aria-current');
+      });
+      sourceChips.forEach((chip) => {
+        chip.setAttribute('aria-pressed', String(chip.dataset.sourceFilter === state.source));
+      });
+      document.querySelectorAll<HTMLElement>('[data-dim-cell]').forEach((cell) => {
+        cell.classList.toggle('is-active', cell.dataset.dimCell === state.dim);
+      });
+      if (bar) {
+        bar.hidden = !filtered;
+        const parts: string[] = [];
+        if (state.dim !== 'all') parts.push(dimNames[state.dim] ?? state.dim);
+        if (state.source !== 'all') parts.push(sourceNames[state.source] ?? state.source);
+        if (barName) barName.textContent = parts.join(' · ');
+        if (barCount) barCount.textContent = `${visible} / ${items.length}`;
+      }
+      emptyEl?.classList.toggle('hidden', visible !== 0);
+      if (visible === 0) {
+        if (emptyTitle) emptyTitle.textContent = '这个筛选组合下暂时还没有内容';
+        if (emptyDesc) {
+          const bits = [state.dim !== 'all' ? `「${dimNames[state.dim]}」` : '', state.source !== 'all' ? `「${sourceNames[state.source]}」` : ''].filter(Boolean);
+          emptyDesc.textContent = `${bits.join(' + ')} 目前还没有已发布内容，换一个维度或内容形态看看，或者点「显示全部」复位。`;
+        }
+      }
+      if (push) {
+        const u = new URL(window.location.href);
+        const params = new URLSearchParams(u.search);
+        params.delete('dim');
+        params.delete('source');
+        if (state.dim !== 'all') params.set('dim', state.dim);
+        if (state.source !== 'all') params.set('source', state.source);
+        const qs = params.toString();
+        history.replaceState(null, '', `${u.pathname}${qs ? `?${qs}` : ''}${u.hash}`);
+      }
+    };
+
+    dimLinks.forEach((link) => {
+      link.addEventListener('click', (event) => {
+        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
+        event.preventDefault();
+        apply({ dim: link.dataset.railFilter ?? 'all' });
+      });
+    });
+    sourceChips.forEach((chip) => {
+      chip.addEventListener('click', () => apply({ source: chip.dataset.sourceFilter ?? 'all' }));
+    });
+    resetBtns.forEach((btn) => btn.addEventListener('click', () => apply({ dim: 'all', source: 'all' })));
+
+    const params = new URLSearchParams(location.search);
+    apply({ dim: params.get('dim') ?? 'all', source: params.get('source') ?? 'all' }, false);
+  }
+</script>

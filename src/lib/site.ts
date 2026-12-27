@@ -20,8 +20,9 @@ export const NAV = [
   { href: '/', label: '首页', key: 'home' },
   { href: '/articles', label: '文章', key: 'articles' },
   { href: '/templates', label: 'AI 模板', key: 'templates' },
-  { href: '/life', label: '生活', key: 'life' },
-  { href: '/about', label: '关于', key: 'about' },
+  { href: '/picks', label: '工具与好物', key: 'picks' },
+  { href: '/about', label: '关于与生活', key: 'about' },
+  { href: '/life', label: '生活胶片', key: 'life' },
 ] as const;
 
 export type NavKey = (typeof NAV)[number]['key'];

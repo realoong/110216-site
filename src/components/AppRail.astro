@@ -1,0 +1,562 @@
+---
+/**
+ * 全站统一左侧 App Rail（桌面端 >=1024px）：
+ * 固定贴紧浏览器最左边缘、贯通全高，展开 224px / 折叠 60px；
+ * 承载品牌、首页、纳瓦尔四维（9 个二级子类）与「精选与个人」底部入口。
+ * 折叠状态通过 <head> 内联脚本在首屏前写回 html[data-rail]，零闪烁。
+ */
+import { getNavModel, RAIL_PERSONAL } from '../lib/nav';
+import { ALL_ICON, dimensionHref } from '../lib/topics';
+
+const { dimensions, totalCount, life } = await getNavModel();
+const pathname = Astro.url.pathname;
+const topicSlug = Astro.params.slug ? String(Astro.params.slug) : '';
+const activeDim = topicSlug ? dimensions.find((d) => d.subs.some((s) => s.slug === topicSlug))?.key ?? '' : '';
+const isHome = pathname === '/' || pathname === '';
+const isHomeAll = isHome && !activeDim;
+const isLifeTopic = pathname.startsWith('/topics/life-notes');
+const isPersonalActive = (href: string) => {
+  if (href === '/templates') return pathname.startsWith('/templates');
+  if (href === '/picks') return pathname.startsWith('/picks');
+  if (href === '/about') return pathname.startsWith('/about') || pathname.startsWith('/life');
+  return false;
+};
+---
+
+<aside class="app-rail" id="app-rail" aria-label="全站快捷导航" data-app-rail data-pagefind-ignore>
+  <a href="/" class="rail-brand" aria-label="Loong 110216.xyz 首页">
+    <img class="rail-avatar" src="/images/avatar.png" alt="" width="32" height="32" />
+    <span class="rail-brand-text">
+      <span class="rail-brand-name">Loong</span>
+      <span class="rail-brand-domain">110216.xyz</span>
+    </span>
+  </a>
+
+  <nav class="rail-scroll" aria-label="纳瓦尔四维与全站入口">
+    <a
+      href="/"
+      class:list={['rail-item', 'rail-home', isHomeAll && 'is-active']}
+      data-rail-filter="all"
+      aria-current={isHomeAll ? 'page' : undefined}
+      aria-label={`首页，全部内容共 ${totalCount} 条`}
+    >
+      <span class="rail-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" set:html={ALL_ICON} />
+      </span>
+      <span class="rail-label">首页</span>
+      <span class="rail-count">{String(totalCount).padStart(2, '0')}</span>
+      <span class="rail-tip" aria-hidden="true">首页 · 全部 {totalCount} 条</span>
+    </a>
+
+    <p class="rail-section-label">纳瓦尔四维</p>
+    <ul class="rail-dims">
+      {
+        dimensions.map((dim) => (
+          <li class="rail-dim" data-dim={dim.key}>
+            <a
+              href={dimensionHref(dim.key)}
+              class:list={['rail-item', 'rail-dim-link', activeDim === dim.key && 'is-active']}
+              data-rail-filter={dim.key}
+              aria-current={activeDim === dim.key ? 'true' : undefined}
+              aria-label={`${dim.label}：${dim.blurb}，共 ${dim.count} 条`}
+            >
+              <span class="rail-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" set:html={dim.icon} />
+              </span>
+              <span class="rail-label">{dim.label}</span>
+              <span class="rail-count">{String(dim.count).padStart(2, '0')}</span>
+              <span class="rail-tip" aria-hidden="true">
+                {dim.label} · {dim.blurb}
+              </span>
+            </a>
+            <ul class="rail-subs" aria-label={`${dim.label}维度子类`}>
+              {dim.subs.map((sub) => (
+                <li>
+                  <a
+                    href={sub.href}
+                    class:list={['rail-sub', topicSlug === sub.slug && 'is-active', sub.count === 0 && 'is-empty']}
+                    data-topic={sub.slug}
+                    aria-current={topicSlug === sub.slug ? 'page' : undefined}
+                  >
+                    <span class="rail-sub-label">{sub.label}</span>
+                    <span class="rail-sub-count">{String(sub.count).padStart(2, '0')}</span>
+                  </a>
+                </li>
+              ))}
+              {dim.key === 'relation' && life.count > 0 && (
+                <li>
+                  <a
+                    href={life.href}
+                    class:list={['rail-sub', 'rail-life', isLifeTopic && 'is-active']}
+                    data-topic={life.slug}
+                    aria-current={isLifeTopic ? 'page' : undefined}
+                  >
+                    <span class="rail-sub-label">{life.label}</span>
+                    <span class="rail-sub-count">{String(life.count).padStart(2, '0')}</span>
+                  </a>
+                </li>
+              )}
+            </ul>
+          </li>
+        ))
+      }
+    </ul>
+
+    <p class="rail-section-label">精选与个人</p>
+    <ul class="rail-personal">
+      {
+        RAIL_PERSONAL.map((item) => (
+          <li>
+            <a
+              href={item.href}
+              class:list={['rail-item', 'rail-personal-link', isPersonalActive(item.href) && 'is-active']}
+              aria-current={isPersonalActive(item.href) ? 'page' : undefined}
+              aria-label={item.label}
+            >
+              <span class="rail-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" set:html={item.icon} />
+              </span>
+              <span class="rail-label">{item.label}</span>
+              <span class="rail-tip" aria-hidden="true">
+                {item.label}
+              </span>
+            </a>
+          </li>
+        ))
+      }
+    </ul>
+  </nav>
+
+  <div class="rail-foot">
+    <button
+      type="button"
+      class="rail-toggle"
+      data-rail-toggle
+      aria-controls="app-rail"
+      aria-expanded="true"
+      aria-label="收起快捷侧栏"
+      title="收起快捷侧栏"
+    >
+      <span class="rail-toggle-glyph" aria-hidden="true">◧</span>
+      <span class="rail-label rail-toggle-label">收起</span>
+      <span class="rail-tip" aria-hidden="true">收起 / 展开侧栏</span>
+    </button>
+  </div>
+</aside>
+
+<style>
+  .app-rail {
+    display: none;
+  }
+
+  @media (min-width: 1024px) {
+    .app-rail {
+      position: fixed;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      z-index: 40;
+      display: flex;
+      flex-direction: column;
+      width: var(--rail-w);
+      padding: 14px 12px 12px;
+      border-right: 1px solid var(--c-line);
+      background: color-mix(in srgb, var(--c-paper-2) 62%, var(--c-paper));
+      transition:
+        width 0.22s ease-out,
+        background-color 0.25s ease-out;
+      overflow: hidden;
+    }
+
+    .rail-brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex: none;
+      padding: 2px 4px 12px;
+      min-width: 0;
+    }
+
+    .rail-avatar {
+      display: block;
+      flex: none;
+      width: 32px;
+      height: 32px;
+      border-radius: 9px;
+      border: 1px solid var(--c-line-strong);
+      object-fit: cover;
+    }
+
+    .rail-brand-text {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      line-height: 1.2;
+    }
+
+    .rail-brand-name {
+      font-family: var(--font-display);
+      font-size: 1.02rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--c-ink);
+    }
+
+    .rail-brand-domain {
+      font-family: var(--font-mono);
+      font-size: 0.62rem;
+      letter-spacing: 0.08em;
+      color: var(--c-ink-3);
+    }
+
+    .rail-scroll {
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow-y: auto;
+      scrollbar-width: none;
+      padding-bottom: 8px;
+    }
+
+    .rail-scroll::-webkit-scrollbar {
+      display: none;
+    }
+
+    .rail-section-label {
+      margin: 14px 8px 6px;
+      font-family: var(--font-mono);
+      font-size: 0.62rem;
+      letter-spacing: 0.12em;
+      color: var(--c-ink-3);
+      white-space: nowrap;
+    }
+
+    .rail-dims,
+    .rail-personal {
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .rail-item {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      width: 100%;
+      height: 34px;
+      padding: 0 9px;
+      border-radius: 8px;
+      border: 1px solid transparent;
+      color: var(--c-ink-2);
+      font-size: 0.87rem;
+      font-weight: 500;
+      line-height: 1.4;
+      white-space: nowrap;
+      transition:
+        color 0.2s ease-out,
+        background-color 0.2s ease-out,
+        border-color 0.2s ease-out;
+    }
+
+    .rail-home {
+      color: var(--c-ink);
+      font-weight: 600;
+    }
+
+    .rail-item:hover {
+      color: var(--c-ink);
+      background: color-mix(in srgb, var(--c-paper-2) 72%, transparent);
+    }
+
+    .rail-item.is-active,
+    .rail-item[aria-current] {
+      color: var(--c-ink);
+      background: var(--c-paper-2);
+      border-color: var(--c-line);
+      font-weight: 600;
+    }
+
+    .rail-dim-link {
+      color: var(--c-ink);
+      font-weight: 600;
+    }
+
+    .rail-icon {
+      display: inline-flex;
+      flex: none;
+      width: 16px;
+      height: 16px;
+      color: var(--c-ink-3);
+      transition: color 0.2s ease-out;
+    }
+
+    .rail-icon svg {
+      width: 100%;
+      height: 100%;
+    }
+
+    .rail-item:hover .rail-icon,
+    .rail-item.is-active .rail-icon,
+    .rail-item[aria-current] .rail-icon {
+      color: var(--c-ink);
+    }
+
+    .rail-label {
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .rail-count {
+      margin-left: auto;
+      font-family: var(--font-mono);
+      font-size: 0.66rem;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 0.02em;
+      color: var(--c-ink-3);
+    }
+
+    .rail-item.is-active .rail-count,
+    .rail-item[aria-current] .rail-count {
+      color: var(--c-ink-2);
+    }
+
+    .rail-subs {
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+      margin: 2px 0 6px 16px;
+      padding: 0 0 0 8px;
+      border-left: 1px solid var(--c-line);
+      list-style: none;
+    }
+
+    .rail-sub {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 8px;
+      border-radius: 6px;
+      color: var(--c-ink-2);
+      font-size: 0.79rem;
+      line-height: 1.5;
+      transition:
+        color 0.18s ease-out,
+        background 0.18s ease-out;
+    }
+
+    .rail-sub:hover {
+      color: var(--c-ink);
+      background: color-mix(in srgb, var(--c-paper-2) 68%, transparent);
+    }
+
+    .rail-sub.is-active,
+    .rail-sub[aria-current] {
+      color: var(--c-ink);
+      background: var(--c-paper-2);
+      font-weight: 600;
+    }
+
+    .rail-sub.is-empty {
+      color: var(--c-ink-3);
+      opacity: 0.72;
+    }
+
+    .rail-sub-label {
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .rail-sub-count {
+      margin-left: auto;
+      font-family: var(--font-mono);
+      font-size: 0.62rem;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 0.02em;
+      color: var(--c-ink-3);
+    }
+
+    .rail-life {
+      margin-top: 2px;
+      padding-top: 5px;
+      border-top: 1px dashed var(--c-line);
+      border-radius: 0 0 6px 6px;
+    }
+
+    .rail-foot {
+      flex: none;
+      margin-top: auto;
+      padding-top: 8px;
+      border-top: 1px solid var(--c-line);
+    }
+
+    .rail-toggle {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      width: 100%;
+      height: 32px;
+      padding: 0 9px;
+      border: 1px solid transparent;
+      border-radius: 8px;
+      background: transparent;
+      color: var(--c-ink-3);
+      font-size: 0.78rem;
+      line-height: 1;
+      cursor: pointer;
+      transition:
+        color 0.2s ease-out,
+        background-color 0.2s ease-out,
+        border-color 0.2s ease-out;
+    }
+
+    .rail-toggle:hover {
+      color: var(--c-ink);
+      background: var(--c-paper-2);
+      border-color: var(--c-line);
+    }
+
+    .rail-toggle-glyph {
+      display: inline-block;
+      width: 16px;
+      font-size: 1rem;
+      text-align: center;
+      transition: transform 0.2s ease-out;
+    }
+
+    .rail-tip {
+      display: none;
+    }
+
+    /* ---------- 折叠态（60px）：纯图标格 + hover / focus Tooltip ---------- */
+    :global(html[data-rail='collapsed']) .app-rail {
+      padding-inline: 8px;
+      overflow: visible;
+    }
+
+    :global(html[data-rail='collapsed']) .rail-brand {
+      justify-content: center;
+      padding-inline: 0;
+    }
+
+    :global(html[data-rail='collapsed']) .rail-scroll {
+      overflow: visible;
+    }
+
+    :global(html[data-rail='collapsed']) .rail-brand-text,
+    :global(html[data-rail='collapsed']) .rail-section-label,
+    :global(html[data-rail='collapsed']) .rail-label,
+    :global(html[data-rail='collapsed']) .rail-count,
+    :global(html[data-rail='collapsed']) .rail-subs {
+      display: none;
+    }
+
+    :global(html[data-rail='collapsed']) .rail-item {
+      width: 42px;
+      height: 42px;
+      justify-content: center;
+      padding: 0;
+      gap: 0;
+      margin-inline: auto;
+      border-radius: 9px;
+    }
+
+    :global(html[data-rail='collapsed']) .rail-home,
+    :global(html[data-rail='collapsed']) .rail-dims {
+      margin-top: 4px;
+    }
+
+    :global(html[data-rail='collapsed']) .rail-personal,
+    :global(html[data-rail='collapsed']) .rail-dims {
+      gap: 6px;
+    }
+
+    :global(html[data-rail='collapsed']) .rail-dim {
+      position: relative;
+      padding-top: 6px;
+    }
+
+    :global(html[data-rail='collapsed']) .rail-personal {
+      padding-top: 6px;
+      border-top: 1px solid var(--c-line);
+    }
+
+    :global(html[data-rail='collapsed']) .rail-foot {
+      padding-top: 8px;
+    }
+
+    :global(html[data-rail='collapsed']) .rail-toggle {
+      width: 42px;
+      height: 36px;
+      justify-content: center;
+      margin-inline: auto;
+      padding: 0;
+    }
+
+    :global(html[data-rail='collapsed']) .rail-toggle-glyph {
+      transform: scaleX(-1);
+    }
+
+    :global(html[data-rail='collapsed']) .rail-tip {
+      display: block;
+      position: absolute;
+      left: calc(100% + 12px);
+      top: 50%;
+      z-index: 45;
+      padding: 5px 9px;
+      border-radius: 7px;
+      background: var(--c-ink);
+      color: var(--c-paper);
+      font-size: 0.74rem;
+      font-weight: 500;
+      line-height: 1.4;
+      white-space: nowrap;
+      pointer-events: none;
+      opacity: 0;
+      transform: translate(-4px, -50%);
+      transition:
+        opacity 0.16s ease-out,
+        transform 0.16s ease-out;
+    }
+
+    :global(html[data-rail='collapsed']) .rail-item:hover .rail-tip,
+    :global(html[data-rail='collapsed']) .rail-item:focus-visible .rail-tip,
+    :global(html[data-rail='collapsed']) .rail-toggle:hover .rail-tip,
+    :global(html[data-rail='collapsed']) .rail-toggle:focus-visible .rail-tip {
+      opacity: 1;
+      transform: translate(0, -50%);
+    }
+  }
+</style>
+
+<script>
+  const root = document.documentElement;
+  const toggle = document.querySelector<HTMLButtonElement>('[data-rail-toggle]');
+
+  const syncToggle = () => {
+    if (!toggle) return;
+    const collapsed = root.dataset.rail === 'collapsed';
+    toggle.setAttribute('aria-expanded', String(!collapsed));
+    toggle.setAttribute('aria-label', collapsed ? '展开快捷侧栏' : '收起快捷侧栏');
+    toggle.setAttribute('title', collapsed ? '展开快捷侧栏' : '收起快捷侧栏');
+  };
+  syncToggle();
+
+  toggle?.addEventListener('click', () => {
+    const collapsed = root.dataset.rail === 'collapsed';
+    if (collapsed) root.dataset.rail = 'expanded';
+    else root.dataset.rail = 'collapsed';
+    try {
+      localStorage.setItem('oil-rail', collapsed ? 'expanded' : 'collapsed');
+    } catch {
+      /* 忽略隐私模式写入失败 */
+    }
+    syncToggle();
+  });
+</script>

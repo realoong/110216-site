@@ -20,6 +20,8 @@ const articles = defineCollection({
     kind: z.enum(['guide', 'note']),
     tier,
     topic: z.string().min(1),
+    /** 内容来源形态：原创实战（默认） / 热点转化 */
+    sourceType: z.enum(['original', 'curated']).default('original'),
     tags: z.array(z.string()).default([]),
     cover: z.string().optional(),
     coverAlt: z.string().optional(),
