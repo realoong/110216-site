@@ -28,11 +28,14 @@ export interface NavalDimension {
   en: string;
   /** 一句话定位（首页四维定位栏使用） */
   blurb: string;
-  /** 该维度下的二级子类（固定 9 个子类分属四维） */
+  /** 该维度下的二级子类（固定 10 个子类分属四维，含生活随拍） */
   subtopics: NavalSubcategory[];
   /** 16px 线性 SVG 图标内部路径 */
   icon: string;
 }
+
+/** 生活胶片索引：保留 /topics/life-notes/ 路由，归入「关系」维度作为生活随拍入口 */
+export const LIFE_TOPIC = { label: '生活随拍', slug: 'life-notes', aliases: ['生活随拍'] } as const;
 
 export const NAVAL_DIMENSIONS: NavalDimension[] = [
   {
@@ -77,17 +80,14 @@ export const NAVAL_DIMENSIONS: NavalDimension[] = [
     subtopics: [
       { label: '家庭与育儿', slug: 'kids-education', aliases: ['儿童教育'] },
       { label: '人际与协作', slug: 'interpersonal', aliases: [] },
+      { label: LIFE_TOPIC.label, slug: LIFE_TOPIC.slug, aliases: [...LIFE_TOPIC.aliases] },
     ],
     icon: '<circle cx="8.5" cy="12" r="4.2"/><circle cx="15.5" cy="12" r="4.2"/>',
   },
 ];
 
-/** 生活胶片索引：保留 /topics/life-notes/ 路由，挂在「关系」维度下作为生活随拍入口 */
-export const LIFE_TOPIC = { label: '生活随拍', slug: 'life-notes', aliases: ['生活随拍'] } as const;
-
 /** 全部已登记主题标签 → slug（既包含新子类名，也包含内容里历史使用的别名） */
 export const TOPIC_SLUGS: Record<string, string> = {
-  '生活随拍': 'life-notes',
   '公众号与写作': 'writing',
 };
 for (const dim of NAVAL_DIMENSIONS) {
@@ -99,24 +99,21 @@ for (const dim of NAVAL_DIMENSIONS) {
 
 /** slug → 规范展示名 / 所属维度（导航、主题页标题使用） */
 export const TOPIC_META: Record<string, { label: string; dim: NavalKey | null }> = {
-  'life-notes': { label: LIFE_TOPIC.label, dim: null },
   'writing': { label: '公众号与写作', dim: null },
 };
 for (const dim of NAVAL_DIMENSIONS) {
   for (const sub of dim.subtopics) TOPIC_META[sub.slug] = { label: sub.label, dim: dim.key };
 }
 
-/** 主题页的规范 slug 展示顺序：四维 9 子类依次排列，随后是生活随拍与动态新增主题 */
+/** 主题页的规范 slug 展示顺序：四维 10 子类（含生活随拍）依次排列，随后是动态新增主题 */
 export const TOPIC_ORDER: string[] = [
   ...NAVAL_DIMENSIONS.flatMap((dim) => dim.subtopics.map((sub) => sub.slug)),
-  LIFE_TOPIC.slug,
   'writing',
 ];
 
 /** 固定生成主题页的 slug（含 0 条内容的规划子类，打开后是优雅空态） */
 export const TOPIC_ROUTE_SLUGS: string[] = [
   ...NAVAL_DIMENSIONS.flatMap((dim) => dim.subtopics.map((sub) => sub.slug)),
-  LIFE_TOPIC.slug,
 ];
 
 export function topicSlug(topic: string): string {
@@ -145,7 +142,7 @@ for (const dim of NAVAL_DIMENSIONS) {
   for (const sub of dim.subtopics) DIMENSION_OF_SLUG.set(sub.slug, dim.key);
 }
 
-/** 主题标签 → 纳瓦尔维度 key（生活随拍、未归类的新主题返回 null） */
+/** 主题标签 → 纳瓦尔维度 key（未归类的新主题返回 null） */
 export function dimensionOfTopic(topic: string): NavalKey | null {
   return DIMENSION_OF_SLUG.get(topicSlug(topic)) ?? null;
 }

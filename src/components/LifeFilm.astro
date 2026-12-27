@@ -142,6 +142,7 @@ const rendered = await Promise.all(
 
   let group: HTMLButtonElement[] = [];
   let index = 0;
+  let lastTrigger: HTMLButtonElement | null = null;
 
   function show(i: number) {
     if (!group.length) return;
@@ -160,15 +161,20 @@ const rendered = await Promise.all(
 
   function openLightbox(btn: HTMLButtonElement) {
     const entry = btn.closest('.life-entry');
+    lastTrigger = btn;
     group = [...(entry?.querySelectorAll<HTMLButtonElement>('[data-lightbox]') ?? [btn])];
     show(group.indexOf(btn));
     box?.classList.remove('hidden');
     document.body.style.overflow = 'hidden';
+    box?.querySelector<HTMLButtonElement>('button[data-lb-close]')?.focus();
   }
 
   function closeLightbox() {
-    box?.classList.add('hidden');
+    if (!box || box.classList.contains('hidden')) return;
+    box.classList.add('hidden');
     document.body.style.overflow = '';
+    lastTrigger?.focus();
+    lastTrigger = null;
   }
 
   document.querySelectorAll<HTMLButtonElement>('[data-lightbox]').forEach((btn) => {

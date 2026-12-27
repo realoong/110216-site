@@ -8,13 +8,12 @@
 import { getNavModel, RAIL_PERSONAL } from '../lib/nav';
 import { ALL_ICON, dimensionHref } from '../lib/topics';
 
-const { dimensions, totalCount, life } = await getNavModel();
+const { dimensions, totalCount } = await getNavModel();
 const pathname = Astro.url.pathname;
 const topicSlug = Astro.params.slug ? String(Astro.params.slug) : '';
 const activeDim = topicSlug ? dimensions.find((d) => d.subs.some((s) => s.slug === topicSlug))?.key ?? '' : '';
 const isHome = pathname === '/' || pathname === '';
 const isHomeAll = isHome && !activeDim;
-const isLifeTopic = pathname.startsWith('/topics/life-notes');
 const isPersonalActive = (href: string) => {
   if (href === '/templates') return pathname.startsWith('/templates');
   if (href === '/picks') return pathname.startsWith('/picks');
@@ -74,7 +73,7 @@ const isPersonalActive = (href: string) => {
                 <li>
                   <a
                     href={sub.href}
-                    class:list={['rail-sub', topicSlug === sub.slug && 'is-active', sub.count === 0 && 'is-empty']}
+                    class:list={['rail-sub', sub.slug === 'life-notes' && 'rail-life', topicSlug === sub.slug && 'is-active', sub.count === 0 && 'is-empty']}
                     data-topic={sub.slug}
                     aria-current={topicSlug === sub.slug ? 'page' : undefined}
                   >
@@ -83,19 +82,6 @@ const isPersonalActive = (href: string) => {
                   </a>
                 </li>
               ))}
-              {dim.key === 'relation' && life.count > 0 && (
-                <li>
-                  <a
-                    href={life.href}
-                    class:list={['rail-sub', 'rail-life', isLifeTopic && 'is-active']}
-                    data-topic={life.slug}
-                    aria-current={isLifeTopic ? 'page' : undefined}
-                  >
-                    <span class="rail-sub-label">{life.label}</span>
-                    <span class="rail-sub-count">{String(life.count).padStart(2, '0')}</span>
-                  </a>
-                </li>
-              )}
             </ul>
           </li>
         ))

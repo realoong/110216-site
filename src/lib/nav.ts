@@ -1,5 +1,5 @@
 import { getTopics } from './content';
-import { LIFE_TOPIC, NAVAL_DIMENSIONS, type NavalKey } from './topics';
+import { NAVAL_DIMENSIONS, type NavalKey } from './topics';
 
 export interface NavSub {
   label: string;
@@ -22,7 +22,6 @@ export interface NavModel {
   dimensions: NavDimension[];
   /** 首页「全部内容」总数（文章 + 模板 + 生活） */
   totalCount: number;
-  life: NavSub;
 }
 
 /** 全站统一导航模型：AppRail 与移动端抽屉共用同一份统计 */
@@ -47,13 +46,7 @@ export async function getNavModel(): Promise<NavModel> {
     };
   });
   const totalCount = topics.reduce((sum, t) => sum + t.count, 0);
-  const life: NavSub = {
-    label: LIFE_TOPIC.label,
-    slug: LIFE_TOPIC.slug,
-    href: `/topics/${LIFE_TOPIC.slug}`,
-    count: bySlug.get(LIFE_TOPIC.slug)?.count ?? 0,
-  };
-  return { dimensions, totalCount, life };
+  return { dimensions, totalCount };
 }
 
 /** 「精选与个人」底段入口 */

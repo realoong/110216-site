@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-27T05:34:49.890Z",
-  "base": "http://127.0.0.1:55941",
+  "generatedAt": "2026-12-27T05:43:22.594Z",
+  "base": "http://127.0.0.1:57333",
   "browser": "147.0.7727.15",
   "viewport": {
     "desktop": {
@@ -13,8 +13,8 @@
     }
   },
   "summary": {
-    "total": 305,
-    "passed": 305,
+    "total": 312,
+    "passed": 312,
     "failed": 0
   },
   "results": [
@@ -896,9 +896,9 @@
     },
     {
       "group": "三、首页内容与视觉结构",
-      "name": "左贴边竖栏纳瓦尔四维呈现 9 个二级子类直达项（名称 / slug / 动态条数）",
+      "name": "左贴边竖栏纳瓦尔四维呈现 10 个二级子类直达项（名称 / slug / 动态条数）",
       "ok": true,
-      "detail": "代码与 AI(ai-agent)=2 | 媒体与创作(prompt)=2 | 知识系统(knowledge-system)=1 | 项目与产品(projects)=1 | 商业与认知(business-cognition)=0*empty | 运动与乒乓(table-tennis)=1 | 精力与习惯(energy-habits)=0*empty | 家庭与育儿(kids-education)=1 | 人际与协作(interpersonal)=0*empty"
+      "detail": "代码与 AI(ai-agent)=2 | 媒体与创作(prompt)=2 | 知识系统(knowledge-system)=1 | 项目与产品(projects)=1 | 商业与认知(business-cognition)=0*empty | 运动与乒乓(table-tennis)=1 | 精力与习惯(energy-habits)=0*empty | 家庭与育儿(kids-education)=1 | 人际与协作(interpersonal)=0*empty | 生活随拍(life-notes)=3"
     },
     {
       "group": "三、首页内容与视觉结构",
@@ -917,6 +917,12 @@
       "name": "时间线混排条目与已发布内容总数一致（各月合计 = 总条目 = 缩略图数）",
       "ok": true,
       "detail": "items=11 expected=11 months=11 thumbs=11"
+    },
+    {
+      "group": "三、首页内容与视觉结构",
+      "name": "首页每条内容恰有 1 个纳瓦尔维度（父级筛选无遗漏、无多算）",
+      "ok": true,
+      "detail": "[1,1,1,1,1,1,1,1,1,1,1]"
     },
     {
       "group": "三、首页内容与视觉结构",
@@ -940,7 +946,7 @@
       "group": "三、首页内容与视觉结构",
       "name": "时间线条目可点击跳转详情",
       "ok": true,
-      "detail": "http://127.0.0.1:55941/articles/personal-ai-workflow"
+      "detail": "http://127.0.0.1:57333/articles/personal-ai-workflow"
     },
     {
       "group": "四、⌘K 搜索（Pagefind）与哨兵检索",
@@ -994,7 +1000,7 @@
       "group": "四、⌘K 搜索（Pagefind）与哨兵检索",
       "name": "↑↓ + Enter 可打开当前选中的搜索结果",
       "ok": true,
-      "detail": "url=http://127.0.0.1:55941/topics/table-tennis/ expected=http://127.0.0.1:55941/topics/table-tennis/"
+      "detail": "url=http://127.0.0.1:57333/topics/table-tennis/ expected=http://127.0.0.1:57333/topics/table-tennis/"
     },
     {
       "group": "四、⌘K 搜索（Pagefind）与哨兵检索",
@@ -1072,7 +1078,7 @@
       "group": "五、AI 模板工作台（筛选 / 无刷新抽屉 / 复制 Prompt）",
       "name": "点击卡片 URL 同步为 /templates/handoff",
       "ok": true,
-      "detail": "http://127.0.0.1:55941/templates/handoff"
+      "detail": "http://127.0.0.1:57333/templates/handoff"
     },
     {
       "group": "五、AI 模板工作台（筛选 / 无刷新抽屉 / 复制 Prompt）",
@@ -1114,7 +1120,7 @@
       "group": "五、AI 模板工作台（筛选 / 无刷新抽屉 / 复制 Prompt）",
       "name": "可继续点击其他卡片切换详情（未刷新）",
       "ok": true,
-      "detail": "http://127.0.0.1:55941/templates/mono-cover"
+      "detail": "http://127.0.0.1:57333/templates/mono-cover"
     },
     {
       "group": "五、AI 模板工作台（筛选 / 无刷新抽屉 / 复制 Prompt）",
@@ -1144,13 +1150,13 @@
       "group": "五、AI 模板工作台（筛选 / 无刷新抽屉 / 复制 Prompt）",
       "name": "关闭抽屉：URL 回到 /templates 且收起面板",
       "ok": true,
-      "detail": "http://127.0.0.1:55941/templates"
+      "detail": "http://127.0.0.1:57333/templates"
     },
     {
       "group": "五、AI 模板工作台（筛选 / 无刷新抽屉 / 复制 Prompt）",
       "name": "浏览器后退可恢复详情（popstate）",
       "ok": true,
-      "detail": "http://127.0.0.1:55941/templates/mono-cover"
+      "detail": "http://127.0.0.1:57333/templates/mono-cover"
     },
     {
       "group": "五、AI 模板工作台（筛选 / 无刷新抽屉 / 复制 Prompt）",
@@ -1240,7 +1246,7 @@
       "group": "六、Pro 指南阅读器（TOC / 字体 / 字号 / 复制 / 分享 / 暗黑）",
       "name": "分享链接 → Toast 提示且剪贴板为当前 URL",
       "ok": true,
-      "detail": "http://127.0.0.1:55941/articles/personal-ai-workflow"
+      "detail": "http://127.0.0.1:57333/articles/personal-ai-workflow"
     },
     {
       "group": "六、Pro 指南阅读器（TOC / 字体 / 字号 / 复制 / 分享 / 暗黑）",
@@ -1306,7 +1312,7 @@
       "group": "七、移动端交互（390×844）",
       "name": "移动端抽屉可直达 /picks 工具与好物",
       "ok": true,
-      "detail": "http://127.0.0.1:55941/picks"
+      "detail": "http://127.0.0.1:57333/picks"
     },
     {
       "group": "七、移动端交互（390×844）",
@@ -1348,7 +1354,7 @@
       "group": "七、移动端交互（390×844）",
       "name": "移动端点击模板 → 全屏详情抽屉 + URL 同步",
       "ok": true,
-      "detail": "{\"paneBox\":{\"x\":0,\"y\":0,\"width\":390,\"height\":844},\"paneState\":{\"open\":true,\"bodyLocked\":true,\"position\":\"fixed\"},\"url\":\"http://127.0.0.1:55941/templates/mono-cover\"}"
+      "detail": "{\"paneBox\":{\"x\":0,\"y\":0,\"width\":390,\"height\":844},\"paneState\":{\"open\":true,\"bodyLocked\":true,\"position\":\"fixed\"},\"url\":\"http://127.0.0.1:57333/templates/mono-cover\"}"
     },
     {
       "group": "七、移动端交互（390×844）",
@@ -1382,15 +1388,21 @@
     },
     {
       "group": "七、移动端交互（390×844）",
+      "name": "灯箱打开时焦点落在关闭按钮",
+      "ok": true,
+      "detail": "{\"onClose\":true}"
+    },
+    {
+      "group": "七、移动端交互（390×844）",
       "name": "生活灯箱右上角关闭按钮不被顶栏 Header 遮挡（elementFromPoint 命中关闭按钮）",
       "ok": true,
       "detail": "{\"x\":356,\"y\":34,\"width\":36,\"height\":36,\"hitIsCloseBtn\":true,\"hitTag\":\"path.[object.SVGAnimatedString]\",\"overlapsHeader\":true}"
     },
     {
       "group": "七、移动端交互（390×844）",
-      "name": "真实点击灯箱右上角关闭按钮 → 关闭灯箱并恢复滚动",
+      "name": "真实点击灯箱右上角关闭按钮 → 关闭灯箱、恢复滚动并把焦点还给触发照片",
       "ok": true,
-      "detail": "{\"x\":356,\"y\":34,\"width\":36,\"height\":36,\"hitIsCloseBtn\":true,\"hitTag\":\"path.[object.SVGAnimatedString]\",\"overlapsHeader\":true}"
+      "detail": "{\"closed\":true,\"overflow\":\"\",\"focusBack\":true}"
     },
     {
       "group": "七、移动端交互（390×844）",
@@ -1444,7 +1456,7 @@
       "group": "八、文章列表筛选 / 主题聚合 / 生活 / 关于 / 404",
       "name": "切换「实战指南」→ 2 篇",
       "ok": true,
-      "detail": "count=2 url=http://127.0.0.1:55941/articles?kind=guide"
+      "detail": "count=2 url=http://127.0.0.1:57333/articles?kind=guide"
     },
     {
       "group": "八、文章列表筛选 / 主题聚合 / 生活 / 关于 / 404",
@@ -1594,13 +1606,19 @@
       "group": "九、v5 全宽 App Shell × 纳瓦尔 4 维 9 子类 × 工具好物 × 关于生活合并",
       "name": "左贴边竖栏纳瓦尔四维：杠杆 / 财富 / 健康 / 关系 + 16px 线性 SVG 图标 + 条数与已发布内容一致",
       "ok": true,
-      "detail": "[{\"key\":\"leverage\",\"label\":\"杠杆\",\"count\":5,\"icon\":\"16x16\"},{\"key\":\"wealth\",\"label\":\"财富\",\"count\":1,\"icon\":\"16x16\"},{\"key\":\"health\",\"label\":\"健康\",\"count\":1,\"icon\":\"16x16\"},{\"key\":\"relation\",\"label\":\"关系\",\"count\":1,\"icon\":\"16x16\"}] expected={\"leverage\":5,\"wealth\":1,\"health\":1,\"relation\":1}"
+      "detail": "[{\"key\":\"leverage\",\"label\":\"杠杆\",\"count\":5,\"icon\":\"16x16\"},{\"key\":\"wealth\",\"label\":\"财富\",\"count\":1,\"icon\":\"16x16\"},{\"key\":\"health\",\"label\":\"健康\",\"count\":1,\"icon\":\"16x16\"},{\"key\":\"relation\",\"label\":\"关系\",\"count\":4,\"icon\":\"16x16\"}] expected={\"leverage\":5,\"wealth\":1,\"health\":1,\"relation\":4}"
     },
     {
       "group": "九、v5 全宽 App Shell × 纳瓦尔 4 维 9 子类 × 工具好物 × 关于生活合并",
-      "name": "四维子类按 3 / 2 / 2 / 2 分组并保留全部 /topics/<slug>/ 直达路由（条数动态）",
+      "name": "四维子类按 3 / 2 / 2 / 3 分组（生活随拍归入关系）并保留全部 /topics/<slug>/ 直达路由（条数动态）",
       "ok": true,
-      "detail": "代码与 AI→/topics/ai-agent(2) | 媒体与创作→/topics/prompt(2) | 知识系统→/topics/knowledge-system(1) | 项目与产品→/topics/projects(1) | 商业与认知→/topics/business-cognition(0) | 运动与乒乓→/topics/table-tennis(1) | 精力与习惯→/topics/energy-habits(0) | 家庭与育儿→/topics/kids-education(1) | 人际与协作→/topics/interpersonal(0)"
+      "detail": "代码与 AI→/topics/ai-agent(2) | 媒体与创作→/topics/prompt(2) | 知识系统→/topics/knowledge-system(1) | 项目与产品→/topics/projects(1) | 商业与认知→/topics/business-cognition(0) | 运动与乒乓→/topics/table-tennis(1) | 精力与习惯→/topics/energy-habits(0) | 家庭与育儿→/topics/kids-education(1) | 人际与协作→/topics/interpersonal(0) | 生活随拍→/topics/life-notes(3)"
+    },
+    {
+      "group": "九、v5 全宽 App Shell × 纳瓦尔 4 维 9 子类 × 工具好物 × 关于生活合并",
+      "name": "四维合计 === 全部已发布内容总数，且每个维度父级计数 === 其下子类计数之和",
+      "ok": true,
+      "detail": "{\"expected\":{\"leverage\":5,\"wealth\":1,\"health\":1,\"relation\":4},\"timelineTotal\":11,\"rail\":[{\"key\":\"leverage\",\"count\":5,\"subs\":5},{\"key\":\"wealth\",\"count\":1,\"subs\":1},{\"key\":\"health\",\"count\":1,\"subs\":1},{\"key\":\"relation\",\"count\":4,\"subs\":4}]}"
     },
     {
       "group": "九、v5 全宽 App Shell × 纳瓦尔 4 维 9 子类 × 工具好物 × 关于生活合并",
@@ -1688,6 +1706,18 @@
     },
     {
       "group": "九、v5 全宽 App Shell × 纳瓦尔 4 维 9 子类 × 工具好物 × 关于生活合并",
+      "name": "?dim=relation 筛选命中 4 条（生活随拍 3 + 家庭与育儿 1）且每条都归属关系维度",
+      "ok": true,
+      "detail": "{\"visible\":4,\"expected\":4,\"relationOnlyMatch\":true,\"railActive\":[\"relation\"],\"cellActive\":[\"relation\"]}"
+    },
+    {
+      "group": "九、v5 全宽 App Shell × 纳瓦尔 4 维 9 子类 × 工具好物 × 关于生活合并",
+      "name": "URL 传入原型链属性名（constructor / toString）按非法参数回退为全部",
+      "ok": true,
+      "detail": "{\"visible\":11,\"railActive\":[\"all\"],\"chips\":[\"all\"],\"barHidden\":true}"
+    },
+    {
+      "group": "九、v5 全宽 App Shell × 纳瓦尔 4 维 9 子类 × 工具好物 × 关于生活合并",
       "name": "四维「杠杆」筛选逐月计数精确一致（5 条）",
       "ok": true,
       "detail": "{\"key\":\"leverage\",\"visibleMonthTotal\":5,\"expected\":5,\"expectedMonthMap\":{\"2026-12\":5}}"
@@ -1706,9 +1736,9 @@
     },
     {
       "group": "九、v5 全宽 App Shell × 纳瓦尔 4 维 9 子类 × 工具好物 × 关于生活合并",
-      "name": "四维「关系」筛选逐月计数精确一致（1 条）",
+      "name": "四维「关系」筛选逐月计数精确一致（4 条）",
       "ok": true,
-      "detail": "{\"key\":\"relation\",\"visibleMonthTotal\":1,\"expected\":1,\"expectedMonthMap\":{\"2026-11\":1}}"
+      "detail": "{\"key\":\"relation\",\"visibleMonthTotal\":4,\"expected\":4,\"expectedMonthMap\":{\"2026-12\":3,\"2026-11\":1}}"
     },
     {
       "group": "九、v5 全宽 App Shell × 纳瓦尔 4 维 9 子类 × 工具好物 × 关于生活合并",
@@ -1841,6 +1871,18 @@
       "name": "移动端点「显示全部」复位时间线",
       "ok": true,
       "detail": "{\"search\":\"\",\"visible\":11}"
+    },
+    {
+      "group": "九、v5 全宽 App Shell × 纳瓦尔 4 维 9 子类 × 工具好物 × 关于生活合并",
+      "name": "移动抽屉打开时聚焦关闭按钮",
+      "ok": true,
+      "detail": "{\"open\":true,\"onToggle\":true}"
+    },
+    {
+      "group": "九、v5 全宽 App Shell × 纳瓦尔 4 维 9 子类 × 工具好物 × 关于生活合并",
+      "name": "移动抽屉首页点四维入口复用首页筛选并保留 source，关闭后焦点恢复触发按钮",
+      "ok": true,
+      "detail": "{\"search\":\"?dim=relation&source=original\",\"menuClosed\":true,\"focusBack\":true,\"visible\":4,\"allRelation\":true}"
     },
     {
       "group": "九、v5 全宽 App Shell × 纳瓦尔 4 维 9 子类 × 工具好物 × 关于生活合并",

@@ -533,8 +533,8 @@ const jsonLd = [
     const apply = (next: Partial<typeof state>, push = true) => {
       if (next.dim !== undefined) state.dim = next.dim;
       if (next.source !== undefined) state.source = next.source;
-      if (state.dim !== 'all' && !(state.dim in dimNames)) state.dim = 'all';
-      if (state.source !== 'all' && !(state.source in sourceNames)) state.source = 'all';
+      if (state.dim !== 'all' && !Object.hasOwn(dimNames, state.dim)) state.dim = 'all';
+      if (state.source !== 'all' && !Object.hasOwn(sourceNames, state.source)) state.source = 'all';
 
       const filtered = state.dim !== 'all' || state.source !== 'all';
       let visible = 0;

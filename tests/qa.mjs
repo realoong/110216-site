@@ -121,7 +121,7 @@ const NAVAL_MAP = {
   leverage: ['AI 与 Agent 工程', 'Prompt 与创作', '个人知识系统', '代码与 AI', '媒体与创作', '知识系统'],
   wealth: ['项目灵感', '项目与产品', '商业与认知'],
   health: ['乒乓球与运动', '运动与乒乓', '精力与习惯'],
-  relation: ['儿童教育', '家庭与育儿', '人际与协作'],
+  relation: ['儿童教育', '家庭与育儿', '人际与协作', '生活随拍'],
 };
 
 /** 纳瓦尔 4 维 9 子类（slug ← 内容 topic 标签别名） */
@@ -137,7 +137,7 @@ const NAVAL_SUB_MAP = {
   interpersonal: ['人际与协作'],
   'life-notes': ['生活随拍'],
 };
-const NAV_SUB_LABELS = ['代码与 AI', '媒体与创作', '知识系统', '项目与产品', '商业与认知', '运动与乒乓', '精力与习惯', '家庭与育儿', '人际与协作'];
+const NAV_SUB_LABELS = ['代码与 AI', '媒体与创作', '知识系统', '项目与产品', '商业与认知', '运动与乒乓', '精力与习惯', '家庭与育儿', '人际与协作', '生活随拍'];
 const EMPTY_SUB_SLUGS = ['business-cognition', 'energy-habits', 'interpersonal'];
 
 const MIME = {
@@ -502,7 +502,7 @@ async function main() {
       !heroState.heroCard && heroState.timelineTopicPills === 0 && heroState.itemCount > 0 && heroState.thumbs === heroState.itemCount,
       JSON.stringify(heroState),
     );
-    const subEls = await page.locator('.app-rail .rail-subs a.rail-sub:not(.rail-life)').evaluateAll((els) =>
+    const subEls = await page.locator('.app-rail .rail-subs a.rail-sub').evaluateAll((els) =>
       els.map((a) => ({
         slug: a.dataset.topic,
         label: a.querySelector('.rail-sub-label')?.textContent?.trim() ?? '',
@@ -514,7 +514,7 @@ async function main() {
     const subLabels = subEls.map((s) => s.label);
     expect(
       `左贴边竖栏纳瓦尔四维呈现 ${NAV_SUB_LABELS.length} 个二级子类直达项（名称 / slug / 动态条数）`,
-      subEls.length === 9 &&
+      subEls.length === NAV_SUB_LABELS.length &&
         subLabels.join(',') === NAV_SUB_LABELS.join(',') &&
         subEls.every((s) => s.href === `/topics/${s.slug}` && s.count === expectedSite.subCounts[s.slug]) &&
         subEls.every((s) => (EMPTY_SUB_SLUGS.includes(s.slug) ? s.empty && s.count === 0 : s.count > 0)),
@@ -538,6 +538,14 @@ async function main() {
       '时间线混排条目与已发布内容总数一致（各月合计 = 总条目 = 缩略图数）',
       items === expectedSite.timelineTotal && items === heroState.itemCount && monthItemTotal === items && heroState.thumbs === items,
       `items=${items} expected=${expectedSite.timelineTotal} months=${monthItemTotal} thumbs=${heroState.thumbs}`,
+    );
+    const itemDimCounts = await page.locator('.timeline-item').evaluateAll((els) =>
+      els.map((e) => (e.dataset.dims || '').trim().split(/\s+/).filter(Boolean).length),
+    );
+    expect(
+      '首页每条内容恰有 1 个纳瓦尔维度（父级筛选无遗漏、无多算）',
+      itemDimCounts.length === expectedSite.timelineTotal && itemDimCounts.every((n) => n === 1),
+      JSON.stringify(itemDimCounts),
     );
     const types = await page.locator('.timeline-item').evaluateAll((els) => [...new Set(els.map((e) => e.getAttribute('data-type')))].sort().join(','));
     expect(
@@ -1076,6 +1084,8 @@ async function main() {
     await page.waitForTimeout(300);
     const lb = await page.evaluate(() => ({ visible: !document.getElementById('lightbox').classList.contains('hidden'), src: document.getElementById('lightbox-img')?.getAttribute('src'), overflow: document.body.style.overflow }));
     expect('生活页点击单图 → 灯箱放大', lb.visible && lb.src === '/images/rain.jpg' && lb.overflow === 'hidden', JSON.stringify(lb));
+    const lbFocusOpen = await page.evaluate(() => ({ onClose: document.activeElement?.matches('#lightbox button[data-lb-close]') ?? false }));
+    expect('灯箱打开时焦点落在关闭按钮', lbFocusOpen.onClose, JSON.stringify(lbFocusOpen));
     await page.screenshot({ path: path.join(SHOTS, 'mobile-life-lightbox.png'), fullPage: false });
     const lbCloseHit = await page.evaluate(() => {
       const btn = document.querySelector('#lightbox button[data-lb-close]');
@@ -1103,7 +1113,12 @@ async function main() {
     );
     await page.locator('#lightbox button[data-lb-close]').click();
     await page.waitForFunction(() => document.getElementById('lightbox')?.classList.contains('hidden'), undefined, { timeout: 4000 });
-    expect('真实点击灯箱右上角关闭按钮 → 关闭灯箱并恢复滚动', await page.evaluate(() => document.getElementById('lightbox').classList.contains('hidden') && document.body.style.overflow === ''), JSON.stringify(lbCloseHit));
+    const lbAfterClose = await page.evaluate(() => ({
+      closed: document.getElementById('lightbox').classList.contains('hidden'),
+      overflow: document.body.style.overflow,
+      focusBack: document.activeElement?.matches('.life-entry#after-the-rain [data-lightbox]') ?? false,
+    }));
+    expect('真实点击灯箱右上角关闭按钮 → 关闭灯箱、恢复滚动并把焦点还给触发照片', lbAfterClose.closed && lbAfterClose.overflow === '' && lbAfterClose.focusBack, JSON.stringify(lbAfterClose));
     await page.locator('.life-entry#after-the-rain [data-lightbox]').first().click();
     await page.waitForTimeout(200);
     // 点击灯箱空白背景区域关闭
@@ -1393,7 +1408,7 @@ async function main() {
           iconW: Math.round(ir?.width ?? 0),
           iconH: Math.round(ir?.height ?? 0),
           iconStroke: icon ? getComputedStyle(icon).stroke : '',
-          subs: [...li.querySelectorAll('.rail-subs a.rail-sub:not(.rail-life)')].map((a) => ({
+          subs: [...li.querySelectorAll('.rail-subs a.rail-sub')].map((a) => ({
             slug: a.dataset.topic,
             href: a.getAttribute('href'),
             label: a.querySelector('.rail-sub-label')?.textContent?.trim() ?? '',
@@ -1413,15 +1428,23 @@ async function main() {
       JSON.stringify(railDims.map((d) => ({ key: d.key, label: d.label, count: d.count, icon: `${d.iconW}x${d.iconH}` }))) + ` expected=${JSON.stringify(expectedSite.dimCounts)}`,
     );
     expect(
-      '四维子类按 3 / 2 / 2 / 2 分组并保留全部 /topics/<slug>/ 直达路由（条数动态）',
-      railDims.map((d) => d.subs.length).join(',') === '3,2,2,2' &&
-        railDims.flatMap((d) => d.subs).length === 9 &&
+      '四维子类按 3 / 2 / 2 / 3 分组（生活随拍归入关系）并保留全部 /topics/<slug>/ 直达路由（条数动态）',
+      railDims.map((d) => d.subs.length).join(',') === '3,2,2,3' &&
+        railDims.flatMap((d) => d.subs).length === 10 &&
         railDims[0].subs.map((s) => `${s.label}:${s.slug}`).join(',') === '代码与 AI:ai-agent,媒体与创作:prompt,知识系统:knowledge-system' &&
         railDims[1].subs.map((s) => `${s.label}:${s.slug}`).join(',') === '项目与产品:projects,商业与认知:business-cognition' &&
         railDims[2].subs.map((s) => `${s.label}:${s.slug}`).join(',') === '运动与乒乓:table-tennis,精力与习惯:energy-habits' &&
-        railDims[3].subs.map((s) => `${s.label}:${s.slug}`).join(',') === '家庭与育儿:kids-education,人际与协作:interpersonal' &&
+        railDims[3].subs.map((s) => `${s.label}:${s.slug}`).join(',') === '家庭与育儿:kids-education,人际与协作:interpersonal,生活随拍:life-notes' &&
         railDims.flatMap((d) => d.subs).every((s) => s.href === `/topics/${s.slug}` && s.count === expectedSite.subCounts[s.slug]),
       railDims.flatMap((d) => d.subs.map((s) => `${s.label}→${s.href}(${s.count})`)).join(' | '),
+    );
+    expect(
+      '四维合计 === 全部已发布内容总数，且每个维度父级计数 === 其下子类计数之和',
+      Object.values(expectedSite.dimCounts).reduce((sum, n) => sum + n, 0) === expectedSite.timelineTotal &&
+        expectedSite.dimTotal === expectedSite.timelineTotal &&
+        railDims.reduce((sum, d) => sum + d.count, 0) === expectedSite.timelineTotal &&
+        railDims.every((d) => d.count === d.subs.reduce((sum, s) => sum + s.count, 0)),
+      JSON.stringify({ expected: expectedSite.dimCounts, timelineTotal: expectedSite.timelineTotal, rail: railDims.map((d) => ({ key: d.key, count: d.count, subs: d.subs.reduce((s, x) => s + x.count, 0) })) }),
     );
     const railPersonal = await page.evaluate(() => ({
       links: [...document.querySelectorAll('.app-rail .rail-personal a')].map((a) => `${a.querySelector('.rail-label')?.textContent?.trim()}→${a.getAttribute('href')}`),
@@ -1675,6 +1698,38 @@ async function main() {
       '组合无结果时（/?dim=relation&source=curated）展示优雅空态并保留复位按钮',
       deepEmpty.visible === expectedSite.dimSourceCounts.relation.curated && (deepEmpty.visible > 0 || deepEmpty.emptyVisible) && !deepEmpty.barHidden,
       JSON.stringify({ visible: deepEmpty.visible, empty: deepEmpty.emptyVisible, bar: deepEmpty.barText }),
+    );
+
+    await page.goto(`${base}/?dim=relation`, { waitUntil: 'networkidle' });
+    await page.waitForTimeout(240);
+    const relationOnly = await readVisible();
+    const relationOnlyMatch = await page.evaluate(() =>
+      [...document.querySelectorAll('.timeline-item')]
+        .filter((i) => getComputedStyle(i).display !== 'none')
+        .every((i) => (i.dataset.dims || '').split(/\s+/).includes('relation')),
+    );
+    expect(
+      '?dim=relation 筛选命中 4 条（生活随拍 3 + 家庭与育儿 1）且每条都归属关系维度',
+      expectedSite.dimCounts.relation === 4 &&
+        relationOnly.visible === 4 &&
+        relationOnly.visible === expectedSite.dimCounts.relation &&
+        relationOnlyMatch &&
+        relationOnly.railActive.join(',') === 'relation' &&
+        relationOnly.cellActive.join(',') === 'relation' &&
+        !relationOnly.barHidden,
+      JSON.stringify({ visible: relationOnly.visible, expected: expectedSite.dimCounts.relation, relationOnlyMatch, railActive: relationOnly.railActive, cellActive: relationOnly.cellActive }),
+    );
+    await page.goto(`${base}/?dim=constructor&source=toString`, { waitUntil: 'networkidle' });
+    await page.waitForTimeout(220);
+    const protoFallback = await readVisible();
+    expect(
+      'URL 传入原型链属性名（constructor / toString）按非法参数回退为全部',
+      protoFallback.visible === expectedSite.timelineTotal &&
+        protoFallback.railActive.join(',') === 'all' &&
+        protoFallback.cellActive.length === 0 &&
+        protoFallback.chips.join(',') === 'all' &&
+        protoFallback.barHidden,
+      JSON.stringify({ visible: protoFallback.visible, railActive: protoFallback.railActive, chips: protoFallback.chips, barHidden: protoFallback.barHidden }),
     );
 
     // 8) 四维逐月计数精确核对（无形态筛选时）
@@ -2012,6 +2067,36 @@ async function main() {
       visible: [...document.querySelectorAll('.timeline-item')].filter((i) => getComputedStyle(i).display !== 'none').length,
     }));
     expect('移动端点「显示全部」复位时间线', mobReset.search === '' && mobReset.visible === expectedSite.timelineTotal, JSON.stringify(mobReset));
+    await page.click('.source-chip[data-source-filter="original"]');
+    await page.waitForTimeout(220);
+    await page.click('#mobile-menu-toggle');
+    await page.waitForTimeout(180);
+    const drawerOpenFocus = await page.evaluate(() => ({
+      open: !document.getElementById('mobile-menu').classList.contains('hidden'),
+      onToggle: document.activeElement?.id === 'mobile-menu-toggle',
+    }));
+    expect('移动抽屉打开时聚焦关闭按钮', drawerOpenFocus.open && drawerOpenFocus.onToggle, JSON.stringify(drawerOpenFocus));
+    await page.click('#mobile-menu .drawer-dim[data-drawer-dim="relation"] .drawer-dim-link');
+    await page.waitForTimeout(240);
+    const drawerDimFilter = await page.evaluate(() => ({
+      search: location.search,
+      menuClosed: document.getElementById('mobile-menu').classList.contains('hidden'),
+      focusBack: document.activeElement?.id === 'mobile-menu-toggle',
+      visible: [...document.querySelectorAll('.timeline-item')].filter((i) => getComputedStyle(i).display !== 'none').length,
+      allRelation: [...document.querySelectorAll('.timeline-item')]
+        .filter((i) => getComputedStyle(i).display !== 'none')
+        .every((i) => (i.dataset.dims || '').split(/\s+/).includes('relation') && i.dataset.source === 'original'),
+    }));
+    expect(
+      '移动抽屉首页点四维入口复用首页筛选并保留 source，关闭后焦点恢复触发按钮',
+      drawerDimFilter.menuClosed &&
+        drawerDimFilter.focusBack &&
+        drawerDimFilter.search === '?dim=relation&source=original' &&
+        drawerDimFilter.visible === expectedSite.dimSourceCounts.relation.original &&
+        drawerDimFilter.visible === 4 &&
+        drawerDimFilter.allRelation,
+      JSON.stringify(drawerDimFilter),
+    );
     expect('移动端 v5 交互 0 console/page error', errors.length === 0, errors.join(' | ').slice(0, 300));
     await ctx.close();
   }
