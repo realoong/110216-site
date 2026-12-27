@@ -12,7 +12,7 @@ export function isoDate(date: Date): string {
 
 /** 2026 · 12 月 */
 export function monthLabel(date: Date): string {
-  return `${date.getUTCFullYear()} · ${MONTHS[date.getUTCMonth()]} 月`;
+  return `${date.getUTCFullYear()} 年 ${MONTHS[date.getUTCMonth()]} 月`;
 }
 
 /** 12.22 */

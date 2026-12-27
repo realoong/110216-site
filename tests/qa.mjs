@@ -336,12 +336,32 @@ async function main() {
     const ctx = await browser.newContext({ viewport: DESKTOP });
     const page = await ctx.newPage();
     await page.goto(`${base}/`, { waitUntil: 'networkidle' });
+    await page.waitForTimeout(250);
+    await page.screenshot({ path: path.join(SHOTS, 'desktop-home-fold.png'), fullPage: false });
     const avatar = await page.evaluate(() => {
       const img = document.querySelector('section[aria-labelledby="intro-title"] img');
       const r = img?.getBoundingClientRect();
-      return { w: r?.width ?? 0, h: r?.height ?? 0, src: img?.getAttribute('src'), radius: img ? getComputedStyle(img.parentElement).borderRadius : '' };
+      const fs = img?.parentElement ? getComputedStyle(img.parentElement) : null;
+      return {
+        w: Math.round(r?.width ?? 0),
+        h: Math.round(r?.height ?? 0),
+        src: img?.getAttribute('src'),
+        radius: fs?.borderRadius ?? '',
+        padding: fs?.paddingTop ?? '',
+        border: fs?.borderTopWidth ?? '',
+      };
     });
-    expect('作者名片：80×80 圆角小肖像', Math.round(avatar.w) === 80 && Math.round(avatar.h) === 80 && avatar.src === '/images/avatar.png', JSON.stringify(avatar));
+    expect(
+      '作者肖像：132×132 方图 + 16px 纸框（4px 内边距 / 1px 发丝边框）',
+      avatar.w === 132 && avatar.h === 132 && avatar.src === '/images/avatar.png' && avatar.radius === '16px' && avatar.padding === '4px' && avatar.border === '1px',
+      JSON.stringify(avatar),
+    );
+    const heroState = await page.evaluate(() => ({
+      heroCard: !!document.querySelector('section[aria-labelledby="intro-title"] .card'),
+      timelineTopicPills: document.querySelectorAll('.timeline-item .badge-topic').length,
+      thumbs: document.querySelectorAll('.timeline-item .timeline-thumb img').length,
+    }));
+    expect('首页 Hero 不再套卡片外框，时间线无主题胶囊堆叠且保留缩略图', !heroState.heroCard && heroState.timelineTopicPills === 0 && heroState.thumbs === 11, JSON.stringify(heroState));
     const pills = await page.locator('nav[aria-label="主题导航"] a:not([href="/"])').allTextContents();
     expect('侧栏主题导航按已发布内容动态展示 7 个主题', pills.length === 7 && pills.some((t) => t.includes('AI 与 Agent 工程')) && pills.some((t) => t.includes('儿童教育')) && pills.some((t) => t.includes('乒乓球与运动')), pills.map((t) => t.replace(/\s+/g, ' ').trim()).join(' | '));
     const months = await page.locator('[data-month]').evaluateAll((els) => els.map((e) => e.getAttribute('data-month')));
@@ -647,8 +667,16 @@ async function main() {
 
     // 暗黑模式下的统一色板抽检（首页）
     await page.goto(`${base}/`, { waitUntil: 'networkidle' });
-    const homeDark = await page.evaluate(() => ({ dark: document.documentElement.classList.contains('dark'), bg: getComputedStyle(document.body).backgroundColor, card: getComputedStyle(document.querySelector('.card')).backgroundColor, line: getComputedStyle(document.querySelector('.card')).borderTopColor }));
-    expect('暗黑模式跨页统一（首页底色/卡片/边框 #33302B）', homeDark.dark && homeDark.bg === 'rgb(23, 22, 20)' && homeDark.card === 'rgb(33, 31, 28)' && homeDark.line === 'rgb(51, 48, 43)', JSON.stringify(homeDark));
+    const homeDark = await page.evaluate(() => {
+      const sample = document.querySelector('.card, [data-paper-card]');
+      return {
+        dark: document.documentElement.classList.contains('dark'),
+        bg: getComputedStyle(document.body).backgroundColor,
+        card: sample ? getComputedStyle(sample).backgroundColor : '',
+        line: sample ? getComputedStyle(sample).borderTopColor : '',
+      };
+    });
+    expect('暗黑模式跨页统一（首页底色/纸框/边框 #33302B）', homeDark.dark && homeDark.bg === 'rgb(23, 22, 20)' && homeDark.card === 'rgb(33, 31, 28)' && homeDark.line === 'rgb(51, 48, 43)', JSON.stringify(homeDark));
     await page.screenshot({ path: path.join(SHOTS, 'desktop-home-dark.png'), fullPage: true });
 
     // 切回亮色

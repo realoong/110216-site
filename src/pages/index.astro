@@ -4,17 +4,9 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 import { SITE } from '../lib/site';
 import { getTimeline, getTopics, type TimelineItem } from '../lib/content';
 import { groupByMonth, shortDate, isoDate } from '../lib/format';
-import { topicHref } from '../lib/topics';
 
 const [timeline, topics] = await Promise.all([getTimeline(), getTopics()]);
 const months = groupByMonth(timeline);
-
-const badgeClass = (key: string) => {
-  if (key === 'guide') return 'badge-guide';
-  if (key === 'note') return 'badge-note';
-  if (key === 'life') return 'badge-life';
-  return 'badge-template';
-};
 
 const jsonLd = [
   {
@@ -42,96 +34,73 @@ const jsonLd = [
 
 <BaseLayout navKey="home" jsonLd={jsonLd}>
   <TopicLayout>
-    <!-- 顶部精简作者名片 -->
-    <section class="pt-6 sm:pt-8" aria-labelledby="intro-title">
-      <div class="card flex items-center justify-between gap-4 px-5 py-5 sm:gap-8 sm:px-7 sm:py-6">
+    <!-- 开篇刊头：直接呼吸在暖纸底上，无卡片外框 -->
+    <section class="hero-masthead pt-7 sm:pt-10 lg:pt-12" aria-labelledby="intro-title">
+      <div class="hero-grid">
         <div class="min-w-0">
-          <p class="eyebrow">LOONG · 个人空间</p>
-          <h1 id="intro-title" class="mt-2.5 font-display text-[1.42rem] font-bold leading-tight tracking-tight sm:text-[1.78rem]">
-            Loong <span class="font-normal text-ink3">·</span> AI × Engineering × Life
+          <p class="hero-kicker">Loong <span aria-hidden="true">/</span> 个人空间</p>
+          <h1 id="intro-title" class="hero-title">
+            AI × Engineering
+            <span class="block">× Life</span>
           </h1>
-          <p class="mt-2.5 max-w-xl text-[0.93rem] leading-relaxed text-ink2">
-            在 AI、工程与生活之间，把做过的事、正在想的问题写下来。
-            <span class="hidden sm:inline"><br /></span>
-            <span class="block sm:inline">这里有三样东西：能照着复现的实战指南、可以直接复制的 AI 模板，以及一些生活随拍。</span>
+          <p class="hero-lead mt-5">
+            在 AI、工程与生活之间，把做过的事、正在想的问题写下来。这里有三样东西：能照着复现的实战指南、可以直接复制的 AI 模板，以及一些生活随拍。
           </p>
-          <div class="mt-4 flex flex-wrap items-center gap-2.5">
+          <div class="hero-actions mt-7 flex flex-wrap items-center gap-3">
             <a href="/articles" class="btn btn-primary btn-sm">读实战指南</a>
-            <a href="/templates" class="btn btn-sm">逛 AI 模板</a>
+            <a href="/templates" class="btn btn-ghost btn-sm">逛 AI 模板</a>
           </div>
         </div>
-        <a
-          href="/about"
-          class="group relative block shrink-0 overflow-hidden rounded-[20px] border border-line shadow-paper transition-transform hover:-translate-y-0.5"
-          aria-label="关于 Loong"
-        >
+        <a href="/about" class="hero-portrait group" aria-label="关于 Loong" data-paper-card>
           <img
             src="/images/avatar.png"
             alt="Loong 的肖像"
-            width="80"
-            height="80"
-            class="h-20 w-20 object-cover"
+            width="160"
+            height="160"
             fetchpriority="high"
           />
-          <span class="pointer-events-none absolute inset-0 rounded-[20px] ring-1 ring-inset ring-white/30"></span>
         </a>
       </div>
     </section>
 
-    <hr class="rule mt-7" />
-
-    <!-- 按月动态时间线 -->
-    <section class="mt-9" aria-labelledby="timeline-title">
-      <div class="flex items-end justify-between gap-4">
-        <div>
-          <p class="eyebrow">Timeline</p>
-          <h2 id="timeline-title" class="mt-1.5 font-display text-[1.65rem] font-bold tracking-tight">最近更新 · 按月翻卷</h2>
-        </div>
-        <div class="hidden items-center gap-2 sm:flex">
-          <span class="badge badge-guide">实战指南</span>
-          <span class="badge badge-note">思考沉淀</span>
-          <span class="badge badge-template">AI 模板</span>
-          <span class="badge badge-life">生活随拍</span>
-        </div>
+    <!-- 按月翻卷：杂志目录式时间线 -->
+    <section class="mt-14 sm:mt-16" aria-labelledby="timeline-title">
+      <div class="flex items-baseline justify-between gap-4 border-b border-line pb-3">
+        <h2 id="timeline-title" class="section-heading">最近更新</h2>
+        <span class="font-mono text-[0.68rem] tracking-[0.12em] text-ink3">按月翻卷</span>
       </div>
 
       {
         months.map((month) => (
-          <div class="mt-9" data-month={month.key}>
-            <div class="flex items-center gap-4">
-              <h3 class="shrink-0 font-display text-[1.12rem] font-bold tracking-wide text-ink">{month.label}</h3>
-              <span class="h-px flex-1 bg-line" />
-              <span class="shrink-0 font-mono text-[0.7rem] text-ink3">{month.items.length} 条</span>
+          <div class="mt-9 sm:mt-10" data-month={month.key}>
+            <div class="flex items-baseline gap-3">
+              <h3 class="month-heading">{month.label}</h3>
+              <span class="ml-auto font-mono text-[0.7rem] tabular-nums tracking-[0.02em] text-ink3">
+                {String(month.items.length).padStart(2, '0')} 条
+              </span>
             </div>
 
-            <div class="mt-4">
+            <div class="timeline-list mt-5">
               {month.items.map((item: TimelineItem) => (
                 <article class="timeline-item" data-type={item.type} data-kind={item.badgeKey}>
                   <time class="timeline-date" datetime={isoDate(item.date)}>{shortDate(item.date)}</time>
-                  <div class="timeline-rail">
-                    <div class="flex items-start gap-3 sm:gap-5">
-                      <div class="min-w-0 flex-1">
-                        <div class="flex flex-wrap items-center gap-1.5">
-                          <span class:list={['badge', badgeClass(item.badgeKey)]}>{item.badge}</span>
-                          {item.tier === 'pro' && <span class="badge badge-pro">✦ Pro</span>}
-                          {item.topics[0] !== item.badge && (
-                            <a href={topicHref(item.topics[0])} class="badge-topic hover:border-amber hover:bg-amber-bg">{item.topics[0]}</a>
-                          )}
-                          {item.readingMinutes && (
-                            <span class="font-mono text-[0.68rem] text-ink3">{item.readingMinutes} 分钟</span>
-                          )}
-                        </div>
-                        <h4 class="mt-2 text-[1.06rem] font-semibold leading-snug tracking-tight">
-                          <a href={item.href} class="transition-colors hover:text-amber-ink">{item.title}</a>
-                        </h4>
-                        <p class="mt-1 line-clamp-2 max-w-2xl text-[0.88rem] leading-relaxed text-ink2">{item.summary}</p>
+                  <div class="timeline-main">
+                    <div class="timeline-content">
+                      <div class="timeline-meta">
+                        <span class="timeline-kind">{item.badge}</span>
+                        {item.tier === 'pro' && <span class="badge badge-pro">✦ Pro</span>}
+                        {item.readingMinutes && <span class="timeline-read">约 {item.readingMinutes} 分钟</span>}
                       </div>
-                      {item.cover && (
-                        <a href={item.href} class="hidden shrink-0 overflow-hidden rounded-xl border border-line sm:block" tabindex="-1" aria-hidden="true">
-                          <img src={item.cover} alt="" width="112" height="74" loading="lazy" class="h-[72px] w-[108px] object-cover" />
-                        </a>
-                      )}
+                      <h4 class="timeline-title">
+                        <a href={item.href}>{item.title}</a>
+                      </h4>
+                      <p class="timeline-summary">{item.summary}</p>
                     </div>
+                    {item.cover && (
+                      <a href={item.href} class="timeline-thumb hidden sm:block" tabindex="-1" aria-hidden="true">
+                        <img src={item.cover} alt="" width="144" height="92" loading="lazy" />
+                      </a>
+                    )}
                   </div>
                 </article>
               ))}
@@ -140,9 +109,128 @@ const jsonLd = [
         ))
       }
 
-      <div class="mt-6 flex justify-center">
-        <a href="/articles" class="btn">查看全部文章 →</a>
+      <div class="mt-10">
+        <a href="/articles" class="more-link">
+          查看全部文章 <span aria-hidden="true">→</span>
+        </a>
       </div>
     </section>
   </TopicLayout>
 </BaseLayout>
+
+<style>
+  .hero-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.25rem;
+  }
+
+  .hero-portrait {
+    order: -1;
+    justify-self: start;
+    display: block;
+    padding: 4px;
+    border: 1px solid var(--c-line);
+    border-radius: 16px;
+    background: var(--c-card);
+    transition:
+      border-color 0.2s ease-out,
+      transform 0.2s ease-out;
+  }
+
+  .hero-portrait img {
+    display: block;
+    width: 76px;
+    height: 76px;
+    border-radius: 11px;
+    object-fit: cover;
+  }
+
+  .hero-portrait:hover {
+    border-color: var(--c-line-strong);
+    transform: translateY(-2px);
+  }
+
+  .hero-kicker {
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    letter-spacing: 0.12em;
+    color: var(--c-ink-3);
+  }
+
+  .hero-kicker span {
+    margin-inline: 0.25em;
+    color: var(--c-line-strong);
+  }
+
+  .hero-title {
+    margin-top: 0.9rem;
+    font-family: var(--font-display);
+    font-size: clamp(2.05rem, 4.8vw, 3.4rem);
+    font-weight: 700;
+    line-height: 1.12;
+    letter-spacing: -0.03em;
+    text-wrap: balance;
+  }
+
+  .hero-lead {
+    max-width: 60ch;
+    font-size: 0.98rem;
+    line-height: 1.75;
+    color: var(--c-ink-2);
+    text-wrap: pretty;
+  }
+
+  .section-heading {
+    font-family: var(--font-display);
+    font-size: clamp(1.5rem, 2.6vw, 1.9rem);
+    font-weight: 700;
+    line-height: 1.18;
+    letter-spacing: -0.025em;
+  }
+
+  .month-heading {
+    font-family: var(--font-mono);
+    font-size: 0.76rem;
+    font-weight: 500;
+    letter-spacing: 0.06em;
+    color: var(--c-ink-2);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .more-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding-bottom: 3px;
+    border-bottom: 1px solid var(--c-line-strong);
+    font-size: 0.86rem;
+    color: var(--c-ink-2);
+    transition:
+      color 0.2s ease-out,
+      border-color 0.2s ease-out;
+  }
+
+  .more-link:hover {
+    color: var(--c-ink);
+    border-color: var(--c-ink);
+  }
+
+  @media (min-width: 640px) {
+    .hero-grid {
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: end;
+      gap: 2rem;
+    }
+
+    .hero-portrait {
+      order: 0;
+      margin-bottom: 0.35rem;
+    }
+
+    .hero-portrait img {
+      width: 132px;
+      height: 132px;
+    }
+  }
+</style>

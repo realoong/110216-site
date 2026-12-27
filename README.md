@@ -49,6 +49,7 @@ npm run deploy:dry-run                 # 先重新构建，再 wrangler deploy -
 ```text
 110216-site/
 ├── astro.config.mjs            # site / sitemap / mdx / tailwind / shiki 双主题
+├── DESIGN.md                   # 单一设计真源：暖纸书卷编辑风（色彩 / 同心圆角 / 排版 / 去模板化清单）
 ├── wrangler.jsonc              # Workers Static Assets：assets.directory = ./dist，无 main
 ├── public/
 │   ├── _redirects              # 旧路由 301（单一真源，边缘直接生效）
@@ -120,7 +121,7 @@ status: published      # 缺省 draft
 | 主墨 / 次墨 / 弱辅助 | `#262421` / `#57534C` / `#878177` | `#F2EFE9` / `#C8C2B7` / `#8F887C` |
 | 细边框 `--c-line` | `#E7E1D6` | `#33302B` |
 | 琥珀金 `--c-amber` / `--c-amber-soft` | `#C88A1E` / `#F2C45A` | `#EAB949` |
-| 高亮底 `--c-amber-bg` | `#FAF0D4` | `#3A2F17` |
+| 高亮底 `--c-amber-bg` | `#F6EFE0` | `#3A2F17` |
 
 主题切换在 `<head>` 内联脚本中于首屏绘制前完成（默认亮色，仅当 `localStorage['oil-theme'] === 'dark'` 时启用暗黑），无闪烁。
 

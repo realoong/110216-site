@@ -11,10 +11,11 @@ const active = Astro.params.slug && Astro.url.pathname.startsWith('/topics/') ? 
 ---
 <div class="wrap topic-layout">
   <nav aria-label="主题导航" data-pagefind-ignore>
-    <h2 class="eyebrow">主题导航</h2>
+    <h2 class="topic-index-title">主题索引</h2>
     {links.map(({ slug, label, count }) => (
       <a href={slug ? topicHref(label) : '/'} data-topic={slug} aria-current={active === slug ? 'true' : undefined}>
-        {label}<span class="font-mono">{String(count).padStart(2, '0')}</span>
+        <span class="topic-label">{label}</span>
+        <span class="topic-count">{String(count).padStart(2, '0')}</span>
       </a>
     ))}
   </nav>
@@ -22,22 +23,88 @@ const active = Astro.params.slug && Astro.url.pathname.startsWith('/topics/') ? 
 </div>
 
 <style>
-  nav { display:flex; gap:6px; overflow-x:auto; padding:16px 0 4px; scrollbar-width:thin; }
-  h2 { display:none }
-  a { display:flex; flex:none; align-items:center; gap:9px; padding:7px 12px; border-radius:20px;
-      background:var(--c-card); color:var(--c-ink-2); font-size:.85rem }
-  a:hover { color:var(--c-amber-ink); background:var(--c-amber-bg) }
-  a[aria-current] { color:var(--c-amber-ink); background:var(--c-amber-bg); font-weight:600 }
-  span { margin-left:auto; font-size:.76rem; opacity:.8 }
-  @media(min-width:1024px) {
-    .topic-layout { display:grid; grid-template-columns:216px minmax(0,1fr); gap:36px; align-items:start }
-    nav { position:sticky; top:96px; margin-top:32px; flex-direction:column; padding:0;
-          max-height:calc(100dvh - 112px); overflow-y:auto; gap:4px }
-    h2 { display:flex; margin:10px 12px 14px }
-    a { background:transparent; border-radius:8px; padding:12px 14px; font-size:.91rem }
-    a::before { content:''; width:6px; height:6px; flex:none; border-radius:50%; background:var(--c-line-strong) }
-    a[aria-current] { box-shadow:inset 3px 0 var(--c-amber) }
-    a[aria-current]::before, a:hover::before { background:var(--c-amber) }
+  nav {
+    display: flex;
+    gap: 2px;
+    overflow-x: auto;
+    padding: 14px 0 0;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+  nav::-webkit-scrollbar { display: none; }
+  .topic-index-title { display: none; }
+  a {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 10px;
+    border-radius: 7px;
+    color: var(--c-ink-2);
+    font-size: 0.82rem;
+    line-height: 1.45;
+    white-space: nowrap;
+    transition:
+      color 0.2s ease-out,
+      background-color 0.2s ease-out;
+  }
+  a:hover {
+    color: var(--c-ink);
+    background: color-mix(in srgb, var(--c-paper-2) 65%, transparent);
+  }
+  a[aria-current] {
+    color: var(--c-ink);
+    background: var(--c-paper-2);
+    font-weight: 600;
+  }
+  .topic-count {
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    font-variant-numeric: tabular-nums;
+    color: var(--c-ink-3);
+    letter-spacing: 0.02em;
+  }
+  a[aria-current] .topic-count { color: var(--c-ink-2); }
+
+  @media (min-width: 1024px) {
+    .topic-layout {
+      display: grid;
+      grid-template-columns: 216px minmax(0, 1fr);
+      gap: 40px;
+      align-items: start;
+    }
+    nav {
+      position: sticky;
+      top: 96px;
+      margin-top: 40px;
+      flex-direction: column;
+      gap: 1px;
+      padding: 0;
+      max-height: calc(100dvh - 116px);
+      overflow-y: auto;
+      overflow-x: hidden;
+    }
+    .topic-index-title {
+      display: block;
+      margin: 0 0 10px;
+      padding: 0 10px 10px;
+      border-bottom: 1px solid var(--c-line);
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      font-weight: 500;
+      letter-spacing: 0.14em;
+      color: var(--c-ink-3);
+    }
+    a {
+      padding: 7px 10px;
+      border-radius: 7px;
+      font-size: 0.88rem;
+      gap: 12px;
+    }
+    .topic-count {
+      margin-left: auto;
+      font-size: 0.7rem;
+    }
   }
 </style>
 <script>
