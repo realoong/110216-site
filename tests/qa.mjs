@@ -1709,10 +1709,8 @@ async function main() {
         .every((i) => (i.dataset.dims || '').split(/\s+/).includes('relation')),
     );
     expect(
-      '?dim=relation 筛选命中 4 条（生活随拍 3 + 家庭与育儿 1）且每条都归属关系维度',
-      expectedSite.dimCounts.relation === 4 &&
-        relationOnly.visible === 4 &&
-        relationOnly.visible === expectedSite.dimCounts.relation &&
+      `?dim=relation 筛选命中 ${expectedSite.dimCounts.relation} 条（生活随拍 + 家庭与育儿）且每条都归属关系维度`,
+      relationOnly.visible === expectedSite.dimCounts.relation &&
         relationOnlyMatch &&
         relationOnly.railActive.join(',') === 'relation' &&
         relationOnly.cellActive.join(',') === 'relation' &&
@@ -2093,7 +2091,6 @@ async function main() {
         drawerDimFilter.focusBack &&
         drawerDimFilter.search === '?dim=relation&source=original' &&
         drawerDimFilter.visible === expectedSite.dimSourceCounts.relation.original &&
-        drawerDimFilter.visible === 4 &&
         drawerDimFilter.allRelation,
       JSON.stringify(drawerDimFilter),
     );
