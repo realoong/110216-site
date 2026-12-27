@@ -105,7 +105,7 @@ const ldList = jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : [];
     <!-- 暖纸方格底纹 + 顶部暖金光晕：全屏固定、不拦截交互 -->
     <div class="paper-bg" aria-hidden="true" data-paper-bg></div>
     <Header current={navKey} />
-    <main id="main" class="relative z-[1] pt-16" data-pagefind-body>
+    <main id="main" class="relative pt-16" data-pagefind-body>
       <slot />
     </main>
     <Footer />

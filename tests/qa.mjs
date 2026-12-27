@@ -69,10 +69,22 @@ async function loadPublishedExpectations() {
     Object.entries(NAVAL_MAP).map(([key, topics]) => [key, items.filter((i) => topics.includes(i.topic)).length]),
   );
   const dimTotal = items.filter((i) => Object.values(NAVAL_MAP).some((topics) => topics.includes(i.topic))).length;
+  const dimMonthCounts = Object.fromEntries(
+    Object.entries(NAVAL_MAP).map(([key, topics]) => {
+      const counts = {};
+      for (const item of items) {
+        if (!topics.includes(item.topic)) continue;
+        const m = monthKey(item.date);
+        counts[m] = (counts[m] ?? 0) + 1;
+      }
+      return [key, counts];
+    }),
+  );
   return {
     timelineTotal: items.length,
     dimCounts,
     dimTotal,
+    dimMonthCounts,
     topics: [...new Set(items.map((i) => i.topic).filter(Boolean))],
     months: [...new Set(items.map((i) => monthKey(i.date)))],
     types: [...new Set(items.map((i) => i.type))].sort(),
@@ -958,6 +970,35 @@ async function main() {
     const lb = await page.evaluate(() => ({ visible: !document.getElementById('lightbox').classList.contains('hidden'), src: document.getElementById('lightbox-img')?.getAttribute('src'), overflow: document.body.style.overflow }));
     expect('生活页点击单图 → 灯箱放大', lb.visible && lb.src === '/images/rain.jpg' && lb.overflow === 'hidden', JSON.stringify(lb));
     await page.screenshot({ path: path.join(SHOTS, 'mobile-life-lightbox.png'), fullPage: false });
+    const lbCloseHit = await page.evaluate(() => {
+      const btn = document.querySelector('#lightbox button[data-lb-close]');
+      if (!btn) return null;
+      const r = btn.getBoundingClientRect();
+      const cx = r.left + r.width / 2;
+      const cy = r.top + r.height / 2;
+      const hit = document.elementFromPoint(cx, cy);
+      const header = document.querySelector('.site-header');
+      const hr = header?.getBoundingClientRect();
+      return {
+        x: Math.round(cx),
+        y: Math.round(cy),
+        width: Math.round(r.width),
+        height: Math.round(r.height),
+        hitIsCloseBtn: hit === btn || btn.contains(hit),
+        hitTag: hit ? `${hit.tagName.toLowerCase()}${hit.className ? '.' + String(hit.className).trim().replace(/\s+/g, '.') : ''}` : '',
+        overlapsHeader: !!hr && cx >= hr.left && cx <= hr.right && cy >= hr.top && cy <= hr.bottom,
+      };
+    });
+    expect(
+      '生活灯箱右上角关闭按钮不被顶栏 Header 遮挡（elementFromPoint 命中关闭按钮）',
+      !!lbCloseHit && lbCloseHit.width > 0 && lbCloseHit.height > 0 && lbCloseHit.hitIsCloseBtn,
+      JSON.stringify(lbCloseHit),
+    );
+    await page.locator('#lightbox button[data-lb-close]').click();
+    await page.waitForFunction(() => document.getElementById('lightbox')?.classList.contains('hidden'), undefined, { timeout: 4000 });
+    expect('真实点击灯箱右上角关闭按钮 → 关闭灯箱并恢复滚动', await page.evaluate(() => document.getElementById('lightbox').classList.contains('hidden') && document.body.style.overflow === ''), JSON.stringify(lbCloseHit));
+    await page.locator('.life-entry#after-the-rain [data-lightbox]').first().click();
+    await page.waitForTimeout(200);
     await page.keyboard.press('Escape');
     await page.waitForTimeout(200);
     expect('Esc 关闭灯箱', await page.locator('#lightbox').evaluate((el) => el.classList.contains('hidden')));
@@ -968,8 +1009,7 @@ async function main() {
     await page.locator('#rebuild-home [data-lightbox]').first().click();
     await page.waitForTimeout(200);
     const counter1 = await page.locator('#lightbox-counter').textContent();
-    await page.locator('[data-lb-next]').click({ force: true }).catch(() => {});
-    await page.evaluate(() => document.querySelector('[data-lb-next]')?.click());
+    await page.evaluate(() => document.querySelector('#lightbox [data-lb-next]')?.click());
     await page.waitForTimeout(200);
     const counter2 = await page.locator('#lightbox-counter').textContent();
     expect('多图灯箱可切换（1 / 2 → 2 / 2）', (counter1 ?? '').trim() === '1 / 2' && (counter2 ?? '').trim() === '2 / 2', `${counter1} → ${counter2}`);
@@ -1095,8 +1135,8 @@ async function main() {
       };
     });
     expect(
-      '暖纸网格层：全屏固定、pointer-events:none、z-index 0；页面内容层 z-index 1',
-      !!bgLayer && bgLayer.position === 'fixed' && bgLayer.pointerEvents === 'none' && bgLayer.zIndex === '0' && bgLayer.mainZ === '1' && bgLayer.mainPos === 'relative',
+      '暖纸网格层：全屏固定、pointer-events:none、z-index 0；main 保持 relative 且不设 z-index（不建立层叠上下文）',
+      !!bgLayer && bgLayer.position === 'fixed' && bgLayer.pointerEvents === 'none' && bgLayer.zIndex === '0' && bgLayer.mainZ === 'auto' && bgLayer.mainPos === 'relative',
       JSON.stringify(bgLayer),
     );
     expect(
@@ -1358,6 +1398,52 @@ async function main() {
       deepLink.visible === expectedSite.dimCounts.relation && deepLink.allMatch && deepLink.railActive === 'relation' && deepLink.cellActive === 'relation' && !deepLink.barHidden,
       JSON.stringify(deepLink),
     );
+
+    // 9a) 切换维度保留其他 query 参数与 #hash
+    await page.goto(`${base}/?foo=bar&dim=leverage#timeline`, { waitUntil: 'networkidle' });
+    await page.waitForTimeout(200);
+    await page.click('.topic-rail .rail-dim[data-dim="wealth"] .rail-dim-link');
+    await page.waitForTimeout(200);
+    const urlPreserved = await page.evaluate(() => ({
+      search: location.search,
+      hash: location.hash,
+      visible: [...document.querySelectorAll('.timeline-item')].filter((i) => getComputedStyle(i).display !== 'none').length,
+    }));
+    expect(
+      '切换维度保留其他 query 参数与 #hash',
+      urlPreserved.search === '?foo=bar&dim=wealth' && urlPreserved.hash === '#timeline' && urlPreserved.visible === expectedSite.dimCounts.wealth,
+      JSON.stringify(urlPreserved),
+    );
+
+    // 9b) 四维筛选逐月计数核对（每月标题计数与实际可见条目、真源逐月统计一致）
+    await page.goto(`${base}/`, { waitUntil: 'networkidle' });
+    await page.waitForTimeout(250);
+    const dimLabelsForMonth = { leverage: '杠杆', wealth: '财富', health: '健康', relation: '关系' };
+    for (const key of ['leverage', 'wealth', 'health', 'relation']) {
+      await page.click(`.topic-rail .rail-dim[data-dim="${key}"] .rail-dim-link`);
+      await page.waitForTimeout(220);
+      const monthly = await page.evaluate(() =>
+        [...document.querySelectorAll('[data-month]')].map((m) => ({
+          month: m.getAttribute('data-month') ?? '',
+          hidden: getComputedStyle(m).display === 'none',
+          items: m.querySelectorAll('.timeline-item:not(.is-dim-hidden)').length,
+          countText: (m.querySelector('[data-month-count]')?.textContent ?? '').replace(/\s+/g, ' ').trim(),
+        })),
+      );
+      const expectedMonthMap = expectedSite.dimMonthCounts[key];
+      const perMonthOk = monthly.every((m) => {
+        const exp = expectedMonthMap[m.month] ?? 0;
+        const countNum = Number(m.countText.split(/\s+/)[0]);
+        if (exp === 0) return m.hidden && m.items === 0 && countNum === 0;
+        return !m.hidden && m.items === exp && countNum === exp && m.countText === `${String(exp).padStart(2, '0')} 条`;
+      });
+      const visibleMonthTotal = monthly.reduce((sum, m) => sum + m.items, 0);
+      expect(
+        `四维「${dimLabelsForMonth[key]}」筛选逐月计数精确一致（${visibleMonthTotal} 条，逐月=${JSON.stringify(monthly.map((m) => [m.month, m.countText, m.hidden ? 'hidden' : 'shown']))}）`,
+        perMonthOk && visibleMonthTotal === expectedSite.dimCounts[key],
+        JSON.stringify({ key, visibleMonthTotal, expected: expectedSite.dimCounts[key], expectedMonthMap, monthly }),
+      );
+    }
 
     // 11) 非首页点侧栏维度 → 跳转首页并应用筛选
     await page.goto(`${base}/articles`, { waitUntil: 'networkidle' });

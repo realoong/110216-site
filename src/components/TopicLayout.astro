@@ -35,7 +35,7 @@ const allActive = pathname === '/' || pathname === '' || pathname === '/topics' 
 ---
 
 <div class="wrap topic-layout" data-topic-layout>
-  <aside class="topic-rail" aria-label="主题快切" data-pagefind-ignore data-topic-rail>
+  <aside class="topic-rail" id="topic-rail" aria-label="主题快切" data-pagefind-ignore data-topic-rail>
     <nav class="rail-nav" aria-label="纳瓦尔四维快切">
       <a
         href="/"
@@ -96,7 +96,7 @@ const allActive = pathname === '/' || pathname === '' || pathname === '/topics' 
         type="button"
         class="rail-toggle"
         data-rail-toggle
-        aria-controls="topic-layout-body"
+        aria-controls="topic-rail"
         aria-expanded="true"
         aria-label="收起主题快切栏"
         title="收起主题快切栏"
@@ -565,8 +565,10 @@ const allActive = pathname === '/' || pathname === '' || pathname === '/topics' 
         cell.classList.toggle('is-active', cell.dataset.dimCell === dim);
       });
       if (push) {
-        if (dim === 'all') history.replaceState(null, '', location.pathname);
-        else history.replaceState(null, '', `${location.pathname}?dim=${dim}`);
+        const u = new URL(window.location.href);
+        if (dim !== 'all') u.searchParams.set('dim', dim);
+        else u.searchParams.delete('dim');
+        history.replaceState(null, '', `${u.pathname}${u.search}${u.hash}`);
       }
     };
 

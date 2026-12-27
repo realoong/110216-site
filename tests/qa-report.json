@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-27T04:35:33.249Z",
-  "base": "http://127.0.0.1:62456",
+  "generatedAt": "2026-12-27T04:46:10.547Z",
+  "base": "http://127.0.0.1:64244",
   "browser": "147.0.7727.15",
   "viewport": {
     "desktop": {
@@ -13,8 +13,8 @@
     }
   },
   "summary": {
-    "total": 250,
-    "passed": 250,
+    "total": 257,
+    "passed": 257,
     "failed": 0
   },
   "results": [
@@ -784,7 +784,7 @@
       "group": "三、首页内容与视觉结构",
       "name": "时间线条目可点击跳转详情",
       "ok": true,
-      "detail": "http://127.0.0.1:62456/articles/personal-ai-workflow"
+      "detail": "http://127.0.0.1:64244/articles/personal-ai-workflow"
     },
     {
       "group": "四、⌘K 搜索（Pagefind）与哨兵检索",
@@ -838,7 +838,7 @@
       "group": "四、⌘K 搜索（Pagefind）与哨兵检索",
       "name": "↑↓ + Enter 可打开当前选中的搜索结果",
       "ok": true,
-      "detail": "url=http://127.0.0.1:62456/topics/table-tennis/ expected=http://127.0.0.1:62456/topics/table-tennis/"
+      "detail": "url=http://127.0.0.1:64244/topics/table-tennis/ expected=http://127.0.0.1:64244/topics/table-tennis/"
     },
     {
       "group": "四、⌘K 搜索（Pagefind）与哨兵检索",
@@ -916,7 +916,7 @@
       "group": "五、AI 模板工作台（筛选 / 无刷新抽屉 / 复制 Prompt）",
       "name": "点击卡片 URL 同步为 /templates/handoff",
       "ok": true,
-      "detail": "http://127.0.0.1:62456/templates/handoff"
+      "detail": "http://127.0.0.1:64244/templates/handoff"
     },
     {
       "group": "五、AI 模板工作台（筛选 / 无刷新抽屉 / 复制 Prompt）",
@@ -958,7 +958,7 @@
       "group": "五、AI 模板工作台（筛选 / 无刷新抽屉 / 复制 Prompt）",
       "name": "可继续点击其他卡片切换详情（未刷新）",
       "ok": true,
-      "detail": "http://127.0.0.1:62456/templates/mono-cover"
+      "detail": "http://127.0.0.1:64244/templates/mono-cover"
     },
     {
       "group": "五、AI 模板工作台（筛选 / 无刷新抽屉 / 复制 Prompt）",
@@ -988,13 +988,13 @@
       "group": "五、AI 模板工作台（筛选 / 无刷新抽屉 / 复制 Prompt）",
       "name": "关闭抽屉：URL 回到 /templates 且收起面板",
       "ok": true,
-      "detail": "http://127.0.0.1:62456/templates"
+      "detail": "http://127.0.0.1:64244/templates"
     },
     {
       "group": "五、AI 模板工作台（筛选 / 无刷新抽屉 / 复制 Prompt）",
       "name": "浏览器后退可恢复详情（popstate）",
       "ok": true,
-      "detail": "http://127.0.0.1:62456/templates/mono-cover"
+      "detail": "http://127.0.0.1:64244/templates/mono-cover"
     },
     {
       "group": "五、AI 模板工作台（筛选 / 无刷新抽屉 / 复制 Prompt）",
@@ -1084,7 +1084,7 @@
       "group": "六、Pro 指南阅读器（TOC / 字体 / 字号 / 复制 / 分享 / 暗黑）",
       "name": "分享链接 → Toast 提示且剪贴板为当前 URL",
       "ok": true,
-      "detail": "http://127.0.0.1:62456/articles/personal-ai-workflow"
+      "detail": "http://127.0.0.1:64244/articles/personal-ai-workflow"
     },
     {
       "group": "六、Pro 指南阅读器（TOC / 字体 / 字号 / 复制 / 分享 / 暗黑）",
@@ -1150,7 +1150,7 @@
       "group": "七、移动端交互（390×844）",
       "name": "移动端菜单可跳转到 /articles",
       "ok": true,
-      "detail": "http://127.0.0.1:62456/articles"
+      "detail": "http://127.0.0.1:64244/articles"
     },
     {
       "group": "七、移动端交互（390×844）",
@@ -1192,7 +1192,7 @@
       "group": "七、移动端交互（390×844）",
       "name": "移动端点击模板 → 全屏详情抽屉 + URL 同步",
       "ok": true,
-      "detail": "{\"paneBox\":{\"x\":0,\"y\":0,\"width\":390,\"height\":844},\"paneState\":{\"open\":true,\"bodyLocked\":true,\"position\":\"fixed\"},\"url\":\"http://127.0.0.1:62456/templates/mono-cover\"}"
+      "detail": "{\"paneBox\":{\"x\":0,\"y\":0,\"width\":390,\"height\":844},\"paneState\":{\"open\":true,\"bodyLocked\":true,\"position\":\"fixed\"},\"url\":\"http://127.0.0.1:64244/templates/mono-cover\"}"
     },
     {
       "group": "七、移动端交互（390×844）",
@@ -1223,6 +1223,18 @@
       "name": "生活页点击单图 → 灯箱放大",
       "ok": true,
       "detail": "{\"visible\":true,\"src\":\"/images/rain.jpg\",\"overflow\":\"hidden\"}"
+    },
+    {
+      "group": "七、移动端交互（390×844）",
+      "name": "生活灯箱右上角关闭按钮不被顶栏 Header 遮挡（elementFromPoint 命中关闭按钮）",
+      "ok": true,
+      "detail": "{\"x\":356,\"y\":34,\"width\":36,\"height\":36,\"hitIsCloseBtn\":true,\"hitTag\":\"path.[object.SVGAnimatedString]\",\"overlapsHeader\":true}"
+    },
+    {
+      "group": "七、移动端交互（390×844）",
+      "name": "真实点击灯箱右上角关闭按钮 → 关闭灯箱并恢复滚动",
+      "ok": true,
+      "detail": "{\"x\":356,\"y\":34,\"width\":36,\"height\":36,\"hitIsCloseBtn\":true,\"hitTag\":\"path.[object.SVGAnimatedString]\",\"overlapsHeader\":true}"
     },
     {
       "group": "七、移动端交互（390×844）",
@@ -1270,7 +1282,7 @@
       "group": "八、文章列表筛选 / 主题聚合 / 生活 / 关于 / 404",
       "name": "切换「实战指南」→ 2 篇",
       "ok": true,
-      "detail": "count=2 url=http://127.0.0.1:62456/articles?kind=guide"
+      "detail": "count=2 url=http://127.0.0.1:64244/articles?kind=guide"
     },
     {
       "group": "八、文章列表筛选 / 主题聚合 / 生活 / 关于 / 404",
@@ -1370,9 +1382,9 @@
     },
     {
       "group": "九、v4 暖纸方格底纹 × 可折叠左侧快切栏 × 纳瓦尔四维",
-      "name": "暖纸网格层：全屏固定、pointer-events:none、z-index 0；页面内容层 z-index 1",
+      "name": "暖纸网格层：全屏固定、pointer-events:none、z-index 0；main 保持 relative 且不设 z-index（不建立层叠上下文）",
       "ok": true,
-      "detail": "{\"position\":\"fixed\",\"pointerEvents\":\"none\",\"zIndex\":\"0\",\"bgColor\":\"rgb(250, 248, 244)\",\"bgImage\":\"radial-gradient(80% 50% at 50% -10%, rgba(242, 196, 90, 0.11), rgba(0, 0, 0, 0) 70%), linear-gradient(to right, rgba(38, 36, 33, 0.03) 1px, rgba(0, 0, 0, 0) 1px), linear-gradient(rgba(38, 36, 33, 0.03) 1px, rgba(0, 0, 0, 0) 1px)\",\"bgSize\":\"100% 100%, 32px 32px, 32px 32px\",\"mainZ\":\"1\",\"mainPos\":\"relati"
+      "detail": "{\"position\":\"fixed\",\"pointerEvents\":\"none\",\"zIndex\":\"0\",\"bgColor\":\"rgb(250, 248, 244)\",\"bgImage\":\"radial-gradient(80% 50% at 50% -10%, rgba(242, 196, 90, 0.11), rgba(0, 0, 0, 0) 70%), linear-gradient(to right, rgba(38, 36, 33, 0.03) 1px, rgba(0, 0, 0, 0) 1px), linear-gradient(rgba(38, 36, 33, 0.03) 1px, rgba(0, 0, 0, 0) 1px)\",\"bgSize\":\"100% 100%, 32px 32px, 32px 32px\",\"mainZ\":\"auto\",\"mainPos\":\"rel"
     },
     {
       "group": "九、v4 暖纸方格底纹 × 可折叠左侧快切栏 × 纳瓦尔四维",
@@ -1451,6 +1463,36 @@
       "name": "直接打开 /?dim=relation 即按「关系」筛选（4 条）",
       "ok": true,
       "detail": "{\"visible\":4,\"allMatch\":true,\"railActive\":\"relation\",\"cellActive\":\"relation\",\"barHidden\":false}"
+    },
+    {
+      "group": "九、v4 暖纸方格底纹 × 可折叠左侧快切栏 × 纳瓦尔四维",
+      "name": "切换维度保留其他 query 参数与 #hash",
+      "ok": true,
+      "detail": "{\"search\":\"?foo=bar&dim=wealth\",\"hash\":\"#timeline\",\"visible\":1}"
+    },
+    {
+      "group": "九、v4 暖纸方格底纹 × 可折叠左侧快切栏 × 纳瓦尔四维",
+      "name": "四维「杠杆」筛选逐月计数精确一致（5 条，逐月=[[\"2026-12\",\"05 条\",\"shown\"],[\"2026-11\",\"00 条\",\"hidden\"]]）",
+      "ok": true,
+      "detail": "{\"key\":\"leverage\",\"visibleMonthTotal\":5,\"expected\":5,\"expectedMonthMap\":{\"2026-12\":5},\"monthly\":[{\"month\":\"2026-12\",\"hidden\":false,\"items\":5,\"countText\":\"05 条\"},{\"month\":\"2026-11\",\"hidden\":true,\"items\":0,\"countText\":\"00 条\"}]}"
+    },
+    {
+      "group": "九、v4 暖纸方格底纹 × 可折叠左侧快切栏 × 纳瓦尔四维",
+      "name": "四维「财富」筛选逐月计数精确一致（1 条，逐月=[[\"2026-12\",\"01 条\",\"shown\"],[\"2026-11\",\"00 条\",\"hidden\"]]）",
+      "ok": true,
+      "detail": "{\"key\":\"wealth\",\"visibleMonthTotal\":1,\"expected\":1,\"expectedMonthMap\":{\"2026-12\":1},\"monthly\":[{\"month\":\"2026-12\",\"hidden\":false,\"items\":1,\"countText\":\"01 条\"},{\"month\":\"2026-11\",\"hidden\":true,\"items\":0,\"countText\":\"00 条\"}]}"
+    },
+    {
+      "group": "九、v4 暖纸方格底纹 × 可折叠左侧快切栏 × 纳瓦尔四维",
+      "name": "四维「健康」筛选逐月计数精确一致（1 条，逐月=[[\"2026-12\",\"00 条\",\"hidden\"],[\"2026-11\",\"01 条\",\"shown\"]]）",
+      "ok": true,
+      "detail": "{\"key\":\"health\",\"visibleMonthTotal\":1,\"expected\":1,\"expectedMonthMap\":{\"2026-11\":1},\"monthly\":[{\"month\":\"2026-12\",\"hidden\":true,\"items\":0,\"countText\":\"00 条\"},{\"month\":\"2026-11\",\"hidden\":false,\"items\":1,\"countText\":\"01 条\"}]}"
+    },
+    {
+      "group": "九、v4 暖纸方格底纹 × 可折叠左侧快切栏 × 纳瓦尔四维",
+      "name": "四维「关系」筛选逐月计数精确一致（4 条，逐月=[[\"2026-12\",\"03 条\",\"shown\"],[\"2026-11\",\"01 条\",\"shown\"]]）",
+      "ok": true,
+      "detail": "{\"key\":\"relation\",\"visibleMonthTotal\":4,\"expected\":4,\"expectedMonthMap\":{\"2026-12\":3,\"2026-11\":1},\"monthly\":[{\"month\":\"2026-12\",\"hidden\":false,\"items\":3,\"countText\":\"03 条\"},{\"month\":\"2026-11\",\"hidden\":false,\"items\":1,\"countText\":\"01 条\"}]}"
     },
     {
       "group": "九、v4 暖纸方格底纹 × 可折叠左侧快切栏 × 纳瓦尔四维",
